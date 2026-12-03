@@ -97,6 +97,8 @@ func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
 		{group: general, name: "Random password (for a CI keychain)", icon: "sparkles", color: gray, source: vault.SourceText, random: true},
 		{group: general, name: idsFrom + " bundle ID", icon: "package", color: gray, source: vault.SourceBundleID},
 		{group: general, name: idsFrom + " team ID", icon: "certificate", color: gray, source: vault.SourceTeamID},
+		{group: general, name: idsFrom + " provisioning profile", field: "base64", icon: kindStyles[vault.KindProfile].icon,
+			color: kindStyles[vault.KindProfile].color, source: vault.SourceProfile},
 	}
 	owners := []*vault.App{a}
 	if !a.IsGlobals() {

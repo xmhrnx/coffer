@@ -62,9 +62,9 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 	value, err := r.data.Resolve(a, e.CISecret)
 	source := r.data.DescribeSource(a, e.CISecret)
 	sourceColor := "theme.muted"
-	perApp := a.IsGlobals() && (e.Source == vault.SourceBundleID || e.Source == vault.SourceTeamID)
-	if perApp {
-		source = "Each app's own " + map[vault.Source]string{vault.SourceBundleID: "bundle ID", vault.SourceTeamID: "team ID"}[e.Source]
+	perApp := map[vault.Source]string{vault.SourceBundleID: "bundle ID", vault.SourceTeamID: "team ID", vault.SourceProfile: "provisioning profile → base64"}[e.Source]
+	if a.IsGlobals() && perApp != "" {
+		source = "Each app's own " + perApp
 	} else if err != nil {
 		source += " — " + err.Error()
 		sourceColor = "theme.danger"
@@ -102,7 +102,7 @@ func preview(src vault.Source, v string) string {
 		return ""
 	case src == vault.SourceBundleID || src == vault.SourceTeamID || src == vault.SourceKeyID:
 		return v
-	case src == vault.SourceBase64:
+	case src == vault.SourceBase64 || src == vault.SourceProfile:
 		return fmt.Sprintf("%.1f KB", float64(len(v))/1024)
 	}
 	return "••••••••"

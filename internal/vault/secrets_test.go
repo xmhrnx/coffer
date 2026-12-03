@@ -3,6 +3,7 @@ package vault
 import (
 	"encoding/base64"
 	"testing"
+	"time"
 )
 
 func TestSecretsInheritAndResolve(t *testing.T) {
@@ -67,5 +68,39 @@ func TestSecretNames(t *testing.T) {
 		if ValidateSecretName(bad) == nil {
 			t.Errorf("%q accepted", bad)
 		}
+	}
+}
+
+func TestGlobalProfileSecretReadsEachAppsProfile(t *testing.T) {
+	now := time.Now()
+	d := &Data{}
+	d.Normalize()
+	if n := d.AddStandardSecrets(d.Globals); n == 0 {
+		t.Fatal("no standard globals")
+	}
+	var src Source
+	for _, s := range d.Globals.Secrets {
+		if s.Name == "BUILD_PROVISION_PROFILE_BASE64" {
+			src = s.Source
+		}
+	}
+	if src != SourceProfile {
+		t.Fatalf("global profile secret source %q", src)
+	}
+	day := 24 * time.Hour
+	a := &App{ID: "a", BundleID: "com.x", Items: []*Item{
+		{ID: "dev", Kind: KindProfile, Data: []byte("dev"), Detail: "Development · com.x", Expires: now.Add(day)},
+		{ID: "old", Kind: KindProfile, Data: []byte("old"), Detail: "App Store · com.x", Expires: now.Add(-day)},
+		{ID: "other", Kind: KindProfile, Data: []byte("other"), Detail: "App Store · com.y", Expires: now.Add(day)},
+		{ID: "adhoc", Kind: KindProfile, Data: []byte("adhoc"), Detail: "Ad Hoc · com.x", Expires: now.Add(day)},
+	}}
+	b := &App{ID: "b"}
+	d.Apps = []*App{a, b}
+	vals, _ := d.ResolveAll(a)
+	if got := vals["BUILD_PROVISION_PROFILE_BASE64"]; got != base64.StdEncoding.EncodeToString([]byte("adhoc")) {
+		t.Fatalf("picked %q", got)
+	}
+	if _, missing := d.ResolveAll(b); len(missing) == 0 {
+		t.Fatal("app without a profile resolved one")
 	}
 }

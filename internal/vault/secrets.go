@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // Source is where a CI secret's value comes from.
@@ -20,6 +21,7 @@ const (
 	SourceIssuerID Source = "item.issuer"   // an API key's issuer ID
 	SourceBundleID Source = "app.bundleid"  // the app's bundle ID
 	SourceTeamID   Source = "app.teamid"    // the app's team ID
+	SourceProfile  Source = "app.profile"   // the app's own provisioning profile, base64 encoded
 	SourceText     Source = "text"          // a value typed in
 )
 
@@ -81,9 +83,42 @@ func (d *Data) FindItem(a *App, id string) (*Item, *App) {
 
 // Errors resolving a secret's value.
 var (
-	ErrNoItem  = errors.New("its item was deleted")
-	ErrNoValue = errors.New("no value")
+	ErrNoItem    = errors.New("its item was deleted")
+	ErrNoValue   = errors.New("no value")
+	ErrNoProfile = errors.New("no provisioning profile")
 )
+
+// profilePreference orders profile types, distribution first.
+var profilePreference = []string{"App Store", "Developer ID", "Enterprise", "Ad Hoc", "Development"}
+
+// Profile returns the provisioning profile a's SourceProfile secrets
+// read: among a's own profiles with a file, those not expired at now if
+// any, then those for a's bundle ID if any, the first by type in
+// profilePreference. Nil if a has none.
+func (a *App) Profile(now time.Time) *Item {
+	var all []*Item
+	for _, it := range a.ItemsOf(KindProfile) {
+		if len(it.Data) > 0 {
+			all = append(all, it)
+		}
+	}
+	narrow := func(keep func(*Item) bool) {
+		var out []*Item
+		for _, it := range all {
+			if keep(it) {
+				out = append(out, it)
+			}
+		}
+		if len(out) > 0 {
+			all = out
+		}
+	}
+	narrow(func(it *Item) bool { return it.Expires.IsZero() || it.Expires.After(now) })
+	if a.BundleID != "" {
+		narrow(func(it *Item) bool { return strings.Contains(it.Detail, a.BundleID) })
+	}
+	return pick(all, profilePreference...)
+}
 
 // Resolve returns the value s takes for app a: a global secret reading
 // the bundle or team ID reads a's.
@@ -96,6 +131,12 @@ func (d *Data) Resolve(a *App, s *CISecret) (string, error) {
 		v = a.BundleID
 	case SourceTeamID:
 		v = a.TeamID
+	case SourceProfile:
+		p := a.Profile(time.Now())
+		if p == nil {
+			return "", ErrNoProfile
+		}
+		v = base64.StdEncoding.EncodeToString(p.Data)
 	default:
 		it, _ := d.FindItem(a, s.ItemID)
 		if it == nil {
@@ -129,6 +170,11 @@ func (d *Data) DescribeSource(a *App, s *CISecret) string {
 		return "Bundle ID"
 	case SourceTeamID:
 		return "Team ID"
+	case SourceProfile:
+		if p := a.Profile(time.Now()); p != nil {
+			return "Provisioning profile · " + p.Name
+		}
+		return "Provisioning profile"
 	}
 	it, owner := d.FindItem(a, s.ItemID)
 	if it == nil {
@@ -192,7 +238,7 @@ func (d *Data) AddStandardSecrets(a *App) int {
 	}
 	n := 0
 	add := func(name string, src Source, it *Item, value string) {
-		if taken[name] || (it == nil && src != SourceText && src != SourceTeamID && src != SourceBundleID) {
+		if taken[name] || (it == nil && src != SourceText && src != SourceTeamID && src != SourceBundleID && src != SourceProfile) {
 			return
 		}
 		s := &CISecret{ID: NewID(), Name: name, Source: src, Value: value}
@@ -208,6 +254,9 @@ func (d *Data) AddStandardSecrets(a *App) int {
 	key := pick(a.ItemsOf(KindAPIKey))
 	add("BUILD_CERTIFICATE_BASE64", SourceBase64, cert, "")
 	add("P12_PASSWORD", SourcePassword, cert, "")
+	if profile == nil && a.IsGlobals() {
+		add("BUILD_PROVISION_PROFILE_BASE64", SourceProfile, nil, "")
+	}
 	add("BUILD_PROVISION_PROFILE_BASE64", SourceBase64, profile, "")
 	add("KEYCHAIN_PASSWORD", SourceText, nil, RandomPassword())
 	add("APP_STORE_CONNECT_API_KEY_BASE64", SourceBase64, key, "")
