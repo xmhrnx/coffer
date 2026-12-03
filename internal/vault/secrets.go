@@ -85,7 +85,7 @@ func (d *Space) FindItem(a *App, id string) (*Item, *App) {
 var (
 	ErrNoItem    = errors.New("its item was deleted")
 	ErrNoValue   = errors.New("no value")
-	ErrNoProfile = errors.New("this app has none")
+	ErrNoProfile = errors.New("no provisioning profile")
 )
 
 // profilePreference orders profile types, distribution first.
@@ -308,4 +308,71 @@ func (d *Space) ResolveAll(a *App) (map[string]string, []string) {
 		values[e.Name] = v
 	}
 	return values, missing
+}
+
+// Issues lists what's wrong with a: expired items, and secrets whose
+// value can't be worked out. A global reading each app's own bundle ID,
+// team ID or profile is checked in each app, not in the globals.
+func (d *Space) Issues(a *App, now time.Time) []string {
+	var out []string
+	if n := a.Expired(now); n > 0 {
+		out = append(out, plural(n, "expired item"))
+	}
+	for _, e := range d.EffectiveSecrets(a) {
+		if e.Overridden {
+			continue
+		}
+		if a.IsGlobals() && (e.Source == SourceBundleID || e.Source == SourceTeamID || e.Source == SourceProfile) {
+			continue
+		}
+		if err := d.check(a, e.CISecret, now); err != nil {
+			out = append(out, e.Name+": "+err.Error())
+		}
+	}
+	return out
+}
+
+// check reports whether s has a value for a, as Resolve would, without
+// encoding it.
+func (d *Space) check(a *App, s *CISecret, now time.Time) error {
+	var ok bool
+	switch s.Source {
+	case SourceText:
+		ok = s.Value != ""
+	case SourceBundleID:
+		ok = a.BundleID != ""
+	case SourceTeamID:
+		ok = a.TeamID != ""
+	case SourceProfile:
+		if a.Profile(now) == nil {
+			return ErrNoProfile
+		}
+		ok = true
+	default:
+		it, _ := d.FindItem(a, s.ItemID)
+		if it == nil {
+			return ErrNoItem
+		}
+		switch s.Source {
+		case SourceBase64:
+			ok = len(it.Data) > 0
+		case SourcePassword:
+			ok = it.Password != ""
+		case SourceKeyID:
+			ok = it.KeyID != ""
+		case SourceIssuerID:
+			ok = it.IssuerID != ""
+		}
+	}
+	if !ok {
+		return ErrNoValue
+	}
+	return nil
+}
+
+func plural(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return fmt.Sprintf("%d %ss", n, word)
 }

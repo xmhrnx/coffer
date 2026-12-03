@@ -2,6 +2,8 @@ package ui
 
 import (
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/xmhrnx/giode"
 
@@ -19,6 +21,7 @@ type sidebar struct {
 	globals *giode.PressableElement
 	conns   *iconButton
 	spaces  *spaceSwitcher
+	gIssues *giode.TooltipElement
 }
 
 func newSidebar(r *Root) *sidebar {
@@ -32,6 +35,7 @@ func newSidebar(r *Root) *sidebar {
 	s.globals = giode.Pressable(s.globalsRow).Label("Globals").OnPrimaryClick(func(giode.ClickEvent) { r.selectApp(vault.GlobalsID) })
 	s.conns = newIconButton("settings", "Connections — this profile's GitHub & GitLab tokens").handle(func() { r.connDlg.open("") })
 	s.spaces = newSpaceSwitcher(r)
+	s.gIssues = giode.Tooltip(issueDot(), "", giode.Styles{FontSize: 12})
 	s.list = giode.Scroll(s.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}})
 	return s
 }
@@ -109,16 +113,21 @@ func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
 		bg = "theme.hover"
 	}
 	g := r.data.Globals
-	return giode.Row(giode.Styles{
-		Width: -1, Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),
-		BorderRadius: 9, Background: bg, Cursor: giode.CursorPointer, Wrap: giode.WrapNoWrap,
-	},
+	kids := []giode.Element{
 		globalsTile(32),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
 			giode.Text("Globals", giode.Styles{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold}),
 			giode.Text(plural(len(g.Items), "item")+" · "+plural(len(g.Secrets), "secret"), giode.Styles{Color: "theme.muted", FontSize: 11.5}),
 		),
-	)
+	}
+	if issues := r.data.Issues(g, time.Now()); len(issues) > 0 {
+		s.gIssues.SetContent(strings.Join(issues, "\n"))
+		kids = append(kids, s.gIssues)
+	}
+	return giode.Row(giode.Styles{
+		Width: -1, Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),
+		BorderRadius: 9, Background: bg, Cursor: giode.CursorPointer, Wrap: giode.WrapNoWrap,
+	}, kids...)
 }
 
 func plural(n int, word string) string {

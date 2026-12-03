@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/xmhrnx/giode"
@@ -65,6 +66,8 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 	perApp := map[vault.Source]string{vault.SourceBundleID: "bundle ID", vault.SourceTeamID: "team ID", vault.SourceProfile: "provisioning profile → base64"}[e.Source]
 	if a.IsGlobals() && perApp != "" {
 		source = "Each app's own " + perApp
+	} else if errors.Is(err, vault.ErrNoProfile) {
+		source, sourceColor = "No provisioning profile in this app", "theme.danger"
 	} else if err != nil {
 		source += " — " + err.Error()
 		sourceColor = "theme.danger"

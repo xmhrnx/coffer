@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/xmhrnx/giode"
@@ -15,10 +16,12 @@ type appRow struct {
 	root     *Root
 	app      *vault.App
 	selected bool
+	issues   *giode.TooltipElement
 }
 
 func newAppRow(r *Root) *appRow {
 	row := &appRow{root: r}
+	row.issues = giode.Tooltip(issueDot(), "", giode.Styles{FontSize: 12})
 	row.PressableElement = giode.Pressable(row.content).OnPrimaryClick(func(giode.ClickEvent) {
 		if row.app != nil {
 			r.selectApp(row.app.ID)
@@ -47,9 +50,10 @@ func (row *appRow) content(s giode.PressState) giode.Element {
 	if sub == "" {
 		sub = fmt.Sprintf("%d items", len(a.Items))
 	}
-	var trail giode.Element = giode.Text(fmt.Sprint(len(a.Items)), giode.Styles{Color: "theme.faint", FontSize: 11.5})
-	if a.Expired(time.Now()) > 0 {
-		trail = giode.Box(giode.Styles{Width: 8, Height: 8, BorderRadius: 4, Background: "theme.danger"})
+	trail := []giode.Element{giode.Text(fmt.Sprint(len(a.Items)), giode.Styles{Color: "theme.faint", FontSize: 11.5})}
+	if issues := row.root.data.Issues(a, time.Now()); len(issues) > 0 {
+		row.issues.SetContent(strings.Join(issues, "\n"))
+		trail = append(trail, row.issues)
 	}
 	return giode.Row(giode.Styles{
 		Width: -1, Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),
@@ -61,6 +65,12 @@ func (row *appRow) content(s giode.PressState) giode.Element {
 				TextOverflow: giode.TextOverflowEllipsis}),
 			giode.Text(sub, giode.Styles{Color: "theme.muted", FontSize: 11.5, TextOverflow: giode.TextOverflowEllipsis}),
 		),
-		trail,
+		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, trail...),
 	)
+}
+
+// issueDot marks a row whose app has something wrong.
+func issueDot() giode.Element {
+	return giode.Box(giode.Styles{Padding: giode.UniformInset(3)},
+		giode.Box(giode.Styles{Width: 8, Height: 8, BorderRadius: 4, Background: "theme.danger"}))
 }

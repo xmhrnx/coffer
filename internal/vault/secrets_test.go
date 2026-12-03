@@ -104,3 +104,27 @@ func TestGlobalProfileSecretReadsEachAppsProfile(t *testing.T) {
 		t.Fatal("app without a profile resolved one")
 	}
 }
+
+func TestIssues(t *testing.T) {
+	now := time.Now()
+	d := &Space{}
+	d.Normalize()
+	d.Globals.Secrets = []*CISecret{
+		{ID: "g1", Name: "APPLE_TEAM_ID", Source: SourceTeamID},
+		{ID: "g2", Name: "BUILD_PROVISION_PROFILE_BASE64", Source: SourceProfile},
+		{ID: "g3", Name: "GONE", Source: SourceBase64, ItemID: "deleted"},
+	}
+	if got := d.Issues(d.Globals, now); len(got) != 1 || got[0] != "GONE: its item was deleted" {
+		t.Fatalf("globals: %q", got)
+	}
+	a := &App{ID: "a", TeamID: "T", Items: []*Item{{ID: "old", Kind: KindProfile, Data: []byte("p"), Expires: now.Add(-time.Hour)}},
+		Secrets: []*CISecret{{ID: "s", Name: "GONE", Source: SourceText, Value: "v"}}}
+	d.Apps = []*App{a}
+	if got := d.Issues(a, now); len(got) != 1 || got[0] != "1 expired item" {
+		t.Fatalf("app: %q", got)
+	}
+	a.TeamID = ""
+	if got := d.Issues(a, now); len(got) != 2 {
+		t.Fatalf("app without team: %q", got)
+	}
+}
