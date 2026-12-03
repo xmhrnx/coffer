@@ -1,0 +1,71 @@
+package vault
+
+import (
+	"encoding/base64"
+	"testing"
+)
+
+func TestSecretsInheritAndResolve(t *testing.T) {
+	d := &Data{}
+	d.Normalize()
+	key := &Item{ID: "k", Kind: KindAPIKey, Data: []byte("pem"), KeyID: "AB12CD34EF"}
+	d.Globals.Items = []*Item{key}
+	d.Globals.Secrets = []*CISecret{
+		{ID: "g1", Name: "APPLE_TEAM_ID", Source: SourceTeamID},
+		{ID: "g2", Name: "ASC_KEY", Source: SourceBase64, ItemID: "k"},
+		{ID: "g3", Name: "SHARED", Source: SourceText, Value: "global"},
+	}
+	cert := &Item{ID: "c", Kind: KindP12, Data: []byte("p12"), Password: "pw", Detail: "Apple Distribution"}
+	a := &App{ID: "a", TeamID: "TEAM1", Items: []*Item{cert},
+		Secrets: []*CISecret{{ID: "s1", Name: "SHARED", Source: SourcePassword, ItemID: "c"}}}
+	d.Apps = []*App{a}
+
+	vals, missing := d.ResolveAll(a)
+	if len(missing) != 0 {
+		t.Fatalf("missing %v", missing)
+	}
+	want := map[string]string{"APPLE_TEAM_ID": "TEAM1", "ASC_KEY": base64.StdEncoding.EncodeToString([]byte("pem")), "SHARED": "pw"}
+	for k, v := range want {
+		if vals[k] != v {
+			t.Errorf("%s = %q, want %q", k, vals[k], v)
+		}
+	}
+	eff := d.EffectiveSecrets(a)
+	if last := eff[len(eff)-1]; !last.Overridden || last.Name != "SHARED" {
+		t.Fatalf("overridden global not last: %+v", last)
+	}
+
+	a.RemoveItem("c")
+	if _, missing := d.ResolveAll(a); len(missing) != 1 {
+		t.Fatalf("missing %v", missing)
+	}
+}
+
+func TestAddStandardSecrets(t *testing.T) {
+	d := &Data{}
+	d.Normalize()
+	a := &App{ID: "a", TeamID: "T", BundleID: "com.x",
+		Items: []*Item{{ID: "c", Kind: KindP12, Password: "pw", Data: []byte{1}}, {ID: "p", Kind: KindProfile, Data: []byte{2}}}}
+	d.Apps = []*App{a}
+	if n := d.AddStandardSecrets(a); n != 6 {
+		t.Fatalf("added %d: %+v", n, a.Secrets)
+	}
+	if n := d.AddStandardSecrets(a); n != 0 {
+		t.Fatalf("added %d again", n)
+	}
+	vals, missing := d.ResolveAll(a)
+	if len(missing) != 0 || vals["P12_PASSWORD"] != "pw" || len(vals["KEYCHAIN_PASSWORD"]) < 20 {
+		t.Fatalf("vals %v missing %v", vals, missing)
+	}
+}
+
+func TestSecretNames(t *testing.T) {
+	if got := CleanSecretName(" p12-password.dev "); got != "P12_PASSWORD_DEV" {
+		t.Fatal(got)
+	}
+	for _, bad := range []string{"", "1ABC", "GITHUB_TOKEN", "A B"} {
+		if ValidateSecretName(bad) == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}

@@ -1,0 +1,262 @@
+package vault
+
+import (
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+)
+
+// Source is where a CI secret's value comes from.
+type Source string
+
+// The values a CI secret can take.
+const (
+	SourceBase64   Source = "item.base64"   // an item's file, base64 encoded
+	SourcePassword Source = "item.password" // an item's password
+	SourceKeyID    Source = "item.keyid"    // an API key's key ID
+	SourceIssuerID Source = "item.issuer"   // an API key's issuer ID
+	SourceBundleID Source = "app.bundleid"  // the app's bundle ID
+	SourceTeamID   Source = "app.teamid"    // the app's team ID
+	SourceText     Source = "text"          // a value typed in
+)
+
+// CISecret maps a repository secret's name to the value it should hold.
+type CISecret struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Source Source `json:"source"`
+	ItemID string `json:"itemId,omitempty"`
+	Value  string `json:"value,omitempty"` // SourceText only
+}
+
+// Effective is a secret as an app ends up with it: its own, or one
+// inherited from the globals.
+type Effective struct {
+	*CISecret
+	Inherited  bool // from the globals
+	Overridden bool // a global the app replaces with its own of the same name
+}
+
+// EffectiveSecrets lists a's secrets followed by the globals it
+// inherits; globals the app overrides are listed, marked, last.
+func (d *Data) EffectiveSecrets(a *App) []Effective {
+	var out, overridden []Effective
+	own := map[string]bool{}
+	for _, s := range a.Secrets {
+		own[s.Name] = true
+		out = append(out, Effective{CISecret: s})
+	}
+	if a.IsGlobals() || d.Globals == nil {
+		return out
+	}
+	for _, s := range d.Globals.Secrets {
+		e := Effective{CISecret: s, Inherited: true, Overridden: own[s.Name]}
+		if e.Overridden {
+			overridden = append(overridden, e)
+		} else {
+			out = append(out, e)
+		}
+	}
+	return append(out, overridden...)
+}
+
+// FindItem returns the item with id from a or, failing that, the
+// globals, with the app that holds it.
+func (d *Data) FindItem(a *App, id string) (*Item, *App) {
+	for _, owner := range []*App{a, d.Globals} {
+		if owner == nil {
+			continue
+		}
+		for _, it := range owner.Items {
+			if it.ID == id {
+				return it, owner
+			}
+		}
+	}
+	return nil, nil
+}
+
+// Errors resolving a secret's value.
+var (
+	ErrNoItem  = errors.New("its item was deleted")
+	ErrNoValue = errors.New("no value")
+)
+
+// Resolve returns the value s takes for app a: a global secret reading
+// the bundle or team ID reads a's.
+func (d *Data) Resolve(a *App, s *CISecret) (string, error) {
+	var v string
+	switch s.Source {
+	case SourceText:
+		v = s.Value
+	case SourceBundleID:
+		v = a.BundleID
+	case SourceTeamID:
+		v = a.TeamID
+	default:
+		it, _ := d.FindItem(a, s.ItemID)
+		if it == nil {
+			return "", ErrNoItem
+		}
+		switch s.Source {
+		case SourceBase64:
+			if len(it.Data) > 0 {
+				v = base64.StdEncoding.EncodeToString(it.Data)
+			}
+		case SourcePassword:
+			v = it.Password
+		case SourceKeyID:
+			v = it.KeyID
+		case SourceIssuerID:
+			v = it.IssuerID
+		}
+	}
+	if v == "" {
+		return "", ErrNoValue
+	}
+	return v, nil
+}
+
+// Describe says in a few words where s's value comes from, for app a.
+func (d *Data) DescribeSource(a *App, s *CISecret) string {
+	switch s.Source {
+	case SourceText:
+		return "Custom value"
+	case SourceBundleID:
+		return "Bundle ID"
+	case SourceTeamID:
+		return "Team ID"
+	}
+	it, owner := d.FindItem(a, s.ItemID)
+	if it == nil {
+		return "Missing item"
+	}
+	what := map[Source]string{SourceBase64: "base64", SourcePassword: "password", SourceKeyID: "key ID", SourceIssuerID: "issuer ID"}[s.Source]
+	name := it.Name
+	if owner != nil && owner.IsGlobals() && !a.IsGlobals() {
+		name = "Global · " + name
+	}
+	return name + " → " + what
+}
+
+var secretName = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
+
+// CleanSecretName turns typed text into a secret name: upper case, with
+// spaces, dashes and dots as underscores.
+func CleanSecretName(s string) string {
+	s = strings.ToUpper(strings.TrimSpace(s))
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ' ', '-', '.':
+			return '_'
+		}
+		return r
+	}, s)
+}
+
+// ValidateSecretName checks a name both GitHub and GitLab accept.
+func ValidateSecretName(name string) error {
+	switch {
+	case name == "":
+		return errors.New("give the secret a name")
+	case !secretName.MatchString(name):
+		return errors.New("use letters, digits and underscores, not starting with a digit")
+	case strings.HasPrefix(name, "GITHUB_"):
+		return errors.New("GitHub reserves names starting with GITHUB_")
+	}
+	return nil
+}
+
+// RandomPassword returns a strong password for a CI runner's temporary
+// keychain.
+func RandomPassword() string {
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+// AddStandardSecrets adds the secret names Apple CI workflows commonly
+// expect (GitHub's "Installing an Apple certificate on macOS runners"
+// guide, fastlane and App Store Connect uploads), mapped to a's items,
+// skipping names a or the globals already define. It returns how many
+// were added.
+func (d *Data) AddStandardSecrets(a *App) int {
+	taken := map[string]bool{}
+	for _, e := range d.EffectiveSecrets(a) {
+		taken[e.Name] = true
+	}
+	n := 0
+	add := func(name string, src Source, it *Item, value string) {
+		if taken[name] || (it == nil && src != SourceText && src != SourceTeamID && src != SourceBundleID) {
+			return
+		}
+		s := &CISecret{ID: NewID(), Name: name, Source: src, Value: value}
+		if it != nil {
+			s.ItemID = it.ID
+		}
+		a.Secrets = append(a.Secrets, s)
+		taken[name] = true
+		n++
+	}
+	cert := pick(a.ItemsOf(KindP12), "Distribution", "Developer ID")
+	profile := pick(a.ItemsOf(KindProfile), "App Store", "Developer ID", "Ad Hoc")
+	key := pick(a.ItemsOf(KindAPIKey))
+	add("BUILD_CERTIFICATE_BASE64", SourceBase64, cert, "")
+	add("P12_PASSWORD", SourcePassword, cert, "")
+	add("BUILD_PROVISION_PROFILE_BASE64", SourceBase64, profile, "")
+	add("KEYCHAIN_PASSWORD", SourceText, nil, RandomPassword())
+	add("APP_STORE_CONNECT_API_KEY_BASE64", SourceBase64, key, "")
+	if key != nil && key.KeyID != "" {
+		add("APP_STORE_CONNECT_API_KEY_ID", SourceKeyID, key, "")
+	}
+	if key != nil && key.IssuerID != "" {
+		add("APP_STORE_CONNECT_ISSUER_ID", SourceIssuerID, key, "")
+	}
+	if a.IsGlobals() || a.TeamID != "" {
+		add("APPLE_TEAM_ID", SourceTeamID, nil, "")
+	}
+	if a.IsGlobals() || a.BundleID != "" {
+		add("APP_BUNDLE_ID", SourceBundleID, nil, "")
+	}
+	return n
+}
+
+// pick returns the first item whose detail or name mentions one of
+// prefer, in order, else the first item, else nil.
+func pick(items []*Item, prefer ...string) *Item {
+	for _, p := range prefer {
+		for _, it := range items {
+			if strings.Contains(it.Detail, p) || strings.Contains(it.Name, p) {
+				return it
+			}
+		}
+	}
+	if len(items) > 0 {
+		return items[0]
+	}
+	return nil
+}
+
+// ResolveAll returns every secret a should push, by name, and the names
+// that have no value (and so are left out).
+func (d *Data) ResolveAll(a *App) (map[string]string, []string) {
+	values := map[string]string{}
+	var missing []string
+	for _, e := range d.EffectiveSecrets(a) {
+		if e.Overridden {
+			continue
+		}
+		v, err := d.Resolve(a, e.CISecret)
+		if err != nil {
+			missing = append(missing, fmt.Sprintf("%s (%v)", e.Name, err))
+			continue
+		}
+		values[e.Name] = v
+	}
+	return values, missing
+}

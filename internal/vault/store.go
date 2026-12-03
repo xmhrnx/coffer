@@ -1,0 +1,187 @@
+package vault
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+)
+
+// KeyStore holds the vault's key: the system's credential store.
+type KeyStore interface {
+	Get(name string) ([]byte, error)
+	Set(name string, value []byte) error
+}
+
+// Store reads and writes the encrypted vault file.
+type Store struct {
+	path     string
+	keys     KeyStore
+	notFound error  // what keys.Get returns for a missing key
+	held     []byte // the key, between Load and Lock
+}
+
+const (
+	keyName = "vault.key"
+	magic   = "COFFER1\n"
+)
+
+// ErrKeyMissing is returned when the vault file exists but its key is
+// gone from the credential store: the file can't be read, and is left
+// as it is.
+var ErrKeyMissing = errors.New("the vault's key is missing from the Keychain")
+
+// NewStore returns a store for the file at path, its key kept in keys
+// under a fixed name; notFound is the error keys.Get returns for a
+// name it doesn't hold.
+func NewStore(path string, keys KeyStore, notFound error) *Store {
+	return &Store{path: path, keys: keys, notFound: notFound}
+}
+
+// Load decrypts the vault, or returns an empty one the first time,
+// creating its key.
+func (s *Store) Load() (*Data, error) {
+	sealed, err := os.ReadFile(s.path)
+	fresh := errors.Is(err, fs.ErrNotExist)
+	if err != nil && !fresh {
+		return nil, fmt.Errorf("read vault: %w", err)
+	}
+	key, err := s.key(fresh)
+	if err != nil {
+		return nil, err
+	}
+	if fresh {
+		d := &Data{Version: 1}
+		d.Normalize()
+		return d, nil
+	}
+	plain, err := open(key, sealed)
+	if err != nil {
+		return nil, err
+	}
+	var d Data
+	if err := json.Unmarshal(plain, &d); err != nil {
+		return nil, fmt.Errorf("decode vault: %w", err)
+	}
+	d.Normalize()
+	return &d, nil
+}
+
+// Save encrypts d and replaces the vault file atomically.
+func (s *Store) Save(d *Data) error {
+	key, err := s.key(false)
+	if err != nil {
+		return err
+	}
+	plain, err := json.Marshal(d)
+	if err != nil {
+		return fmt.Errorf("encode vault: %w", err)
+	}
+	sealed, err := seal(key, plain)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
+		return fmt.Errorf("create vault folder: %w", err)
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(s.path), ".vault-*")
+	if err != nil {
+		return fmt.Errorf("write vault: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(sealed); err != nil {
+		tmp.Close()
+		return fmt.Errorf("write vault: %w", err)
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return fmt.Errorf("write vault: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return fmt.Errorf("write vault: %w", err)
+	}
+	if err := os.Rename(tmp.Name(), s.path); err != nil {
+		return fmt.Errorf("write vault: %w", err)
+	}
+	return nil
+}
+
+// Lock forgets the key held since Load; the next Load or Save reads it
+// from the credential store again.
+func (s *Store) Lock() {
+	clear(s.held)
+	s.held = nil
+}
+
+// key returns the vault key, creating it only when there's no vault
+// file yet: a missing key next to an existing file is an error, never
+// a reason to start over.
+func (s *Store) key(create bool) ([]byte, error) {
+	if s.held != nil {
+		return s.held, nil
+	}
+	key, err := s.keys.Get(keyName)
+	if err == nil && len(key) == 32 {
+		s.held = key
+		return key, nil
+	}
+	if err != nil && !errors.Is(err, s.notFound) {
+		return nil, fmt.Errorf("read the vault key: %w", err)
+	}
+	if !create {
+		if _, statErr := os.Stat(s.path); statErr == nil {
+			return nil, ErrKeyMissing
+		}
+	}
+	key = make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		return nil, err
+	}
+	if err := s.keys.Set(keyName, key); err != nil {
+		return nil, fmt.Errorf("save the vault key: %w", err)
+	}
+	s.held = key
+	return key, nil
+}
+
+func seal(key, plain []byte) ([]byte, error) {
+	gcm, err := newGCM(key)
+	if err != nil {
+		return nil, err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, err
+	}
+	out := append([]byte(magic), nonce...)
+	return gcm.Seal(out, nonce, plain, []byte(magic)), nil
+}
+
+func open(key, sealed []byte) ([]byte, error) {
+	gcm, err := newGCM(key)
+	if err != nil {
+		return nil, err
+	}
+	if len(sealed) < len(magic)+gcm.NonceSize() || string(sealed[:len(magic)]) != magic {
+		return nil, errors.New("the vault file is damaged")
+	}
+	body := sealed[len(magic):]
+	plain, err := gcm.Open(nil, body[:gcm.NonceSize()], body[gcm.NonceSize():], []byte(magic))
+	if err != nil {
+		return nil, errors.New("the vault can't be decrypted with the key in the Keychain")
+	}
+	return plain, nil
+}
+
+func newGCM(key []byte) (cipher.AEAD, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCM(block)
+}

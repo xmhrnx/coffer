@@ -1,0 +1,66 @@
+package ui
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/xmhrnx/giode"
+
+	"coffer/internal/vault"
+)
+
+// appRow is one app in the sidebar.
+type appRow struct {
+	*giode.PressableElement
+	root     *Root
+	app      *vault.App
+	selected bool
+}
+
+func newAppRow(r *Root) *appRow {
+	row := &appRow{root: r}
+	row.PressableElement = giode.Pressable(row.content).OnPrimaryClick(func(giode.ClickEvent) {
+		if row.app != nil {
+			r.selectApp(row.app.ID)
+		}
+	})
+	return row
+}
+
+// with points the row at a, for this frame.
+func (row *appRow) with(a *vault.App, selected bool) *appRow {
+	row.app, row.selected = a, selected
+	row.PressableElement.Label(a.Name)
+	return row
+}
+
+func (row *appRow) content(s giode.PressState) giode.Element {
+	a := row.app
+	bg := ""
+	switch {
+	case row.selected:
+		bg = "theme.selected"
+	case s.Hovered:
+		bg = "theme.hover"
+	}
+	sub := a.BundleID
+	if sub == "" {
+		sub = fmt.Sprintf("%d items", len(a.Items))
+	}
+	var trail giode.Element = giode.Text(fmt.Sprint(len(a.Items)), giode.Styles{Color: "theme.faint", FontSize: 11.5})
+	if a.Expired(time.Now()) > 0 {
+		trail = giode.Box(giode.Styles{Width: 8, Height: 8, BorderRadius: 4, Background: "theme.danger"})
+	}
+	return giode.Row(giode.Styles{
+		Width: -1, Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),
+		BorderRadius: 9, Background: bg, Cursor: giode.CursorPointer, Wrap: giode.WrapNoWrap,
+	},
+		avatar(a.Name, a.Color, 32),
+		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
+			giode.Text(a.Name, giode.Styles{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
+				TextOverflow: giode.TextOverflowEllipsis}),
+			giode.Text(sub, giode.Styles{Color: "theme.muted", FontSize: 11.5, TextOverflow: giode.TextOverflowEllipsis}),
+		),
+		trail,
+	)
+}

@@ -1,0 +1,25 @@
+# giode.toml configures how the giode CLI builds this app.
+# Reference: https://github.com/xmhrnx/giode-cli#giodetoml
+
+[app]
+name = "Coffer"
+id = "com.coffer.vault"            # reverse-DNS, unique to your app; stores never let it change
+version = "0.1.0"
+build = 1                    # raise for every store upload (giode bump)
+icon = "assets/icon.png"     # replace the placeholder (see assets/README.md)
+package = "."
+platforms = ["macos"]   # what giode build builds with no target named
+publisher = ""          # TODO: your name or company, shown by installers
+description = "A vault for Apple signing assets and CI secrets"
+website = ""            # TODO: https://...
+
+[macos]
+min_os = 12
+plist = { LSApplicationCategoryType = "public.app-category.developer-tools" }
+# identity = "Developer ID Application: Your Name (TEAMID)"  # signs giode build -release
+# notary_id = "you@example.com"     # notarizes, with the password in $GIODE_NOTARY_PASS
+# notary_team_id = "TEAMID"
+
+[linux]
+categories = ["Development"]     # freedesktop menu categories
+# license = "MIT"            # SPDX, for .deb, .rpm and AppStream
