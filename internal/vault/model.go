@@ -180,3 +180,25 @@ func (a *App) Expired(now time.Time) int {
 	}
 	return n
 }
+
+// UsualTeamID returns the team ID most apps use, the newest app's on a
+// tie, or "" when none has one.
+func (d *Data) UsualTeamID() string {
+	count := map[string]int{}
+	best, bestN := "", 0
+	var bestAt time.Time
+	for _, a := range d.Apps {
+		if a.TeamID == "" {
+			continue
+		}
+		count[a.TeamID]++
+	}
+	for _, a := range d.Apps {
+		n := count[a.TeamID]
+		if a.TeamID == "" || n < bestN || (n == bestN && !a.Created.After(bestAt)) {
+			continue
+		}
+		best, bestN, bestAt = a.TeamID, n, a.Created
+	}
+	return best
+}

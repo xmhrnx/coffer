@@ -46,7 +46,7 @@ func newAppDialog(r *Root) *appDialog {
 func (d *appDialog) openNew() {
 	d.editing = nil
 	d.color = len(d.root.data.Apps) % len(accents)
-	d.fill("", "", "", "", "", "")
+	d.fill("", "", d.root.data.UsualTeamID(), "", "", "")
 	d.save.set("Create app", "check")
 	d.isOpen = true
 	d.name.Focus()

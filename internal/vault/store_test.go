@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 var errNotFound = errors.New("not found")
@@ -137,5 +138,25 @@ func TestStoreKeepsBackupOfPreviousVersion(t *testing.T) {
 	od, err := old.Load()
 	if err != nil || len(od.Apps) != 0 {
 		t.Fatalf("backup load: %v, %v", od, err)
+	}
+}
+
+func TestUsualTeamID(t *testing.T) {
+	now := time.Now()
+	d := &Data{}
+	if got := d.UsualTeamID(); got != "" {
+		t.Fatalf("empty vault: %q", got)
+	}
+	d.Apps = []*App{
+		{TeamID: "AAA", Created: now},
+		{TeamID: "BBB", Created: now.Add(time.Hour)},
+		{Created: now.Add(2 * time.Hour)},
+	}
+	if got := d.UsualTeamID(); got != "BBB" {
+		t.Fatalf("tie: %q", got)
+	}
+	d.Apps = append(d.Apps, &App{TeamID: "AAA", Created: now.Add(-time.Hour)})
+	if got := d.UsualTeamID(); got != "AAA" {
+		t.Fatalf("most used: %q", got)
 	}
 }
