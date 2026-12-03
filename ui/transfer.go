@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -102,6 +103,7 @@ func (d *exportDialog) commit() {
 	go func() {
 		sealed, err := vault.SealExport(plain, pass)
 		clear(plain)
+		releaseMemory()
 		if err == nil {
 			var w io.WriteCloser
 			w, err = r.app.SaveFile(context.Background(), name)
@@ -259,6 +261,7 @@ func (d *importDialog) commit() {
 		d.next.set("Decrypting…", "lock").setDisabled(true)
 		go func() {
 			spaces, err := vault.OpenExport(file, pass)
+			releaseMemory()
 			r.app.Post(func() {
 				d.busy = false
 				d.next.setDisabled(false)
@@ -372,6 +375,11 @@ func (d *importDialog) fileZone(s giode.PressState) giode.Element {
 		giode.Text("Change", giode.Styles{Color: "theme.primary", FontSize: 12.5, FontWeight: giode.FontWeightMedium}),
 	)
 }
+
+// releaseMemory hands the passphrase hash's working memory (scrypt
+// takes 128 MB) back to the system at once, rather than leaving it in
+// the heap of an app that may sit idle for hours.
+func releaseMemory() { debug.FreeOSMemory() }
 
 // sentence capitalizes msg's first letter.
 func sentence(msg string) string {
