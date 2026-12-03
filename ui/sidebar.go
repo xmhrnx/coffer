@@ -18,6 +18,7 @@ type sidebar struct {
 	newApp  *pillButton
 	globals *giode.PressableElement
 	conns   *iconButton
+	spaces  *spaceSwitcher
 }
 
 func newSidebar(r *Root) *sidebar {
@@ -29,7 +30,8 @@ func newSidebar(r *Root) *sidebar {
 	s.add = newIconButton("plus", "New app (⌘N)").handle(func() { r.appDlg.openNew() })
 	s.newApp = newPillButton("New app", "plus", toneQuiet).handle(func() { r.appDlg.openNew() })
 	s.globals = giode.Pressable(s.globalsRow).Label("Globals").OnPrimaryClick(func(giode.ClickEvent) { r.selectApp(vault.GlobalsID) })
-	s.conns = newIconButton("settings", "Connections — GitHub & GitLab tokens").handle(func() { r.connDlg.open("") })
+	s.conns = newIconButton("settings", "Connections — this profile's GitHub & GitLab tokens").handle(func() { r.connDlg.open("") })
+	s.spaces = newSpaceSwitcher(r)
 	s.list = giode.Scroll(s.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}})
 	return s
 }
@@ -40,6 +42,7 @@ func (s *sidebar) view() giode.Element {
 		Width: 272, Background: "theme.sidebar", Padding: giode.Inset{Top: 14, Bottom: 14},
 		BorderColor: "theme.border",
 	},
+		giode.Box(giode.Styles{Padding: giode.Inset{Left: 14, Right: 14, Bottom: 10}, Width: -1}, s.spaces.view()),
 		giode.Box(giode.Styles{Padding: giode.SymmetricInset(14, 0), Width: -1},
 			giode.Row(giode.Styles{
 				Width: -1, Align: giode.AlignCenter, Gap: 6, Wrap: giode.WrapNoWrap,

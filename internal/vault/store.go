@@ -56,7 +56,7 @@ func (s *Store) Load() (*Data, error) {
 		return nil, err
 	}
 	if fresh {
-		d := &Data{Version: 1}
+		d := &Data{}
 		d.Normalize()
 		return d, nil
 	}

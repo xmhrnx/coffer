@@ -44,7 +44,7 @@ type Effective struct {
 
 // EffectiveSecrets lists a's secrets followed by the globals it
 // inherits; globals the app overrides are listed, marked, last.
-func (d *Data) EffectiveSecrets(a *App) []Effective {
+func (d *Space) EffectiveSecrets(a *App) []Effective {
 	var out, overridden []Effective
 	own := map[string]bool{}
 	for _, s := range a.Secrets {
@@ -67,7 +67,7 @@ func (d *Data) EffectiveSecrets(a *App) []Effective {
 
 // FindItem returns the item with id from a or, failing that, the
 // globals, with the app that holds it.
-func (d *Data) FindItem(a *App, id string) (*Item, *App) {
+func (d *Space) FindItem(a *App, id string) (*Item, *App) {
 	for _, owner := range []*App{a, d.Globals} {
 		if owner == nil {
 			continue
@@ -85,7 +85,7 @@ func (d *Data) FindItem(a *App, id string) (*Item, *App) {
 var (
 	ErrNoItem    = errors.New("its item was deleted")
 	ErrNoValue   = errors.New("no value")
-	ErrNoProfile = errors.New("no provisioning profile")
+	ErrNoProfile = errors.New("this app has none")
 )
 
 // profilePreference orders profile types, distribution first.
@@ -122,7 +122,7 @@ func (a *App) Profile(now time.Time) *Item {
 
 // Resolve returns the value s takes for app a: a global secret reading
 // the bundle or team ID reads a's.
-func (d *Data) Resolve(a *App, s *CISecret) (string, error) {
+func (d *Space) Resolve(a *App, s *CISecret) (string, error) {
 	var v string
 	switch s.Source {
 	case SourceText:
@@ -162,7 +162,7 @@ func (d *Data) Resolve(a *App, s *CISecret) (string, error) {
 }
 
 // Describe says in a few words where s's value comes from, for app a.
-func (d *Data) DescribeSource(a *App, s *CISecret) string {
+func (d *Space) DescribeSource(a *App, s *CISecret) string {
 	switch s.Source {
 	case SourceText:
 		return "Custom value"
@@ -231,7 +231,7 @@ func RandomPassword() string {
 // guide, fastlane and App Store Connect uploads), mapped to a's items,
 // skipping names a or the globals already define. It returns how many
 // were added.
-func (d *Data) AddStandardSecrets(a *App) int {
+func (d *Space) AddStandardSecrets(a *App) int {
 	taken := map[string]bool{}
 	for _, e := range d.EffectiveSecrets(a) {
 		taken[e.Name] = true
@@ -293,7 +293,7 @@ func pick(items []*Item, prefer ...string) *Item {
 
 // ResolveAll returns every secret a should push, by name, and the names
 // that have no value (and so are left out).
-func (d *Data) ResolveAll(a *App) (map[string]string, []string) {
+func (d *Space) ResolveAll(a *App) (map[string]string, []string) {
 	values := map[string]string{}
 	var missing []string
 	for _, e := range d.EffectiveSecrets(a) {

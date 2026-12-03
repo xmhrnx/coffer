@@ -135,7 +135,11 @@ func (d *itemDialog) chooseFile() {
 	}()
 }
 
-func readLimited(path string) ([]byte, error) {
+func readLimited(path string) ([]byte, error) { return readCapped(path, maxFileSize) }
+
+// readCapped reads the file at path, refusing folders and files over max
+// bytes.
+func readCapped(path string, max int64) ([]byte, error) {
 	fi, err := os.Stat(path)
 	if err != nil {
 		return nil, err
@@ -143,8 +147,8 @@ func readLimited(path string) ([]byte, error) {
 	if fi.IsDir() {
 		return nil, errors.New("folders can't be added, only files")
 	}
-	if fi.Size() > maxFileSize {
-		return nil, errors.New("the file is larger than 8 MB")
+	if fi.Size() > max {
+		return nil, fmt.Errorf("the file is larger than %d MB", max>>20)
 	}
 	return os.ReadFile(path)
 }

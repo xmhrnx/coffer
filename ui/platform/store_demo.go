@@ -16,9 +16,13 @@ type demoVault struct{ data *vault.Data }
 
 func (d *demoVault) Load() (*vault.Data, error) {
 	if d.data == nil {
-		d.data = sampleData(time.Now())
+		now := time.Now()
+		personal := sampleData(now)
+		personal.Normalize()
+		addSampleGlobals(personal, now)
+		client := sampleClient(now)
+		d.data = &vault.Data{Spaces: []*vault.Space{personal, client}, Current: personal.ID}
 		d.data.Normalize()
-		addSampleGlobals(d.data, time.Now())
 	}
 	return d.data, nil
 }
@@ -30,7 +34,7 @@ func (d *demoVault) Save(data *vault.Data) error {
 
 func (d *demoVault) Lock() {}
 
-func sampleData(now time.Time) *vault.Data {
+func sampleData(now time.Time) *vault.Space {
 	day := 24 * time.Hour
 	blob := []byte("sample file contents")
 	item := func(kind vault.Kind, name, file, detail string, expires time.Duration, password string) *vault.Item {
@@ -41,7 +45,7 @@ func sampleData(now time.Time) *vault.Data {
 		}
 		return it
 	}
-	return &vault.Data{Version: 1, Apps: []*vault.App{
+	return &vault.Space{ID: vault.NewID(), Name: "Driftwood Labs", Color: 0, Created: now, Apps: []*vault.App{
 		{ID: vault.NewID(), Name: "Driftwood", BundleID: "com.driftwood.ios", TeamID: "7QX2K9LM4P", Color: 0, Created: now,
 			GitHubRepo: "driftwood-labs/driftwood-ios",
 			Items: []*vault.Item{
@@ -65,7 +69,7 @@ func sampleData(now time.Time) *vault.Data {
 	}}
 }
 
-func addSampleGlobals(d *vault.Data, now time.Time) {
+func addSampleGlobals(d *vault.Space, now time.Time) {
 	g := d.Globals
 	g.Items = []*vault.Item{
 		{ID: vault.NewID(), Kind: vault.KindAPIKey, Name: "Team App Store Connect key", FileName: "AuthKey_4R7T2XK9QB.p8",
@@ -83,4 +87,24 @@ func addSampleGlobals(d *vault.Data, now time.Time) {
 	for _, a := range d.Apps[:2] {
 		d.AddStandardSecrets(a)
 	}
+}
+
+// sampleClient is a second profile, for another account, with globals
+// of the same names holding its own values.
+func sampleClient(now time.Time) *vault.Space {
+	sp := vault.NewSpace("Northwind (client)", 4)
+	sp.Apps = []*vault.App{
+		{ID: vault.NewID(), Name: "Northwind Field", BundleID: "com.northwind.field", TeamID: "Z9P4M2K7QA", Color: 2, Created: now,
+			Items: []*vault.Item{
+				{ID: vault.NewID(), Kind: vault.KindProfile, Name: "Northwind Field App Store", FileName: "Field.mobileprovision",
+					Data: []byte("sample"), Detail: "App Store · com.northwind.field", Expires: now.Add(200 * 24 * time.Hour), Added: now},
+			}},
+	}
+	sp.Globals.Items = []*vault.Item{
+		{ID: vault.NewID(), Kind: vault.KindP12, Name: "Apple Distribution: Northwind Inc (Z9P4M2K7QA)", FileName: "northwind.p12",
+			Data: []byte("sample p12"), Password: "north-wind-3310", Detail: "Apple Distribution · Z9P4M2K7QA",
+			Expires: now.Add(250 * 24 * time.Hour), Added: now},
+	}
+	sp.AddStandardSecrets(sp.Globals)
+	return sp
 }

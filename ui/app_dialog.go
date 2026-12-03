@@ -117,7 +117,7 @@ func (d *appDialog) content() giode.Element {
 			giode.Box(giode.Styles{FlexGrow: 1}, formField("GitHub repository", d.github)),
 			giode.Box(giode.Styles{FlexGrow: 1}, formField("GitLab project", d.gitlab)),
 		),
-		formField("Color", d.swatches()),
+		formField("Color", swatches(d, &d.color)),
 		formField("Notes", d.notes),
 	}
 	if d.err != "" {
@@ -125,25 +125,6 @@ func (d *appDialog) content() giode.Element {
 	}
 	kids = append(kids, giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}, d.cancel, d.save))
 	return giode.Stack(giode.Styles{Gap: 16, Width: -1}, kids...)
-}
-
-func (d *appDialog) swatches() giode.Element {
-	kids := make([]giode.Element, len(accents))
-	for i := range accents {
-		kids[i] = giode.Keyed(d, i, func() *giode.PressableElement {
-			return giode.Pressable(func(s giode.PressState) giode.Element {
-				ring := "transparent"
-				if d.color == i {
-					ring = "theme.text"
-				} else if s.Hovered {
-					ring = "theme.border"
-				}
-				return giode.Box(giode.Styles{Padding: giode.UniformInset(3), BorderRadius: 99, BorderWidth: 2, BorderColor: ring, Cursor: giode.CursorPointer},
-					giode.Box(giode.Styles{Width: 24, Height: 24, BorderRadius: 12, BackgroundGradient: accents[i].gradient(135)}))
-			}).OnPrimaryClick(func(giode.ClickEvent) { d.color = i })
-		})
-	}
-	return giode.Row(giode.Styles{Gap: 6}, kids...)
 }
 
 // repoPath trims a pasted repository URL down to "owner/name".

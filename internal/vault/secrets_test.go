@@ -7,7 +7,7 @@ import (
 )
 
 func TestSecretsInheritAndResolve(t *testing.T) {
-	d := &Data{}
+	d := &Space{}
 	d.Normalize()
 	key := &Item{ID: "k", Kind: KindAPIKey, Data: []byte("pem"), KeyID: "AB12CD34EF"}
 	d.Globals.Items = []*Item{key}
@@ -43,7 +43,7 @@ func TestSecretsInheritAndResolve(t *testing.T) {
 }
 
 func TestAddStandardSecrets(t *testing.T) {
-	d := &Data{}
+	d := &Space{}
 	d.Normalize()
 	a := &App{ID: "a", TeamID: "T", BundleID: "com.x",
 		Items: []*Item{{ID: "c", Kind: KindP12, Password: "pw", Data: []byte{1}}, {ID: "p", Kind: KindProfile, Data: []byte{2}}}}
@@ -73,7 +73,7 @@ func TestSecretNames(t *testing.T) {
 
 func TestGlobalProfileSecretReadsEachAppsProfile(t *testing.T) {
 	now := time.Now()
-	d := &Data{}
+	d := &Space{}
 	d.Normalize()
 	if n := d.AddStandardSecrets(d.Globals); n == 0 {
 		t.Fatal("no standard globals")

@@ -157,7 +157,7 @@ func (v *appView) stats(a *vault.App) giode.Element {
 	}
 	count := func(kinds ...vault.Kind) string { return fmt.Sprint(len(a.ItemsOf(kinds...))) }
 	return giode.Grid(giode.Styles{Width: -1, GridColumns: "repeat(4, 1fr)", Gap: 12},
-		statTile("profile", "Profiles", count(vault.KindProfile), "theme.text", "Provisioning"),
+		statTile("profile", "Provisioning", count(vault.KindProfile), "theme.text", "Profiles"),
 		statTile("certificate", "Certificates", count(vault.KindP12, vault.KindCertificate), "theme.text", "Signing identities"),
 		statTile("key", "Keys & secrets", count(vault.KindAPIKey, vault.KindSecret, vault.KindFile), "theme.text", "API keys, passwords"),
 		statTile("clock", "Next expiry", expiry, color, sub),

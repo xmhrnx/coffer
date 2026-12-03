@@ -5,6 +5,7 @@ package ui
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -23,7 +24,8 @@ type Root struct {
 	app   *giode.App
 	store platform.Vault
 
-	data       *vault.Data // nil while locked
+	all        *vault.Data  // the whole vault; nil while locked
+	data       *vault.Space // the profile shown; nil while locked
 	selectedID string
 	unlocking  bool
 	lockErr    string
@@ -39,6 +41,9 @@ type Root struct {
 	itemDlg *itemDialog
 	confirm *confirmDialog
 
+	spaceDlg     *spaceDialog
+	exportDlg    *exportDialog
+	importDlg    *importDialog
 	secretDlg    *secretDialog
 	connDlg      *connectionsDialog
 	installDlg   *installDialog
@@ -64,6 +69,9 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	r.secretDlg = newSecretDialog(r)
 	r.connDlg = newConnectionsDialog(r)
 	r.installDlg = newInstallDialog(r)
+	r.spaceDlg = newSpaceDialog(r)
+	r.exportDlg = newExportDialog(r)
+	r.importDlg = newImportDialog(r)
 	return r, nil
 }
 
@@ -94,6 +102,10 @@ func (r *Root) View() giode.Element {
 		r.secretDlg,
 		r.connDlg,
 		r.installDlg,
+		r.spaceDlg,
+		r.exportDlg,
+		r.importDlg,
+		r.sidebar.spaces.menu,
 		r.confirm,
 		r.toasts,
 	)
@@ -120,7 +132,7 @@ func (r *Root) Unlock() {
 				r.lockErr = unlockMessage(err)
 				return
 			}
-			r.data = data
+			r.all, r.data = data, data.CurrentSpace()
 			if r.selected() == nil {
 				r.selectFirst()
 			}
@@ -154,7 +166,11 @@ func (r *Root) lockNow() {
 	r.secretDlg.close()
 	r.connDlg.close()
 	r.installDlg.isOpen = false
-	r.data = nil
+	r.spaceDlg.close()
+	r.exportDlg.close()
+	r.importDlg.close()
+	r.sidebar.spaces.menu.Close()
+	r.all, r.data = nil, nil
 	r.store.Lock()
 	r.detail.reset()
 }
@@ -174,18 +190,37 @@ func (r *Root) FocusChanged(focused bool) {
 // Suspended locks the vault when the computer goes to sleep.
 func (r *Root) Suspended() { r.app.Post(r.lockNow) }
 
-// FilesDropped adds dropped files to the selected app.
+// FilesDropped opens a dropped export for importing, or adds a dropped
+// file to the selected app.
 func (r *Root) FilesDropped(paths []string) {
-	a := r.selected()
-	if a == nil || len(paths) == 0 {
+	if r.data == nil || len(paths) == 0 {
 		return
 	}
-	r.itemDlg.openWithPath(a, paths[0])
+	if strings.EqualFold(filepath.Ext(paths[0]), vault.ExportExt) {
+		r.importDlg.openPath(paths[0])
+		return
+	}
+	if a := r.selected(); a != nil {
+		r.itemDlg.openWithPath(a, paths[0])
+	}
+}
+
+// switchSpace shows the profile with id.
+func (r *Root) switchSpace(id string) {
+	sp := r.all.FindSpace(id)
+	if sp == nil || sp == r.data {
+		return
+	}
+	r.all.Current, r.data = sp.ID, sp
+	r.sidebar.search.SetText("")
+	r.selectFirst()
+	r.detail.reset()
+	r.save()
 }
 
 // save writes the vault, reporting a failure.
 func (r *Root) save() bool {
-	if err := r.store.Save(r.data); err != nil {
+	if err := r.store.Save(r.all); err != nil {
 		r.toasts.Show(giode.ToastError, "Couldn't save: "+err.Error())
 		return false
 	}
