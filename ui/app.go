@@ -5,6 +5,7 @@ package ui
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/xmhrnx/giode"
@@ -133,6 +134,10 @@ func unlockMessage(err error) string {
 		return ""
 	case errors.Is(err, giode.ErrNotSupported):
 		return "This computer has no system authentication Coffer can use."
+	case strings.HasSuffix(err.Error(), "keychain error -128"):
+		return "Keychain access was cancelled. Unlock again and choose Always Allow; your vault is untouched."
+	case strings.HasSuffix(err.Error(), "keychain error -25293"), strings.HasSuffix(err.Error(), "keychain error -25308"):
+		return "macOS didn't let Coffer read its key from the Keychain. Unlock again and choose Always Allow; your vault is untouched."
 	}
 	return err.Error()
 }

@@ -105,3 +105,37 @@ func TestStoreLockForgetsKey(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestStoreKeepsBackupOfPreviousVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "vault.coffer")
+	keys := memKeys{}
+	s := NewStore(path, keys, errNotFound)
+	d, err := s.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save(d); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(s.BackupPath()); !os.IsNotExist(err) {
+		t.Fatalf("first save made a backup: %v", err)
+	}
+	first, _ := os.ReadFile(path)
+	d.Apps = append(d.Apps, &App{ID: "a", Name: "Acme"})
+	if err := s.Save(d); err != nil {
+		t.Fatal(err)
+	}
+	bak, err := os.ReadFile(s.BackupPath())
+	if err != nil || !bytes.Equal(bak, first) {
+		t.Fatalf("backup is not the previous file: %v", err)
+	}
+	info, _ := os.Stat(s.BackupPath())
+	if info.Mode().Perm() != 0o600 {
+		t.Fatalf("backup mode %v", info.Mode().Perm())
+	}
+	old := NewStore(s.BackupPath(), keys, errNotFound)
+	od, err := old.Load()
+	if err != nil || len(od.Apps) != 0 {
+		t.Fatalf("backup load: %v, %v", od, err)
+	}
+}

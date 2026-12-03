@@ -70,6 +70,14 @@ func addSampleGlobals(d *vault.Data, now time.Time) {
 	g.Items = []*vault.Item{
 		{ID: vault.NewID(), Kind: vault.KindAPIKey, Name: "Team App Store Connect key", FileName: "AuthKey_4R7T2XK9QB.p8",
 			Data: []byte("sample key"), KeyID: "4R7T2XK9QB", IssuerID: "69a6de7f-03e1-47e3-e053-5b8c7c11a4d1", Added: now},
+		{ID: vault.NewID(), Kind: vault.KindP12, Name: "Apple Distribution: Driftwood Labs (7QX2K9LM4P)", FileName: "team-distribution.p12",
+			Data: []byte("sample p12"), Password: "harbor-slate-5120", Detail: "Apple Distribution · 7QX2K9LM4P",
+			Expires: now.Add(300 * 24 * time.Hour), Added: now},
+		{ID: vault.NewID(), Kind: vault.KindP12, Name: "Developer ID Application: Driftwood Labs (7QX2K9LM4P)", FileName: "team-devid.p12",
+			Data: []byte("sample p12"), Password: "copper-field-7781", Detail: "Developer ID Application · 7QX2K9LM4P",
+			Expires: now.Add(1600 * 24 * time.Hour), Added: now},
+		{ID: vault.NewID(), Kind: vault.KindSecret, Name: "Notarization app-specific password", Password: "wxyz-abcd-efgh-ijkl", Added: now},
+		{ID: vault.NewID(), Kind: vault.KindSecret, Name: "Apple ID for notarytool", Password: "release@driftwood.example", Added: now},
 	}
 	d.AddStandardSecrets(g)
 	for _, a := range d.Apps[:2] {

@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"fmt"
+
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
 
@@ -9,10 +11,18 @@ import (
 
 // secretChoice is one entry of the secret dialog's value list.
 type secretChoice struct {
-	label  string
+	group  string // heading it's listed under
+	name   string // what it reads from
+	field  string // which part of it, for items
+	icon   string
+	color  string
 	source vault.Source
 	itemID string
 	random bool
+}
+
+func (c secretChoice) key() string {
+	return fmt.Sprint(c.source, "/", c.itemID, "/", c.random)
 }
 
 // secretDialog adds or edits a CI secret: a name and where its value
@@ -27,7 +37,7 @@ type secretDialog struct {
 	err     string
 
 	name   *giode.InputElement
-	source *giode.SelectElement
+	picker *valuePicker
 	value  *giode.InputElement
 	cancel *pillButton
 	save   *pillButton
@@ -37,10 +47,7 @@ func newSecretDialog(r *Root) *secretDialog {
 	d := &secretDialog{root: r}
 	mono := fieldStyles.With(giode.Styles{FontFamily: "Go Mono"})
 	d.name = giode.Input.Text("BUILD_CERTIFICATE_BASE64", mono).Submit(func(string) { d.commit() })
-	d.source = giode.Input.Select(giode.Styles{Background: "theme.field", BorderColor: "theme.border", BorderRadius: 8, Color: "theme.text", Width: -1}, "Custom value").
-		OnChange(func(i int) { d.chose(i) })
-	d.source.ListStyles(giode.Styles{Background: "theme.raised"})
-	d.source.HoverColor("theme.hover")
+	d.picker = newValuePicker(d.chose)
 	d.value = giode.Input.Text("The value", mono).Password(true).Submit(func(string) { d.commit() })
 	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
 	d.save = newPillButton("Add secret", "check", tonePrimary).large().handle(d.commit)
@@ -52,7 +59,6 @@ func (d *secretDialog) openNew(a *vault.App) {
 	d.open(a, nil)
 	d.name.SetText("")
 	d.value.SetText("")
-	d.source.SetSelected(0)
 	d.save.set("Add secret", "check")
 }
 
@@ -60,10 +66,9 @@ func (d *secretDialog) openEdit(a *vault.App, s *vault.CISecret) {
 	d.open(a, s)
 	d.name.SetText(s.Name)
 	d.value.SetText(s.Value)
-	d.source.SetSelected(0)
 	for i, c := range d.choices {
 		if c.source == s.Source && c.itemID == s.ItemID && !c.random {
-			d.source.SetSelected(i)
+			d.picker.selected = i
 			break
 		}
 	}
@@ -73,11 +78,7 @@ func (d *secretDialog) openEdit(a *vault.App, s *vault.CISecret) {
 func (d *secretDialog) open(a *vault.App, s *vault.CISecret) {
 	d.app, d.editing, d.err = a, s, ""
 	d.choices = d.buildChoices(a)
-	labels := make([]string, len(d.choices))
-	for i, c := range d.choices {
-		labels[i] = c.label
-	}
-	d.source.SetOptions(labels...)
+	d.picker.set(d.choices, 0)
 	d.isOpen = true
 	d.name.Focus()
 }
@@ -85,34 +86,43 @@ func (d *secretDialog) open(a *vault.App, s *vault.CISecret) {
 // buildChoices lists every value a secret of a can take: typed text,
 // the app's IDs, and each field of the app's and the globals' items.
 func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
+	const general = "General"
+	gray := "#94A3B8"
+	idsFrom := "App's"
+	if a.IsGlobals() {
+		idsFrom = "Each app's"
+	}
 	out := []secretChoice{
-		{label: "Custom value", source: vault.SourceText},
-		{label: "Random password (for a CI keychain)", source: vault.SourceText, random: true},
-		{label: "App's bundle ID", source: vault.SourceBundleID},
-		{label: "App's team ID", source: vault.SourceTeamID},
+		{group: general, name: "Custom value", icon: "pencil", color: gray, source: vault.SourceText},
+		{group: general, name: "Random password (for a CI keychain)", icon: "sparkles", color: gray, source: vault.SourceText, random: true},
+		{group: general, name: idsFrom + " bundle ID", icon: "package", color: gray, source: vault.SourceBundleID},
+		{group: general, name: idsFrom + " team ID", icon: "certificate", color: gray, source: vault.SourceTeamID},
 	}
 	owners := []*vault.App{a}
 	if !a.IsGlobals() {
 		owners = append(owners, d.root.data.Globals)
 	}
 	for _, owner := range owners {
-		prefix := ""
-		if owner.IsGlobals() && !a.IsGlobals() {
-			prefix = "Global · "
+		group := owner.Name + " items"
+		if owner.IsGlobals() {
+			group = "Global items"
 		}
 		for _, it := range owner.Items {
-			name := prefix + it.Name
+			ks := kindStyles[it.Kind]
+			add := func(field string, src vault.Source) {
+				out = append(out, secretChoice{group: group, name: it.Name, field: field, icon: ks.icon, color: ks.color, source: src, itemID: it.ID})
+			}
 			if len(it.Data) > 0 {
-				out = append(out, secretChoice{label: name + " → base64", source: vault.SourceBase64, itemID: it.ID})
+				add("base64", vault.SourceBase64)
 			}
 			if it.Password != "" {
-				out = append(out, secretChoice{label: name + " → password", source: vault.SourcePassword, itemID: it.ID})
+				add("password", vault.SourcePassword)
 			}
 			if it.KeyID != "" {
-				out = append(out, secretChoice{label: name + " → key ID", source: vault.SourceKeyID, itemID: it.ID})
+				add("key ID", vault.SourceKeyID)
 			}
 			if it.IssuerID != "" {
-				out = append(out, secretChoice{label: name + " → issuer ID", source: vault.SourceIssuerID, itemID: it.ID})
+				add("issuer ID", vault.SourceIssuerID)
 			}
 		}
 	}
@@ -133,12 +143,7 @@ func (d *secretDialog) close() {
 // Layout lays the dialog out; it paints over the window while open.
 func (d *secretDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
 
-func (d *secretDialog) choice() secretChoice {
-	if i := d.source.Selected(); i >= 0 && i < len(d.choices) {
-		return d.choices[i]
-	}
-	return d.choices[0]
-}
+func (d *secretDialog) choice() secretChoice { return d.picker.choice() }
 
 func (d *secretDialog) commit() {
 	r := d.root
@@ -183,7 +188,7 @@ func (d *secretDialog) content() giode.Element {
 	kids := []giode.Element{
 		dialogHeader("hash", "#A78BFA", title, where),
 		formField("Secret name", d.name),
-		formField("Value", d.source),
+		formField("Value", d.picker.view()),
 	}
 	if d.choice().source == vault.SourceText {
 		kids = append(kids, formField("Text", d.value))

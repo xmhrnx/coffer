@@ -105,8 +105,45 @@ func (s *Store) Save(d *Data) error {
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("write vault: %w", err)
 	}
+	if err := s.backup(); err != nil {
+		return err
+	}
 	if err := os.Rename(tmp.Name(), s.path); err != nil {
 		return fmt.Errorf("write vault: %w", err)
+	}
+	return nil
+}
+
+// BackupPath is where Save keeps the vault as it was before its last
+// write, sealed with the same key.
+func (s *Store) BackupPath() string { return s.path + ".bak" }
+
+// backup copies the current vault file, if any, to BackupPath.
+func (s *Store) backup() error {
+	prev, err := os.ReadFile(s.path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("back up vault: %w", err)
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(s.path), ".vault-bak-*")
+	if err != nil {
+		return fmt.Errorf("back up vault: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(prev)
+	if err == nil {
+		err = tmp.Sync()
+	}
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), s.BackupPath())
+	}
+	if err != nil {
+		return fmt.Errorf("back up vault: %w", err)
 	}
 	return nil
 }
