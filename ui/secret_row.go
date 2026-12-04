@@ -16,10 +16,12 @@ type secretRow struct {
 	app    *vault.App
 	secret vault.Effective
 
-	copyName  *iconButton
-	copyValue *pillButton
-	edit      *iconButton
-	remove    *iconButton
+	copyName   *iconButton
+	copyValue  *pillButton
+	edit       *iconButton
+	remove     *iconButton
+	include    *giode.SwitchElement // inherited globals: whether the app gets it
+	includeTip *giode.TooltipElement
 }
 
 func newSecretRow(r *Root) *secretRow {
@@ -33,6 +35,14 @@ func newSecretRow(r *Root) *secretRow {
 		}
 		r.clip.copy(v, s.secret.Name)
 	})
+	s.include = giode.Input.Switch("").OnChange(func(on bool) {
+		a, id := s.app, s.secret.ID
+		giode.AfterLayout(func() {
+			a.SetSkipsGlobal(id, !on)
+			r.save()
+		})
+	})
+	s.includeTip = giode.Tooltip(s.include, "", giode.Styles{FontSize: 12})
 	s.edit = newIconButton("pencil", "Edit secret").handle(func() { r.secretDlg.openEdit(s.app, s.secret.CISecret) })
 	s.remove = newIconButton("trash", "Delete secret").dangerous().handle(func() {
 		a, sec := s.app, s.secret.CISecret
@@ -40,6 +50,11 @@ func newSecretRow(r *Root) *secretRow {
 			"Delete", func() {
 				giode.AfterLayout(func() {
 					a.Secrets = removeSecret(a.Secrets, sec.ID)
+					if a.IsGlobals() {
+						for _, app := range r.data.Apps {
+							app.SetSkipsGlobal(sec.ID, false)
+						}
+					}
 					r.save()
 				})
 			})
@@ -72,20 +87,34 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 		source += " — " + err.Error()
 		sourceColor = "theme.danger"
 	}
+	if e.Skipped {
+		source, sourceColor = r.data.DescribeSource(a, e.CISecret), "theme.muted"
+	}
 	name := []giode.Element{giode.Text(e.Name, giode.Styles{Color: "theme.text", FontSize: 13, FontWeight: giode.FontWeightSemiBold,
 		FontFamily: "Go Mono", TextOverflow: giode.TextOverflowEllipsis})}
 	switch {
 	case e.Overridden:
 		name = append(name, tag("overridden", "theme.faint"))
+	case e.Skipped:
+		name = append(name, tag("global", "#A78BFA"), tag("left out", "theme.faint"))
 	case e.Inherited:
 		name = append(name, tag("global", "#A78BFA"))
 	}
 	actions := []giode.Element{s.copyName, s.copyValue.setDisabled(err != nil)}
-	if !e.Inherited {
+	switch {
+	case !e.Inherited:
 		actions = append(actions, s.edit, s.remove)
+	case !e.Overridden:
+		s.include.SetChecked(!e.Skipped)
+		tip := "Leave out of " + a.Name
+		if e.Skipped {
+			tip = "Give " + a.Name + " this global"
+		}
+		s.includeTip.SetContent(tip)
+		actions = append(actions, giode.Box(giode.Styles{Padding: giode.Inset{Left: 6}}, s.includeTip))
 	}
 	st := giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 14, Padding: giode.SymmetricInset(0, 10), Wrap: giode.WrapNoWrap}
-	if e.Overridden {
+	if !e.Applies() {
 		st.Opacity = 0.5
 	}
 	return giode.Row(st,

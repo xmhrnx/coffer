@@ -64,7 +64,7 @@ func (s *secretsSection) view(a *vault.App) giode.Element {
 			giode.Text("“Standard set” adds the names Apple CI workflows usually read, filled from this app's items.", mutedText),
 		))
 	}
-	sub := "Names your workflows read, and what each holds — copy them one by one or push them all."
+	sub := "Names your workflows read. Switch off any global this app shouldn't get."
 	if a.IsGlobals() {
 		sub = "Every app inherits these. An app's own secret with the same name wins."
 	}

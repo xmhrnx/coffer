@@ -5,6 +5,7 @@ package vault
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -148,6 +149,22 @@ type App struct {
 	Secrets       []*CISecret `json:"secrets,omitempty"`
 	GitHubRepo    string      `json:"githubRepo,omitempty"`    // "owner/name"
 	GitLabProject string      `json:"gitlabProject,omitempty"` // "group/project" or a numeric ID
+
+	// SkipGlobals holds the IDs of the global secrets this app leaves
+	// out; it gets every other global.
+	SkipGlobals []string `json:"skipGlobals,omitempty"`
+}
+
+// SkipsGlobal reports whether a leaves out the global secret with id.
+func (a *App) SkipsGlobal(id string) bool { return slices.Contains(a.SkipGlobals, id) }
+
+// SetSkipsGlobal leaves the global secret with id out of a, or takes it
+// back in.
+func (a *App) SetSkipsGlobal(id string, skip bool) {
+	a.SkipGlobals = slices.DeleteFunc(a.SkipGlobals, func(x string) bool { return x == id })
+	if skip {
+		a.SkipGlobals = append(a.SkipGlobals, id)
+	}
 }
 
 // IsGlobals reports whether a is the shared pseudo-app.

@@ -40,12 +40,18 @@ type Effective struct {
 	*CISecret
 	Inherited  bool // from the globals
 	Overridden bool // a global the app replaces with its own of the same name
+	Skipped    bool // a global the app leaves out
 }
 
+// Applies reports whether e is one of the app's secrets: not a global
+// it replaces or leaves out.
+func (e Effective) Applies() bool { return !e.Overridden && !e.Skipped }
+
 // EffectiveSecrets lists a's secrets followed by the globals it
-// inherits; globals the app overrides are listed, marked, last.
+// inherits; globals the app overrides, then those it leaves out, are
+// listed, marked, last.
 func (d *Space) EffectiveSecrets(a *App) []Effective {
-	var out, overridden []Effective
+	var out, overridden, skipped []Effective
 	own := map[string]bool{}
 	for _, s := range a.Secrets {
 		own[s.Name] = true
@@ -56,13 +62,17 @@ func (d *Space) EffectiveSecrets(a *App) []Effective {
 	}
 	for _, s := range d.Globals.Secrets {
 		e := Effective{CISecret: s, Inherited: true, Overridden: own[s.Name]}
-		if e.Overridden {
+		switch {
+		case e.Overridden:
 			overridden = append(overridden, e)
-		} else {
+		case a.SkipsGlobal(s.ID):
+			e.Skipped = true
+			skipped = append(skipped, e)
+		default:
 			out = append(out, e)
 		}
 	}
-	return append(out, overridden...)
+	return append(append(out, overridden...), skipped...)
 }
 
 // FindItem returns the item with id from a or, failing that, the
@@ -237,7 +247,9 @@ func RandomPassword() string {
 func (d *Space) AddStandardSecrets(a *App) int {
 	taken := map[string]bool{}
 	for _, e := range d.EffectiveSecrets(a) {
-		taken[e.Name] = true
+		if !e.Skipped {
+			taken[e.Name] = true
+		}
 	}
 	n := 0
 	add := func(name string, src Source, it *Item, value string) {
@@ -300,7 +312,7 @@ func (d *Space) ResolveAll(a *App) (map[string]string, []string) {
 	values := map[string]string{}
 	var missing []string
 	for _, e := range d.EffectiveSecrets(a) {
-		if e.Overridden {
+		if !e.Applies() {
 			continue
 		}
 		v, err := d.Resolve(a, e.CISecret)
@@ -322,7 +334,7 @@ func (d *Space) Issues(a *App, now time.Time) []string {
 		out = append(out, plural(n, "expired item"))
 	}
 	for _, e := range d.EffectiveSecrets(a) {
-		if e.Overridden {
+		if !e.Applies() {
 			continue
 		}
 		if a.IsGlobals() && (e.Source == SourceBundleID || e.Source == SourceTeamID || e.Source == SourceProfile) {

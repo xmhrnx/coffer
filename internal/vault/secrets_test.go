@@ -128,3 +128,34 @@ func TestIssues(t *testing.T) {
 		t.Fatalf("app without team: %q", got)
 	}
 }
+
+func TestAppLeavesOutGlobals(t *testing.T) {
+	d := &Space{}
+	d.Normalize()
+	a := &App{ID: "a", TeamID: "TA"}
+	d.Apps = []*App{a}
+	d.Globals.Secrets = []*CISecret{
+		{ID: "team", Name: "APPLE_TEAM_ID", Source: SourceTeamID},
+		{ID: "gone", Name: "BROKEN", Source: SourceBase64, ItemID: "deleted"},
+	}
+	if got := d.Issues(a, time.Now()); len(got) != 1 {
+		t.Fatalf("issues before: %q", got)
+	}
+	a.SetSkipsGlobal("gone", true)
+	a.SetSkipsGlobal("gone", true)
+	if len(a.SkipGlobals) != 1 {
+		t.Fatalf("skip list %v", a.SkipGlobals)
+	}
+	vals, missing := d.ResolveAll(a)
+	if len(vals) != 1 || len(missing) != 0 || len(d.Issues(a, time.Now())) != 0 {
+		t.Fatalf("vals %v missing %v", vals, missing)
+	}
+	eff := d.EffectiveSecrets(a)
+	if last := eff[len(eff)-1]; !last.Skipped || last.Name != "BROKEN" {
+		t.Fatalf("skipped not last: %+v", last)
+	}
+	a.SetSkipsGlobal("gone", false)
+	if a.SkipsGlobal("gone") {
+		t.Fatal("still skipped")
+	}
+}
