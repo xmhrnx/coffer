@@ -44,6 +44,7 @@ type Root struct {
 	spaceDlg     *spaceDialog
 	exportDlg    *exportDialog
 	importDlg    *importDialog
+	repoDlg      *repoDialog
 	secretDlg    *secretDialog
 	connDlg      *connectionsDialog
 	installDlg   *installDialog
@@ -72,6 +73,7 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	r.spaceDlg = newSpaceDialog(r)
 	r.exportDlg = newExportDialog(r)
 	r.importDlg = newImportDialog(r)
+	r.repoDlg = newRepoDialog(r)
 	return r, nil
 }
 
@@ -105,6 +107,7 @@ func (r *Root) View() giode.Element {
 		r.spaceDlg,
 		r.exportDlg,
 		r.importDlg,
+		r.repoDlg,
 		r.sidebar.spaces.menu,
 		r.confirm,
 		r.toasts,
@@ -169,6 +172,7 @@ func (r *Root) lockNow() {
 	r.spaceDlg.close()
 	r.exportDlg.close()
 	r.importDlg.close()
+	r.repoDlg.close()
 	r.sidebar.spaces.menu.Close()
 	r.all, r.data = nil, nil
 	r.store.Lock()

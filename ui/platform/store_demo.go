@@ -45,28 +45,29 @@ func sampleData(now time.Time) *vault.Space {
 		}
 		return it
 	}
-	return &vault.Space{ID: vault.NewID(), Name: "Driftwood Labs", Color: 0, Created: now, Apps: []*vault.App{
-		{ID: vault.NewID(), Name: "Driftwood", BundleID: "com.driftwood.ios", TeamID: "7QX2K9LM4P", Color: 0, Created: now,
-			GitHubRepo: "driftwood-labs/driftwood-ios",
-			Items: []*vault.Item{
-				item(vault.KindProfile, "Driftwood App Store", "Driftwood_AppStore.mobileprovision", "App Store · com.driftwood.ios", 287*day, ""),
-				item(vault.KindProfile, "Driftwood Development", "Driftwood_Dev.mobileprovision", "Development · com.driftwood.ios · 6 devices", 23*day, ""),
-				item(vault.KindProfile, "Driftwood Ad Hoc", "Driftwood_AdHoc.mobileprovision", "Ad Hoc · com.driftwood.ios · 14 devices", -4*day, ""),
-				item(vault.KindP12, "Apple Distribution: Driftwood Labs (7QX2K9LM4P)", "distribution.p12", "Apple Distribution · 7QX2K9LM4P · Serial 5A1F0C9E33B2…", 311*day, "pine-harbor-4417"),
-				item(vault.KindP12, "Apple Development: Sam Rivera (H8D3J2Q1WZ)", "development.p12", "Apple Development · 7QX2K9LM4P · Serial 19BC77E0A4D1…", 142*day, "lantern-quiet-88"),
-				{ID: vault.NewID(), Kind: vault.KindSecret, Name: "Notarization app-specific password", Password: "abcd-efgh-ijkl-mnop", Added: now.Add(-60 * day)},
-			}},
-		{ID: vault.NewID(), Name: "Ledgerline", BundleID: "io.ledgerline.mac", TeamID: "7QX2K9LM4P", Color: 3, Created: now,
-			Items: []*vault.Item{
-				item(vault.KindProfile, "Ledgerline Developer ID", "Ledgerline.provisionprofile", "Developer ID · io.ledgerline.mac", 1650*day, ""),
-				item(vault.KindP12, "Developer ID Application: Driftwood Labs (7QX2K9LM4P)", "devid.p12", "Developer ID Application · 7QX2K9LM4P", 1650*day, "granite-sky-2291"),
-			}},
-		{ID: vault.NewID(), Name: "Pocket Tides", BundleID: "com.pockettides.app", TeamID: "N4V8C2R7TS", Color: 5, Created: now,
-			Items: []*vault.Item{
-				item(vault.KindProfile, "Pocket Tides App Store", "PocketTides.mobileprovision", "App Store · com.pockettides.app", 12*day, ""),
-			}},
-		{ID: vault.NewID(), Name: "Sundial Widgets", BundleID: "co.sundial.widgets", TeamID: "N4V8C2R7TS", Color: 6, Created: now},
-	}}
+	return &vault.Space{ID: vault.NewID(), Name: "Driftwood Labs", Color: 0, Created: now,
+		Accounts: vault.Accounts{GitHubToken: "demo"}, Apps: []*vault.App{
+			{ID: vault.NewID(), Name: "Driftwood", BundleID: "com.driftwood.ios", TeamID: "7QX2K9LM4P", Color: 0, Created: now,
+				GitHubRepo: "driftwood-labs/driftwood-ios",
+				Items: []*vault.Item{
+					item(vault.KindProfile, "Driftwood App Store", "Driftwood_AppStore.mobileprovision", "App Store · com.driftwood.ios", 287*day, ""),
+					item(vault.KindProfile, "Driftwood Development", "Driftwood_Dev.mobileprovision", "Development · com.driftwood.ios · 6 devices", 23*day, ""),
+					item(vault.KindProfile, "Driftwood Ad Hoc", "Driftwood_AdHoc.mobileprovision", "Ad Hoc · com.driftwood.ios · 14 devices", -4*day, ""),
+					item(vault.KindP12, "Apple Distribution: Driftwood Labs (7QX2K9LM4P)", "distribution.p12", "Apple Distribution · 7QX2K9LM4P · Serial 5A1F0C9E33B2…", 311*day, "pine-harbor-4417"),
+					item(vault.KindP12, "Apple Development: Sam Rivera (H8D3J2Q1WZ)", "development.p12", "Apple Development · 7QX2K9LM4P · Serial 19BC77E0A4D1…", 142*day, "lantern-quiet-88"),
+					{ID: vault.NewID(), Kind: vault.KindSecret, Name: "Notarization app-specific password", Password: "abcd-efgh-ijkl-mnop", Added: now.Add(-60 * day)},
+				}},
+			{ID: vault.NewID(), Name: "Ledgerline", BundleID: "io.ledgerline.mac", TeamID: "7QX2K9LM4P", Color: 3, Created: now,
+				Items: []*vault.Item{
+					item(vault.KindProfile, "Ledgerline Developer ID", "Ledgerline.provisionprofile", "Developer ID · io.ledgerline.mac", 1650*day, ""),
+					item(vault.KindP12, "Developer ID Application: Driftwood Labs (7QX2K9LM4P)", "devid.p12", "Developer ID Application · 7QX2K9LM4P", 1650*day, "granite-sky-2291"),
+				}},
+			{ID: vault.NewID(), Name: "Pocket Tides", BundleID: "com.pockettides.app", TeamID: "N4V8C2R7TS", Color: 5, Created: now,
+				Items: []*vault.Item{
+					item(vault.KindProfile, "Pocket Tides App Store", "PocketTides.mobileprovision", "App Store · com.pockettides.app", 12*day, ""),
+				}},
+			{ID: vault.NewID(), Name: "Sundial Widgets", BundleID: "co.sundial.widgets", TeamID: "N4V8C2R7TS", Color: 6, Created: now},
+		}}
 }
 
 func addSampleGlobals(d *vault.Space, now time.Time) {

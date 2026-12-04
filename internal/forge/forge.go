@@ -45,17 +45,30 @@ func (e *apiError) Error() string {
 // call sends a JSON request and decodes a JSON reply into out (if
 // non-nil).
 func call(ctx context.Context, method, url string, header http.Header, body, out any) error {
+	data, _, err := send(ctx, method, url, header, body, 1<<20)
+	if err != nil {
+		return err
+	}
+	if out != nil && len(data) > 0 {
+		return json.Unmarshal(data, out)
+	}
+	return nil
+}
+
+// send makes a request and returns the reply's body, up to limit
+// bytes, and headers; a failed status is an *apiError.
+func send(ctx context.Context, method, url string, header http.Header, body any, limit int64) ([]byte, http.Header, error) {
 	var rd io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
 		rd = strings.NewReader(string(b))
 	}
 	req, err := http.NewRequestWithContext(ctx, method, url, rd)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	req.Header = header.Clone()
 	if body != nil {
@@ -63,12 +76,12 @@ func call(ctx context.Context, method, url string, header http.Header, body, out
 	}
 	res, err := httpClient.Do(req)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit))
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	if res.StatusCode >= 300 {
 		var msg struct {
@@ -77,12 +90,9 @@ func call(ctx context.Context, method, url string, header http.Header, body, out
 		}
 		json.Unmarshal(data, &msg)
 		text := fmt.Sprint(firstSet(msg.Message, msg.Error, res.Status))
-		return &apiError{Status: res.StatusCode, Message: text}
+		return nil, nil, &apiError{Status: res.StatusCode, Message: text}
 	}
-	if out != nil && len(data) > 0 {
-		return json.Unmarshal(data, out)
-	}
-	return nil
+	return data, res.Header, nil
 }
 
 func firstSet(vals ...any) any {

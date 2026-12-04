@@ -13,15 +13,17 @@ import (
 // sidebar lists the vault's apps with a search field and a button to
 // add one.
 type sidebar struct {
-	root    *Root
-	search  *giode.InputElement
-	add     *iconButton
-	list    *giode.ScrollElement
-	newApp  *pillButton
-	globals *giode.PressableElement
-	conns   *iconButton
-	spaces  *spaceSwitcher
-	gIssues *giode.TooltipElement
+	root          *Root
+	search        *giode.InputElement
+	add           *iconButton
+	list          *giode.ScrollElement
+	newApp        *pillButton
+	fromRepos     *iconButton
+	fromReposWide *pillButton
+	globals       *giode.PressableElement
+	conns         *iconButton
+	spaces        *spaceSwitcher
+	gIssues       *giode.TooltipElement
 }
 
 func newSidebar(r *Root) *sidebar {
@@ -32,6 +34,8 @@ func newSidebar(r *Root) *sidebar {
 	})
 	s.add = newIconButton("plus", "New app (⌘N)").handle(func() { r.appDlg.openNew() })
 	s.newApp = newPillButton("New app", "plus", toneQuiet).handle(func() { r.appDlg.openNew() })
+	s.fromRepos = newIconButton("git-branch", "Add apps from GitHub or GitLab").handle(func() { r.repoDlg.open() })
+	s.fromReposWide = newPillButton("From GitHub or GitLab", "git-branch", toneQuiet).handle(func() { r.repoDlg.open() })
 	s.globals = giode.Pressable(s.globalsRow).Label("Globals").OnPrimaryClick(func(giode.ClickEvent) { r.selectApp(vault.GlobalsID) })
 	s.conns = newIconButton("settings", "Connections — this profile's GitHub & GitLab tokens").handle(func() { r.connDlg.open("") })
 	s.spaces = newSpaceSwitcher(r)
@@ -60,7 +64,7 @@ func (s *sidebar) view() giode.Element {
 			Padding: giode.Inset{Left: 20, Right: 12, Top: 10, Bottom: 6},
 		},
 			giode.Text(fmt.Sprintf("Apps · %d", len(r.data.Apps)), labelText),
-			s.add,
+			giode.Row(giode.Styles{Gap: 2, Align: giode.AlignCenter}, s.fromRepos, s.add),
 		),
 		giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, s.list),
 		s.footer(),
@@ -83,6 +87,7 @@ func (s *sidebar) rows() giode.Element {
 		rows = append(rows, giode.Stack(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 12, Padding: giode.UniformInset(24)},
 			giode.Text(msg, mutedText),
 			s.newApp,
+			s.fromReposWide,
 		))
 	}
 	return giode.Stack(giode.Styles{Width: -1, Gap: 2, Padding: giode.SymmetricInset(10, 2)}, rows...)
