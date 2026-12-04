@@ -20,18 +20,27 @@ const (
 	forgeGitLab forgeKind = "GitLab"
 )
 
-func (r *Root) pushLabel(k forgeKind) string {
-	if p := r.pushProgress[k]; p != "" {
+// pushTarget is one app's push to one service: each has its own
+// progress.
+type pushTarget struct {
+	appID string
+	kind  forgeKind
+}
+
+func (r *Root) pushLabel(a *vault.App, k forgeKind) string {
+	if p := r.pushProgress[pushTarget{a.ID, k}]; p != "" {
 		return p
 	}
 	return "Push to " + string(k)
 }
 
+func (r *Root) isPushing(a *vault.App, k forgeKind) bool { return r.pushing[pushTarget{a.ID, k}] }
+
 // push resolves the selected app's secrets and, once confirmed, writes
 // them to its repository.
 func (r *Root) push(k forgeKind) {
 	a := r.selected()
-	if a == nil || r.pushing[k] {
+	if a == nil || r.isPushing(a, k) {
 		return
 	}
 	acc := r.data.Accounts
@@ -68,19 +77,20 @@ func (r *Root) push(k forgeKind) {
 }
 
 func (r *Root) runPush(k forgeKind, p forge.Pusher, a *vault.App, repo string, values map[string]string) {
-	r.pushing[k] = true
-	r.pushProgress[k] = "Pushing…"
+	t := pushTarget{a.ID, k}
+	r.pushing[t] = true
+	r.pushProgress[t] = "Pushing…"
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
 		err := p.Push(ctx, repo, values, func(done, total int) {
-			r.app.Post(func() { r.pushProgress[k] = fmt.Sprintf("Pushing %d/%d…", done, total) })
+			r.app.Post(func() { r.pushProgress[t] = fmt.Sprintf("Pushing %d/%d…", done, total) })
 		})
 		r.app.Post(func() {
-			r.pushing[k] = false
-			r.pushProgress[k] = ""
+			delete(r.pushing, t)
+			delete(r.pushProgress, t)
 			if err != nil {
-				r.toasts.Show(giode.ToastError, string(k)+": "+err.Error())
+				r.toasts.Show(giode.ToastError, a.Name+" → "+string(k)+": "+err.Error())
 				return
 			}
 			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Pushed %d secrets to %s", len(values), repo))

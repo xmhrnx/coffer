@@ -182,6 +182,9 @@ func (d *Space) DescribeSource(a *App, s *CISecret) string {
 	}
 	what := map[Source]string{SourceBase64: "base64", SourcePassword: "password", SourceKeyID: "key ID", SourceIssuerID: "issuer ID"}[s.Source]
 	name := it.Name
+	if it.FileName != "" {
+		name += " · " + it.FileName
+	}
 	if owner != nil && owner.IsGlobals() && !a.IsGlobals() {
 		name = "Global · " + name
 	}

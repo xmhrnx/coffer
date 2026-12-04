@@ -50,7 +50,7 @@ func (p *valuePicker) view() giode.Element {
 		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 6, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 10, Right: 4}},
 			icon("search", 14, "theme.faint"), giode.Box(giode.Styles{FlexGrow: 1}, p.filter)),
 		giode.Box(giode.Styles{Width: -1, Height: 1, Background: "theme.border"}),
-		giode.Box(giode.Styles{Width: -1, Height: 236}, p.list),
+		giode.Box(giode.Styles{Width: -1, Height: 300}, p.list),
 	)
 }
 
@@ -59,7 +59,7 @@ func (p *valuePicker) rows() giode.Element {
 	var kids []giode.Element
 	group := ""
 	for i, c := range p.choices {
-		if q != "" && !strings.Contains(strings.ToLower(c.group+" "+c.name+" "+c.field), q) {
+		if q != "" && !strings.Contains(strings.ToLower(c.group+" "+c.name+" "+c.field+" "+c.detail), q) {
 			continue
 		}
 		if c.group != group {
@@ -105,9 +105,12 @@ func (p *valuePicker) row(i int, s giode.PressState) giode.Element {
 	kids := []giode.Element{
 		mark,
 		icon(c.icon, 15, c.color),
-		giode.Box(giode.Styles{FlexGrow: 1, Width: -1},
-			giode.Text(c.name, giode.Styles{Color: "theme.text", FontSize: 13, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis})),
 	}
+	text := []giode.Element{giode.Text(c.name, giode.Styles{Color: "theme.text", FontSize: 13})}
+	if c.detail != "" {
+		text = append(text, giode.Text(c.detail, giode.Styles{Color: "theme.muted", FontSize: 11.5}))
+	}
+	kids = append(kids, giode.Stack(giode.Styles{FlexGrow: 1, Width: -1, Gap: 2}, text...))
 	if c.field != "" {
 		kids = append(kids, tag(c.field, c.color))
 	}

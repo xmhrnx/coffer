@@ -210,7 +210,11 @@ func fileError(k vault.Kind, err error) string {
 	case errors.Is(err, apple.ErrNotAPIKey):
 		return "This .p8 doesn't hold a private key."
 	}
-	return fmt.Sprintf("Couldn't read this %s: %v", strings.ToLower(kindStyles[k].label), err)
+	what := strings.ToLower(kindStyles[k].label)
+	if k == vault.KindCertificate {
+		what = "certificate"
+	}
+	return fmt.Sprintf("Couldn't read this %s: %v", what, err)
 }
 
 func (d *itemDialog) commit() {

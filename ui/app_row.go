@@ -53,7 +53,7 @@ func (row *appRow) content(s giode.PressState) giode.Element {
 	trail := []giode.Element{giode.Text(fmt.Sprint(len(a.Items)), giode.Styles{Color: "theme.faint", FontSize: 11.5})}
 	if issues := row.root.data.Issues(a, time.Now()); len(issues) > 0 {
 		row.issues.SetContent(strings.Join(issues, "\n"))
-		trail = append(trail, row.issues)
+		trail = append([]giode.Element{row.issues}, trail...)
 	}
 	return giode.Row(giode.Styles{
 		Width: -1, Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),

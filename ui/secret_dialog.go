@@ -2,6 +2,8 @@ package ui
 
 import (
 	"fmt"
+	"strings"
+	"time"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
@@ -14,6 +16,7 @@ type secretChoice struct {
 	group  string // heading it's listed under
 	name   string // what it reads from
 	field  string // which part of it, for items
+	detail string // what tells it apart from items of the same name
 	icon   string
 	color  string
 	source vault.Source
@@ -51,7 +54,7 @@ func newSecretDialog(r *Root) *secretDialog {
 	d.value = giode.Input.Text("The value", mono).Password(true).Submit(func(string) { d.commit() })
 	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
 	d.save = newPillButton("Add secret", "check", tonePrimary).large().handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 500})).Padding(giode.UniformInset(24))
+	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 560})).Padding(giode.UniformInset(24))
 	return d
 }
 
@@ -111,8 +114,9 @@ func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
 		}
 		for _, it := range owner.Items {
 			ks := kindStyles[it.Kind]
+			detail := itemDetail(it)
 			add := func(field string, src vault.Source) {
-				out = append(out, secretChoice{group: group, name: it.Name, field: field, icon: ks.icon, color: ks.color, source: src, itemID: it.ID})
+				out = append(out, secretChoice{group: group, name: it.Name, field: field, detail: detail, icon: ks.icon, color: ks.color, source: src, itemID: it.ID})
 			}
 			if len(it.Data) > 0 {
 				add("base64", vault.SourceBase64)
@@ -129,6 +133,18 @@ func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
 		}
 	}
 	return out
+}
+
+// itemDetail is the kind, expiry and file of it, on one line.
+func itemDetail(it *vault.Item) string {
+	parts := []string{kindStyles[it.Kind].label}
+	if l := vault.ExpiryLabel(it.Expires, time.Now()); l != "" {
+		parts = append(parts, l)
+	}
+	if it.FileName != "" {
+		parts = append(parts, it.FileName)
+	}
+	return strings.Join(parts, " · ")
 }
 
 func (d *secretDialog) chose(i int) {

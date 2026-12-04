@@ -97,10 +97,10 @@ func (s *secretsSection) destinations(a *vault.App) giode.Element {
 	r := s.root
 	kids := []giode.Element{}
 	if a.GitHubRepo != "" {
-		kids = append(kids, destination("GitHub", a.GitHubRepo), s.pushGitHub.set(r.pushLabel(forgeGitHub), "cloud-upload").setDisabled(r.pushing[forgeGitHub]))
+		kids = append(kids, destination("GitHub", a.GitHubRepo), s.pushGitHub.set(r.pushLabel(a, forgeGitHub), "cloud-upload").setDisabled(r.isPushing(a, forgeGitHub)))
 	}
 	if a.GitLabProject != "" {
-		kids = append(kids, destination("GitLab", a.GitLabProject), s.pushGitLab.set(r.pushLabel(forgeGitLab), "cloud-upload").setDisabled(r.pushing[forgeGitLab]))
+		kids = append(kids, destination("GitLab", a.GitLabProject), s.pushGitLab.set(r.pushLabel(a, forgeGitLab), "cloud-upload").setDisabled(r.isPushing(a, forgeGitLab)))
 	}
 	if len(kids) == 0 {
 		kids = append(kids, giode.Box(giode.Styles{FlexGrow: 1},

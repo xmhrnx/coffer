@@ -22,7 +22,7 @@ type kindStyle struct {
 var kindStyles = map[vault.Kind]kindStyle{
 	vault.KindProfile:     {"Provisioning profile", "profile", "#818CF8"},
 	vault.KindP12:         {"Certificate + private key", "certificate", "#F5B544"},
-	vault.KindCertificate: {"Certificate", "certificate", "#2DD4BF"},
+	vault.KindCertificate: {"Certificate only, no private key", "certificate", "#2DD4BF"},
 	vault.KindAPIKey:      {"App Store Connect key", "key", "#F472B6"},
 	vault.KindSecret:      {"Password", "secret", "#38BDF8"},
 	vault.KindFile:        {"File", "file", "#94A3B8"},
@@ -73,9 +73,8 @@ func (c *itemCard) with(a *vault.App, it *vault.Item) giode.Element {
 			Align: giode.AlignCenter, Justify: giode.JustifyCenter,
 		}, icon(ks.icon, 19, ks.color)),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 3},
-			giode.Text(it.Name, giode.Styles{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold,
-				TextOverflow: giode.TextOverflowEllipsis}),
-			giode.Text(c.subtitle(), giode.Styles{Color: "theme.muted", FontSize: 12, TextOverflow: giode.TextOverflowEllipsis}),
+			giode.Text(it.Name, giode.Styles{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}),
+			giode.Text(c.subtitle(), giode.Styles{Color: "theme.muted", FontSize: 12}),
 		),
 	}
 	if !it.Expires.IsZero() {
