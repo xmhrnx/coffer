@@ -3,6 +3,7 @@ package ui
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/xmhrnx/giode"
 
@@ -20,6 +21,7 @@ type secretRow struct {
 	copyValue  *pillButton
 	edit       *iconButton
 	remove     *iconButton
+	push       *iconButton
 	include    *giode.SwitchElement // inherited globals: whether the app gets it
 	includeTip *giode.TooltipElement
 }
@@ -43,6 +45,7 @@ func newSecretRow(r *Root) *secretRow {
 		})
 	})
 	s.includeTip = giode.Tooltip(s.include, "", giode.Styles{FontSize: 12})
+	s.push = newIconButton("cloud-upload", "Push").handle(func() { r.pushSecret(s.app, s.secret.CISecret) })
 	s.edit = newIconButton("pencil", "Edit secret").handle(func() { r.secretDlg.openEdit(s.app, s.secret.CISecret) })
 	s.remove = newIconButton("trash", "Delete secret").dangerous().handle(func() {
 		a, sec := s.app, s.secret.CISecret
@@ -101,6 +104,9 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 		name = append(name, tag("global", "#A78BFA"))
 	}
 	actions := []giode.Element{s.copyName, s.copyValue.setDisabled(err != nil)}
+	if tip := s.pushTip(a, e, err); tip != "" {
+		actions = append(actions, s.push)
+	}
 	switch {
 	case !e.Inherited:
 		actions = append(actions, s.edit, s.remove)
@@ -125,6 +131,48 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 		giode.Text(preview(e.Source, value), giode.Styles{Color: "theme.faint", FontSize: 11.5, FontFamily: "Go Mono"}),
 		giode.Row(giode.Styles{Gap: 4, Align: giode.AlignCenter}, actions...),
 	)
+}
+
+// pushTip names where the row's push button sends the secret, or is ""
+// when there's nowhere to push it.
+func (s *secretRow) pushTip(a *vault.App, e vault.Effective, err error) string {
+	r := s.root
+	if !e.Applies() {
+		return ""
+	}
+	tip := ""
+	switch {
+	case a.IsGlobals():
+		n := 0
+		for _, app := range r.data.Apps {
+			if (app.GitHubRepo != "" || app.GitLabProject != "") && !app.SkipsGlobal(e.ID) {
+				n++
+			}
+		}
+		if n == 0 {
+			return ""
+		}
+		tip = "Push to every linked app that gets it"
+	case err != nil:
+		return ""
+	default:
+		var repos []string
+		for _, repo := range []string{a.GitHubRepo, a.GitLabProject} {
+			if repo != "" {
+				repos = append(repos, repo)
+			}
+		}
+		if len(repos) == 0 {
+			return ""
+		}
+		tip = "Push only this to " + strings.Join(repos, " and ")
+	}
+	if r.pushingSecret[secretKey(a, e.CISecret)] {
+		s.push.setIcon("clock").SetContent("Pushing…")
+	} else {
+		s.push.setIcon("cloud-upload").SetContent(tip)
+	}
+	return tip
 }
 
 // preview hints at a value without showing it.

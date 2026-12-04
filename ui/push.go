@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -43,23 +44,12 @@ func (r *Root) push(k forgeKind) {
 	if a == nil || r.isPushing(a, k) {
 		return
 	}
-	acc := r.data.Accounts
-	var p forge.Pusher
-	var repo string
-	switch k {
-	case forgeGitHub:
-		repo = a.GitHubRepo
-		if acc.GitHubToken != "" {
-			p = forge.GitHub{Token: acc.GitHubToken}
-		}
-	case forgeGitLab:
-		repo = a.GitLabProject
-		if acc.GitLabToken != "" {
-			p = forge.GitLab{Token: acc.GitLabToken, BaseURL: acc.GitLabURL}
-		}
+	p, repo, err := r.pusherFor(a, k)
+	if errors.Is(err, errNoToken) {
+		r.connDlg.open("Add a " + string(k) + " token to push secrets")
+		return
 	}
 	if p == nil {
-		r.connDlg.open("Add a " + string(k) + " token to push secrets")
 		return
 	}
 	values, missing := r.data.ResolveAll(a)

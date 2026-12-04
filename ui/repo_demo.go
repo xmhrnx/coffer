@@ -9,7 +9,27 @@ import (
 	"coffer/internal/forge"
 )
 
-func init() { demoLister = func(forgeKind) forge.Lister { return sampleLister{} } }
+func init() {
+	demoLister = func(forgeKind) forge.Lister { return sampleLister{} }
+	demoPusher = samplePusher{}
+}
+
+// samplePusher pretends to write secrets.
+type samplePusher struct{}
+
+func (samplePusher) User(context.Context) (string, error) { return "demo", nil }
+
+func (samplePusher) Push(ctx context.Context, repo string, secrets map[string]string, progress func(done, total int)) error {
+	i := 0
+	for range secrets {
+		time.Sleep(250 * time.Millisecond)
+		i++
+		if progress != nil {
+			progress(i, len(secrets))
+		}
+	}
+	return nil
+}
 
 // sampleLister serves made-up repositories so demo builds call no
 // service.
