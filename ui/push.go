@@ -1,16 +1,15 @@
 package ui
 
 import (
-	"context"
+	"coffer/internal/forge"
+	"coffer/internal/vault"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/forge"
-	"coffer/internal/vault"
 )
 
 // forgeKind names a service secrets are pushed to.
@@ -32,6 +31,7 @@ func (r *Root) pushLabel(a *vault.App, k forgeKind) string {
 	if p := r.pushProgress[pushTarget{a.ID, k}]; p != "" {
 		return p
 	}
+
 	return "Push to " + string(k)
 }
 
@@ -44,24 +44,29 @@ func (r *Root) push(k forgeKind) {
 	if a == nil || r.isPushing(a, k) {
 		return
 	}
+
 	p, repo, err := r.pusherFor(a, k)
 	if errors.Is(err, errNoToken) {
 		r.connDlg.open("Add a " + string(k) + " token to push secrets")
 		return
 	}
+
 	if p == nil {
 		return
 	}
+
 	values, missing := r.data.ResolveAll(a)
 	if len(values) == 0 {
 		r.toasts.Show(giode.ToastWarning, "No secrets with values to push")
 		return
 	}
+
 	msg := fmt.Sprintf("%d secrets go to %s. Secrets there with the same names are replaced; others are left alone.", len(values), repo)
 	if len(missing) > 0 {
 		msg += "\n\nLeft out, without a value: " + strings.Join(missing, ", ")
 	}
-	r.confirm.askAction(fmt.Sprintf("Push to %s?", k), msg, "Push "+fmt.Sprint(len(values)), "cloud-upload", func() {
+
+	r.confirm.askAction(fmt.Sprintf("Push to %s?", k), msg, "Push "+strconv.Itoa(len(values)), "cloud-upload", func() {
 		r.runPush(k, p, a, repo, values)
 	})
 }
@@ -70,19 +75,32 @@ func (r *Root) runPush(k forgeKind, p forge.Pusher, a *vault.App, repo string, v
 	t := pushTarget{a.ID, k}
 	r.pushing[t] = true
 	r.pushProgress[t] = "Pushing…"
+
+	ctx, cancel := r.background(3 * time.Minute)
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
+
 		err := p.Push(ctx, repo, values, func(done, total int) {
-			r.app.Post(func() { r.pushProgress[t] = fmt.Sprintf("Pushing %d/%d…", done, total) })
+			r.app.Post(func() {
+				if r.pushing[t] {
+					r.pushProgress[t] = fmt.Sprintf("Pushing %d/%d…", done, total)
+				}
+			})
 		})
+
 		r.app.Post(func() {
 			delete(r.pushing, t)
 			delete(r.pushProgress, t)
+
+			if r.data == nil {
+				return // locked: the push was cancelled
+			}
+
 			if err != nil {
 				r.toasts.Show(giode.ToastError, a.Name+" → "+string(k)+": "+err.Error())
 				return
 			}
+
 			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Pushed %d secrets to %s", len(values), repo))
 		})
 	}()

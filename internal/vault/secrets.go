@@ -50,17 +50,20 @@ func (e Effective) Applies() bool { return !e.Overridden && !e.Skipped }
 // EffectiveSecrets lists a's secrets followed by the globals it
 // inherits; globals the app overrides, then those it leaves out, are
 // listed, marked, last.
-func (d *Space) EffectiveSecrets(a *App) []Effective {
+func (sp *Space) EffectiveSecrets(a *App) []Effective {
 	var out, overridden, skipped []Effective
+
 	own := map[string]bool{}
 	for _, s := range a.Secrets {
 		own[s.Name] = true
 		out = append(out, Effective{CISecret: s})
 	}
-	if a.IsGlobals() || d.Globals == nil {
+
+	if a.IsGlobals() || sp.Globals == nil {
 		return out
 	}
-	for _, s := range d.Globals.Secrets {
+
+	for _, s := range sp.Globals.Secrets {
 		e := Effective{CISecret: s, Inherited: true, Overridden: own[s.Name]}
 		switch {
 		case e.Overridden:
@@ -72,22 +75,25 @@ func (d *Space) EffectiveSecrets(a *App) []Effective {
 			out = append(out, e)
 		}
 	}
+
 	return append(append(out, overridden...), skipped...)
 }
 
 // FindItem returns the item with id from a or, failing that, the
 // globals, with the app that holds it.
-func (d *Space) FindItem(a *App, id string) (*Item, *App) {
-	for _, owner := range []*App{a, d.Globals} {
+func (sp *Space) FindItem(a *App, id string) (*Item, *App) {
+	for _, owner := range []*App{a, sp.Globals} {
 		if owner == nil {
 			continue
 		}
+
 		for _, it := range owner.Items {
 			if it.ID == id {
 				return it, owner
 			}
 		}
 	}
+
 	return nil, nil
 }
 
@@ -107,33 +113,40 @@ var profilePreference = []string{"App Store", "Developer ID", "Enterprise", "Ad 
 // profilePreference. Nil if a has none.
 func (a *App) Profile(now time.Time) *Item {
 	var all []*Item
+
 	for _, it := range a.ItemsOf(KindProfile) {
 		if len(it.Data) > 0 {
 			all = append(all, it)
 		}
 	}
+
 	narrow := func(keep func(*Item) bool) {
 		var out []*Item
+
 		for _, it := range all {
 			if keep(it) {
 				out = append(out, it)
 			}
 		}
+
 		if len(out) > 0 {
 			all = out
 		}
 	}
 	narrow(func(it *Item) bool { return it.Expires.IsZero() || it.Expires.After(now) })
+
 	if a.BundleID != "" {
 		narrow(func(it *Item) bool { return strings.Contains(it.Detail, a.BundleID) })
 	}
+
 	return pick(all, profilePreference...)
 }
 
 // Resolve returns the value s takes for app a: a global secret reading
 // the bundle or team ID reads a's.
-func (d *Space) Resolve(a *App, s *CISecret) (string, error) {
+func (sp *Space) Resolve(a *App, s *CISecret) (string, error) {
 	var v string
+
 	switch s.Source {
 	case SourceText:
 		v = s.Value
@@ -146,12 +159,14 @@ func (d *Space) Resolve(a *App, s *CISecret) (string, error) {
 		if p == nil {
 			return "", ErrNoProfile
 		}
+
 		v = base64.StdEncoding.EncodeToString(p.Data)
 	default:
-		it, _ := d.FindItem(a, s.ItemID)
+		it, _ := sp.FindItem(a, s.ItemID)
 		if it == nil {
 			return "", ErrNoItem
 		}
+
 		switch s.Source {
 		case SourceBase64:
 			if len(it.Data) > 0 {
@@ -165,14 +180,16 @@ func (d *Space) Resolve(a *App, s *CISecret) (string, error) {
 			v = it.IssuerID
 		}
 	}
+
 	if v == "" {
 		return "", ErrNoValue
 	}
+
 	return v, nil
 }
 
-// Describe says in a few words where s's value comes from, for app a.
-func (d *Space) DescribeSource(a *App, s *CISecret) string {
+// DescribeSource says in a few words where s's value comes from, for app a.
+func (sp *Space) DescribeSource(a *App, s *CISecret) string {
 	switch s.Source {
 	case SourceText:
 		return "Custom value"
@@ -184,20 +201,26 @@ func (d *Space) DescribeSource(a *App, s *CISecret) string {
 		if p := a.Profile(time.Now()); p != nil {
 			return "Provisioning profile · " + p.Name
 		}
+
 		return "Provisioning profile"
 	}
-	it, owner := d.FindItem(a, s.ItemID)
+
+	it, owner := sp.FindItem(a, s.ItemID)
 	if it == nil {
 		return "Missing item"
 	}
+
 	what := map[Source]string{SourceBase64: "base64", SourcePassword: "password", SourceKeyID: "key ID", SourceIssuerID: "issuer ID"}[s.Source]
+
 	name := it.Name
 	if it.FileName != "" {
 		name += " · " + it.FileName
 	}
+
 	if owner != nil && owner.IsGlobals() && !a.IsGlobals() {
 		name = "Global · " + name
 	}
+
 	return name + " → " + what
 }
 
@@ -207,11 +230,13 @@ var secretName = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
 // spaces, dashes and dots as underscores.
 func CleanSecretName(s string) string {
 	s = strings.ToUpper(strings.TrimSpace(s))
+
 	return strings.Map(func(r rune) rune {
 		switch r {
 		case ' ', '-', '.':
 			return '_'
 		}
+
 		return r
 	}, s)
 }
@@ -226,6 +251,7 @@ func ValidateSecretName(name string) error {
 	case strings.HasPrefix(name, "GITHUB_"):
 		return errors.New("GitHub reserves names starting with GITHUB_")
 	}
+
 	return nil
 }
 
@@ -236,6 +262,7 @@ func RandomPassword() string {
 	if _, err := rand.Read(b); err != nil {
 		panic(err)
 	}
+
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
@@ -244,50 +271,93 @@ func RandomPassword() string {
 // guide, fastlane and App Store Connect uploads), mapped to a's items,
 // skipping names a or the globals already define. It returns how many
 // were added.
-func (d *Space) AddStandardSecrets(a *App) int {
+func (sp *Space) AddStandardSecrets(a *App) int {
 	taken := map[string]bool{}
-	for _, e := range d.EffectiveSecrets(a) {
+
+	for _, e := range sp.EffectiveSecrets(a) {
 		if !e.Skipped {
 			taken[e.Name] = true
 		}
 	}
+
 	n := 0
-	add := func(name string, src Source, it *Item, value string) {
-		if taken[name] || (it == nil && src != SourceText && src != SourceTeamID && src != SourceBundleID && src != SourceProfile) {
-			return
+
+	for _, c := range standardSecrets(a) {
+		if taken[c.name] || (c.item == nil && c.source.readsItem()) {
+			continue
 		}
-		s := &CISecret{ID: NewID(), Name: name, Source: src, Value: value}
-		if it != nil {
-			s.ItemID = it.ID
+
+		s := &CISecret{ID: NewID(), Name: c.name, Source: c.source, Value: c.value}
+		if c.item != nil {
+			s.ItemID = c.item.ID
 		}
+
 		a.Secrets = append(a.Secrets, s)
-		taken[name] = true
+		taken[c.name] = true
 		n++
 	}
-	cert := pick(a.ItemsOf(KindP12), "Distribution", "Developer ID")
-	profile := pick(a.ItemsOf(KindProfile), "App Store", "Developer ID", "Ad Hoc")
-	key := pick(a.ItemsOf(KindAPIKey))
-	add("BUILD_CERTIFICATE_BASE64", SourceBase64, cert, "")
-	add("P12_PASSWORD", SourcePassword, cert, "")
-	if profile == nil && a.IsGlobals() {
-		add("BUILD_PROVISION_PROFILE_BASE64", SourceProfile, nil, "")
-	}
-	add("BUILD_PROVISION_PROFILE_BASE64", SourceBase64, profile, "")
-	add("KEYCHAIN_PASSWORD", SourceText, nil, RandomPassword())
-	add("APP_STORE_CONNECT_API_KEY_BASE64", SourceBase64, key, "")
-	if key != nil && key.KeyID != "" {
-		add("APP_STORE_CONNECT_API_KEY_ID", SourceKeyID, key, "")
-	}
-	if key != nil && key.IssuerID != "" {
-		add("APP_STORE_CONNECT_ISSUER_ID", SourceIssuerID, key, "")
-	}
-	if a.IsGlobals() || a.TeamID != "" {
-		add("APPLE_TEAM_ID", SourceTeamID, nil, "")
-	}
-	if a.IsGlobals() || a.BundleID != "" {
-		add("APP_BUNDLE_ID", SourceBundleID, nil, "")
-	}
+
 	return n
+}
+
+// standardSecret is a secret AddStandardSecrets may add.
+type standardSecret struct {
+	name   string
+	source Source
+	item   *Item
+	value  string
+}
+
+// standardSecrets lists the secrets AddStandardSecrets offers a, in
+// order; of two with the same name, the first that can be added wins.
+func standardSecrets(a *App) []standardSecret {
+	cert := pick(a.ItemsOf(KindP12), "Distribution", "Developer ID")
+	profile := a.Profile(time.Now()) // skips expired profiles and ones for another app
+	key := pick(a.ItemsOf(KindAPIKey))
+
+	list := []standardSecret{
+		{name: "BUILD_CERTIFICATE_BASE64", source: SourceBase64, item: cert},
+		{name: "P12_PASSWORD", source: SourcePassword, item: cert},
+	}
+	if profile == nil && a.IsGlobals() {
+		list = append(list, standardSecret{name: "BUILD_PROVISION_PROFILE_BASE64", source: SourceProfile})
+	}
+
+	list = append(list,
+		standardSecret{name: "BUILD_PROVISION_PROFILE_BASE64", source: SourceBase64, item: profile},
+		standardSecret{name: "KEYCHAIN_PASSWORD", source: SourceText, value: RandomPassword()},
+		standardSecret{name: "APP_STORE_CONNECT_API_KEY_BASE64", source: SourceBase64, item: key},
+	)
+	if key != nil && key.KeyID != "" {
+		list = append(list, standardSecret{name: "APP_STORE_CONNECT_API_KEY_ID", source: SourceKeyID, item: key})
+	}
+
+	if key != nil && key.IssuerID != "" {
+		list = append(list, standardSecret{name: "APP_STORE_CONNECT_ISSUER_ID", source: SourceIssuerID, item: key})
+	}
+
+	if a.IsGlobals() || a.TeamID != "" {
+		list = append(list, standardSecret{name: "APPLE_TEAM_ID", source: SourceTeamID})
+	}
+
+	if a.IsGlobals() || a.BundleID != "" {
+		list = append(list, standardSecret{name: "APP_BUNDLE_ID", source: SourceBundleID})
+	}
+
+	return list
+}
+
+// readsItem reports whether s reads one of an app's items, rather than
+// the app itself or a typed value.
+func (s Source) readsItem() bool {
+	switch s {
+	case SourceBase64, SourcePassword, SourceKeyID, SourceIssuerID:
+		return true
+	case SourceText, SourceBundleID, SourceTeamID, SourceProfile:
+		return false
+	}
+
+	return false
 }
 
 // pick returns the first item whose detail or name mentions one of
@@ -300,57 +370,69 @@ func pick(items []*Item, prefer ...string) *Item {
 			}
 		}
 	}
+
 	if len(items) > 0 {
 		return items[0]
 	}
+
 	return nil
 }
 
 // ResolveAll returns every secret a should push, by name, and the names
 // that have no value (and so are left out).
-func (d *Space) ResolveAll(a *App) (map[string]string, []string) {
+func (sp *Space) ResolveAll(a *App) (map[string]string, []string) {
 	values := map[string]string{}
+
 	var missing []string
-	for _, e := range d.EffectiveSecrets(a) {
+
+	for _, e := range sp.EffectiveSecrets(a) {
 		if !e.Applies() {
 			continue
 		}
-		v, err := d.Resolve(a, e.CISecret)
+
+		v, err := sp.Resolve(a, e.CISecret)
 		if err != nil {
 			missing = append(missing, fmt.Sprintf("%s (%v)", e.Name, err))
 			continue
 		}
+
 		values[e.Name] = v
 	}
+
 	return values, missing
 }
 
 // Issues lists what's wrong with a: expired items, and secrets whose
 // value can't be worked out. A global reading each app's own bundle ID,
 // team ID or profile is checked in each app, not in the globals.
-func (d *Space) Issues(a *App, now time.Time) []string {
+func (sp *Space) Issues(a *App, now time.Time) []string {
 	var out []string
 	if n := a.Expired(now); n > 0 {
 		out = append(out, plural(n, "expired item"))
 	}
-	for _, e := range d.EffectiveSecrets(a) {
+
+	for _, e := range sp.EffectiveSecrets(a) {
 		if !e.Applies() {
 			continue
 		}
+
 		if a.IsGlobals() && (e.Source == SourceBundleID || e.Source == SourceTeamID || e.Source == SourceProfile) {
 			continue
 		}
-		if err := d.check(a, e.CISecret, now); err != nil {
+
+		if err := sp.check(a, e.CISecret, now); err != nil {
 			out = append(out, e.Name+": "+err.Error())
 		}
 	}
+
 	return out
 }
 
 // check reports whether s has a value for a, as Resolve would, without
 // encoding it.
-func (d *Space) check(a *App, s *CISecret, now time.Time) error {
+func (sp *Space) check(a *App, s *CISecret, now time.Time) error {
 	var ok bool
+
 	switch s.Source {
 	case SourceText:
 		ok = s.Value != ""
@@ -362,12 +444,14 @@ func (d *Space) check(a *App, s *CISecret, now time.Time) error {
 		if a.Profile(now) == nil {
 			return ErrNoProfile
 		}
+
 		ok = true
 	default:
-		it, _ := d.FindItem(a, s.ItemID)
+		it, _ := sp.FindItem(a, s.ItemID)
 		if it == nil {
 			return ErrNoItem
 		}
+
 		switch s.Source {
 		case SourceBase64:
 			ok = len(it.Data) > 0
@@ -379,9 +463,11 @@ func (d *Space) check(a *App, s *CISecret, now time.Time) error {
 			ok = it.IssuerID != ""
 		}
 	}
+
 	if !ok {
 		return ErrNoValue
 	}
+
 	return nil
 }
 
@@ -389,5 +475,6 @@ func plural(n int, word string) string {
 	if n == 1 {
 		return "1 " + word
 	}
+
 	return fmt.Sprintf("%d %ss", n, word)
 }

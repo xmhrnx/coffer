@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/internal/forge"
+	"coffer/internal/vault"
 	"context"
 	"errors"
 	"fmt"
@@ -8,9 +10,6 @@ import (
 	"time"
 
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/forge"
-	"coffer/internal/vault"
 )
 
 // secretTarget is one repository a single secret goes to.
@@ -33,6 +32,7 @@ func (r *Root) pusherFor(a *vault.App, k forgeKind) (forge.Pusher, string, error
 	if p != nil && demoPusher != nil {
 		p = demoPusher
 	}
+
 	return p, repo, err
 }
 
@@ -41,24 +41,30 @@ var demoPusher forge.Pusher
 
 func (r *Root) realPusherFor(a *vault.App, k forgeKind) (forge.Pusher, string, error) {
 	acc := r.data.Accounts
+
 	switch k {
 	case forgeGitHub:
 		if a.GitHubRepo == "" {
 			return nil, "", nil
 		}
+
 		if acc.GitHubToken == "" {
 			return nil, "", errNoToken
 		}
+
 		return forge.GitHub{Token: acc.GitHubToken}, a.GitHubRepo, nil
 	case forgeGitLab:
 		if a.GitLabProject == "" {
 			return nil, "", nil
 		}
+
 		if acc.GitLabToken == "" {
 			return nil, "", errNoToken
 		}
+
 		return forge.GitLab{Token: acc.GitLabToken, BaseURL: acc.GitLabURL}, a.GitLabProject, nil
 	}
+
 	return nil, "", nil
 }
 
@@ -69,6 +75,7 @@ func (r *Root) secretTargets(owner *vault.App, s *vault.CISecret) (targets []sec
 	apps := []*vault.App{owner}
 	if owner.IsGlobals() {
 		apps = nil
+
 		for _, a := range r.data.Apps {
 			for _, e := range r.data.EffectiveSecrets(a) {
 				if e.CISecret == s && e.Applies() {
@@ -78,7 +85,9 @@ func (r *Root) secretTargets(owner *vault.App, s *vault.CISecret) (targets []sec
 			}
 		}
 	}
+
 	need := map[forgeKind]bool{}
+
 	for _, a := range apps {
 		v, err := r.data.Resolve(a, s)
 		for _, k := range []forgeKind{forgeGitHub, forgeGitLab} {
@@ -91,11 +100,13 @@ func (r *Root) secretTargets(owner *vault.App, s *vault.CISecret) (targets []sec
 			}
 		}
 	}
+
 	for _, k := range []forgeKind{forgeGitHub, forgeGitLab} {
 		if need[k] {
 			missing = append(missing, k)
 		}
 	}
+
 	return targets, missing
 }
 
@@ -108,6 +119,7 @@ func (r *Root) pushSecret(owner *vault.App, s *vault.CISecret) {
 	if r.pushingSecret[key] {
 		return
 	}
+
 	targets, missing := r.secretTargets(owner, s)
 	if len(targets) == 0 {
 		switch {
@@ -118,16 +130,20 @@ func (r *Root) pushSecret(owner *vault.App, s *vault.CISecret) {
 		default:
 			r.toasts.Show(giode.ToastInfo, "Link a GitHub repository or GitLab project to "+owner.Name+" first")
 		}
+
 		return
 	}
+
 	if !owner.IsGlobals() {
 		r.runSecretPush(key, s.Name, targets)
 		return
 	}
+
 	repos := make([]string, len(targets))
 	for i, t := range targets {
 		repos[i] = t.repo
 	}
+
 	msg := fmt.Sprintf("Each app's value of %s replaces the one in %s.", s.Name, strings.Join(repos, ", "))
 	r.confirm.askAction("Push "+s.Name+" to "+plural(len(targets), "repository")+"?", msg, "Push", "cloud-upload", func() {
 		r.runSecretPush(key, s.Name, targets)
@@ -136,17 +152,29 @@ func (r *Root) pushSecret(owner *vault.App, s *vault.CISecret) {
 
 func (r *Root) runSecretPush(key, name string, targets []secretTarget) {
 	r.pushingSecret[key] = true
+	session := r.session
+
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		defer cancel()
 		var failed []string
+
 		for _, t := range targets {
-			if err := t.p.Push(ctx, t.repo, map[string]string{name: t.value}, nil); err != nil {
+			ctx, cancel := context.WithTimeout(session, time.Minute)
+			err := t.p.Push(ctx, t.repo, map[string]string{name: t.value}, nil)
+
+			cancel()
+
+			if err != nil {
 				failed = append(failed, t.repo+": "+err.Error())
 			}
 		}
+
 		r.app.Post(func() {
 			delete(r.pushingSecret, key)
+
+			if r.data == nil {
+				return // locked: the push was cancelled
+			}
+
 			switch {
 			case len(failed) > 0:
 				r.toasts.Show(giode.ToastError, "Couldn't push "+name+" to "+strings.Join(failed, "; "))

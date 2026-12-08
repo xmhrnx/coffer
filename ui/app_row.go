@@ -1,13 +1,13 @@
 package ui
 
 import (
+	"coffer/internal/vault"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/vault"
 )
 
 // appRow is one app in the sidebar.
@@ -27,42 +27,50 @@ func newAppRow(r *Root) *appRow {
 			r.selectApp(row.app.ID)
 		}
 	})
+
 	return row
 }
 
 // with points the row at a, for this frame.
 func (row *appRow) with(a *vault.App, selected bool) *appRow {
 	row.app, row.selected = a, selected
-	row.PressableElement.Label(a.Name)
+	row.Label(a.Name)
+
 	return row
 }
 
 func (row *appRow) content(s giode.PressState) giode.Element {
 	a := row.app
 	bg := ""
+
 	switch {
 	case row.selected:
 		bg = "theme.selected"
 	case s.Hovered:
 		bg = "theme.hover"
 	}
+
 	sub := a.BundleID
 	if sub == "" {
 		sub = fmt.Sprintf("%d items", len(a.Items))
 	}
-	trail := []giode.Element{giode.Text(fmt.Sprint(len(a.Items)), giode.Styles{Color: "theme.faint", FontSize: 11.5})}
+
+	trail := []giode.Element{giode.Text(strconv.Itoa(len(a.Items)), giode.Styles{Color: "theme.faint", FontSize: 11.5})}
 	if issues := row.root.data.Issues(a, time.Now()); len(issues) > 0 {
 		row.issues.SetContent(strings.Join(issues, "\n"))
 		trail = append([]giode.Element{row.issues}, trail...)
 	}
+
 	return giode.Row(giode.Styles{
 		Width: -1, Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),
 		BorderRadius: 9, Background: bg, Cursor: giode.CursorPointer, Wrap: giode.WrapNoWrap,
 	},
 		avatar(a.Name, a.Color, 32),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
-			giode.Text(a.Name, giode.Styles{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
-				TextOverflow: giode.TextOverflowEllipsis}),
+			giode.Text(a.Name, giode.Styles{
+				Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
+				TextOverflow: giode.TextOverflowEllipsis,
+			}),
 			giode.Text(sub, giode.Styles{Color: "theme.muted", FontSize: 11.5, TextOverflow: giode.TextOverflowEllipsis}),
 		),
 		giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}, trail...),

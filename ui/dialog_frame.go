@@ -15,8 +15,10 @@ var dialogPanel = giode.Styles{
 // dialogHeader is a dialog's icon, title and subtitle.
 func dialogHeader(iconName, color, title, subtitle string) giode.Element {
 	return giode.Row(giode.Styles{Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: -1},
-		giode.Box(giode.Styles{Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix(color, "theme.surface", 0.16),
-			Align: giode.AlignCenter, Justify: giode.JustifyCenter}, icon(iconName, 19, color)),
+		giode.Box(giode.Styles{
+			Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix(color, "theme.surface", 0.16),
+			Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		}, icon(iconName, 19, color)),
 		giode.Stack(giode.Styles{Gap: 3, FlexGrow: 1}, titleLines(title, subtitle)...),
 	)
 }
@@ -31,5 +33,6 @@ func titleLines(title, subtitle string) []giode.Element {
 	if subtitle != "" {
 		out = append(out, giode.Text(subtitle, giode.Styles{Color: "theme.muted", FontSize: 12.5}))
 	}
+
 	return out
 }

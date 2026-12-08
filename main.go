@@ -4,14 +4,13 @@
 package main
 
 import (
+	"coffer/ui"
+	"coffer/ui/platform"
 	_ "embed"
 	"image"
 	"log"
 
 	"github.com/xmhrnx/giode"
-
-	"coffer/ui"
-	"coffer/ui/platform"
 )
 
 //go:embed assets/icon.png
@@ -22,7 +21,9 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	var root *ui.Root
+
 	app := giode.New(giode.Config{
 		Title:      "Coffer",
 		Size:       image.Pt(1180, 780),
@@ -35,14 +36,17 @@ func main() {
 		SingleInstanceLock: &giode.SingleInstanceLock{
 			UniqueID: platform.ServiceID,
 		},
-		OnFileDrop:    func(paths []string) { root.FilesDropped(paths) },
-		OnFocusChange: func(focused bool) { root.FocusChanged(focused) },
-		OnSuspend:     func() { root.Suspended() },
+		OnFileDrop:     func(paths []string) { root.FilesDropped(paths) },
+		OnFocusChange:  func(focused bool) { root.FocusChanged(focused) },
+		OnSuspend:      func() { root.Suspended() },
+		OnCloseRequest: func() bool { return root.CloseRequested() },
 	})
+
 	root, err = ui.New(app, store)
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	if err := app.Run(root.View); err != nil {
 		log.Fatal(err)
 	}

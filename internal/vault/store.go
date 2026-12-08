@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -43,32 +44,48 @@ func NewStore(path string, keys KeyStore, notFound error) *Store {
 	return &Store{path: path, keys: keys, notFound: notFound}
 }
 
+// ErrKeyCorrupt is returned when the credential store holds something
+// that isn't a vault key.
+var ErrKeyCorrupt = errors.New("the vault's key in the Keychain is damaged")
+
 // Load decrypts the vault, or returns an empty one the first time,
-// creating its key.
+// creating its key. A vault file that went missing while its backup is
+// still there is read from the backup.
 func (s *Store) Load() (*Data, error) {
 	sealed, err := os.ReadFile(s.path)
+	if errors.Is(err, fs.ErrNotExist) {
+		sealed, err = os.ReadFile(s.BackupPath())
+	}
+
 	fresh := errors.Is(err, fs.ErrNotExist)
 	if err != nil && !fresh {
 		return nil, fmt.Errorf("read vault: %w", err)
 	}
+
 	key, err := s.key(fresh)
 	if err != nil {
 		return nil, err
 	}
+
 	if fresh {
 		d := &Data{}
 		d.Normalize()
+
 		return d, nil
 	}
+
 	plain, err := open(key, sealed)
 	if err != nil {
 		return nil, err
 	}
+
 	var d Data
 	if err := json.Unmarshal(plain, &d); err != nil {
 		return nil, fmt.Errorf("decode vault: %w", err)
 	}
+
 	d.Normalize()
+
 	return &d, nil
 }
 
@@ -78,40 +95,73 @@ func (s *Store) Save(d *Data) error {
 	if err != nil {
 		return err
 	}
+
 	plain, err := json.Marshal(d)
 	if err != nil {
 		return fmt.Errorf("encode vault: %w", err)
 	}
+
 	sealed, err := seal(key, plain)
 	if err != nil {
 		return err
 	}
+
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
 		return fmt.Errorf("create vault folder: %w", err)
 	}
+
 	tmp, err := os.CreateTemp(filepath.Dir(s.path), ".vault-*")
 	if err != nil {
 		return fmt.Errorf("write vault: %w", err)
 	}
-	defer os.Remove(tmp.Name())
+
+	defer func() { _ = os.Remove(tmp.Name()) }() // gone already once renamed
+
 	if _, err := tmp.Write(sealed); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return fmt.Errorf("write vault: %w", err)
 	}
+
 	if err := tmp.Sync(); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return fmt.Errorf("write vault: %w", err)
 	}
+
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("write vault: %w", err)
 	}
+
 	if err := s.backup(); err != nil {
 		return err
 	}
+
 	if err := os.Rename(tmp.Name(), s.path); err != nil {
 		return fmt.Errorf("write vault: %w", err)
 	}
+
+	syncDir(filepath.Dir(s.path))
+
 	return nil
+}
+
+// syncDir flushes a folder's entries, so a rename in it survives a
+// crash. It's best effort: not every system can sync a folder.
+func syncDir(dir string) {
+	if f, err := os.Open(dir); err == nil { //nolint:gosec // G304: the vault's own folder
+		_ = f.Sync()
+		_ = f.Close()
+	}
+}
+
+// exists reports whether there is a vault file or a backup of one.
+func (s *Store) exists() bool {
+	for _, p := range []string{s.path, s.BackupPath()} {
+		if _, err := os.Stat(p); err == nil {
+			return true
+		}
+	}
+
+	return false
 }
 
 // BackupPath is where Save keeps the vault as it was before its last
@@ -124,27 +174,35 @@ func (s *Store) backup() error {
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
+
 	if err != nil {
 		return fmt.Errorf("back up vault: %w", err)
 	}
+
 	tmp, err := os.CreateTemp(filepath.Dir(s.path), ".vault-bak-*")
 	if err != nil {
 		return fmt.Errorf("back up vault: %w", err)
 	}
-	defer os.Remove(tmp.Name())
+
+	defer func() { _ = os.Remove(tmp.Name()) }() // gone already once renamed
+
 	_, err = tmp.Write(prev)
 	if err == nil {
 		err = tmp.Sync()
 	}
+
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}
+
 	if err == nil {
 		err = os.Rename(tmp.Name(), s.BackupPath())
 	}
+
 	if err != nil {
 		return fmt.Errorf("back up vault: %w", err)
 	}
+
 	return nil
 }
 
@@ -162,28 +220,32 @@ func (s *Store) key(create bool) ([]byte, error) {
 	if s.held != nil {
 		return s.held, nil
 	}
+
 	key, err := s.keys.Get(keyName)
-	if err == nil && len(key) == 32 {
-		s.held = key
-		return key, nil
-	}
-	if err != nil && !errors.Is(err, s.notFound) {
+	switch {
+	case err == nil && len(key) == 32:
+		s.held = bytes.Clone(key) // Lock clears it, and the caller may own key
+		return s.held, nil
+	case err == nil && !create && s.exists():
+		return nil, ErrKeyCorrupt
+	case err != nil && !errors.Is(err, s.notFound):
 		return nil, fmt.Errorf("read the vault key: %w", err)
+	case err != nil && !create && s.exists():
+		return nil, ErrKeyMissing
 	}
-	if !create {
-		if _, statErr := os.Stat(s.path); statErr == nil {
-			return nil, ErrKeyMissing
-		}
-	}
+
 	key = make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
 		return nil, err
 	}
+
 	if err := s.keys.Set(keyName, key); err != nil {
 		return nil, fmt.Errorf("save the vault key: %w", err)
 	}
-	s.held = key
-	return key, nil
+
+	s.held = bytes.Clone(key)
+
+	return s.held, nil
 }
 
 func seal(key, plain []byte) ([]byte, error) {
@@ -191,11 +253,14 @@ func seal(key, plain []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	nonce := make([]byte, gcm.NonceSize())
 	if _, err := rand.Read(nonce); err != nil {
 		return nil, err
 	}
+
 	out := append([]byte(magic), nonce...)
+
 	return gcm.Seal(out, nonce, plain, []byte(magic)), nil
 }
 
@@ -204,14 +269,18 @@ func open(key, sealed []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	if len(sealed) < len(magic)+gcm.NonceSize() || string(sealed[:len(magic)]) != magic {
 		return nil, errors.New("the vault file is damaged")
 	}
+
 	body := sealed[len(magic):]
+
 	plain, err := gcm.Open(nil, body[:gcm.NonceSize()], body[gcm.NonceSize():], []byte(magic))
 	if err != nil {
 		return nil, errors.New("the vault can't be decrypted with the key in the Keychain")
 	}
+
 	return plain, nil
 }
 
@@ -220,5 +289,6 @@ func newGCM(key []byte) (cipher.AEAD, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	return cipher.NewGCM(block)
 }

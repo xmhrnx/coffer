@@ -45,17 +45,35 @@ func (c *clipboardGuard) copyPlain(text string) {
 }
 
 // clear empties the clipboard if it still holds the last copied secret.
-func (c *clipboardGuard) clear() {
+func (c *clipboardGuard) clear() { c.clearThen(nil) }
+
+// holdsSecret reports whether a copied secret may still be on the
+// clipboard.
+func (c *clipboardGuard) holdsSecret() bool { return c.last != "" }
+
+// clearThen clears the clipboard as clear does, then calls done, if
+// non-nil.
+func (c *clipboardGuard) clearThen(done func()) {
 	last := c.last
 	if last == "" {
+		if done != nil {
+			done()
+		}
+
 		return
 	}
+
 	c.app.ReadClipboard(func(now string) {
 		if now == last {
 			c.app.SetClipboard("")
 		}
+
 		if c.last == last {
 			c.last = ""
+		}
+
+		if done != nil {
+			done()
 		}
 	})
 }

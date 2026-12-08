@@ -3,10 +3,9 @@
 package ui
 
 import (
+	"coffer/internal/forge"
 	"context"
 	"time"
-
-	"coffer/internal/forge"
 )
 
 func init() {
@@ -19,15 +18,22 @@ type samplePusher struct{}
 
 func (samplePusher) User(context.Context) (string, error) { return "demo", nil }
 
-func (samplePusher) Push(ctx context.Context, repo string, secrets map[string]string, progress func(done, total int)) error {
+func (samplePusher) Push(ctx context.Context, _ string, secrets map[string]string, progress func(done, total int)) error {
 	i := 0
+
 	for range secrets {
-		time.Sleep(250 * time.Millisecond)
+		select {
+		case <-time.After(250 * time.Millisecond):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+
 		i++
 		if progress != nil {
 			progress(i, len(secrets))
 		}
 	}
+
 	return nil
 }
 
@@ -41,7 +47,9 @@ func (sampleLister) Repos(ctx context.Context) ([]forge.Repo, error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+
 	now := time.Now()
+
 	return []forge.Repo{
 		{Path: "driftwood-labs/driftwood-ios", Name: "driftwood-ios", Description: "The Driftwood iPhone app", Private: true, DefaultBranch: "main", Updated: now.Add(-3 * time.Hour)},
 		{Path: "driftwood-labs/harbor", Name: "harbor", Description: "Tide tables for sailors", Private: true, DefaultBranch: "main", Updated: now.Add(-50 * time.Hour)},
@@ -50,13 +58,15 @@ func (sampleLister) Repos(ctx context.Context) ([]forge.Repo, error) {
 	}, nil
 }
 
-func (sampleLister) Detect(ctx context.Context, r forge.Repo) (forge.Detected, error) {
+func (sampleLister) Detect(_ context.Context, r forge.Repo) (forge.Detected, error) {
 	time.Sleep(400 * time.Millisecond)
+
 	switch r.Name {
 	case "harbor":
 		return forge.Detected{Name: "Harbor", BundleID: "com.driftwood.harbor", TeamID: "7QX2K9LM4P"}, nil
 	case "lantern-mac":
 		return forge.Detected{Name: "Lantern", BundleID: "com.driftwood.lantern"}, nil
 	}
+
 	return forge.Detected{}, nil
 }

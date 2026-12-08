@@ -1,14 +1,13 @@
 package ui
 
 import (
+	"coffer/internal/vault"
 	"fmt"
 	"strings"
 	"time"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/vault"
 )
 
 // secretChoice is one entry of the secret dialog's value list.
@@ -48,13 +47,14 @@ type secretDialog struct {
 
 func newSecretDialog(r *Root) *secretDialog {
 	d := &secretDialog{root: r}
-	mono := fieldStyles.With(giode.Styles{FontFamily: "Go Mono"})
+	mono := fieldStyles.With(giode.Styles{FontFamily: monoFont})
 	d.name = giode.Input.Text("BUILD_CERTIFICATE_BASE64", mono).Submit(func(string) { d.commit() })
 	d.picker = newValuePicker(d.chose)
 	d.value = giode.Input.Text("The value", mono).Password(true).Submit(func(string) { d.commit() })
 	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
 	d.save = newPillButton("Add secret", "check", tonePrimary).large().handle(d.commit)
 	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 560})).Padding(giode.UniformInset(24))
+
 	return d
 }
 
@@ -69,12 +69,14 @@ func (d *secretDialog) openEdit(a *vault.App, s *vault.CISecret) {
 	d.open(a, s)
 	d.name.SetText(s.Name)
 	d.value.SetText(s.Value)
+
 	for i, c := range d.choices {
 		if c.source == s.Source && c.itemID == s.ItemID && !c.random {
 			d.picker.selected = i
 			break
 		}
 	}
+
 	d.save.set("Save secret", "check")
 }
 
@@ -90,48 +92,61 @@ func (d *secretDialog) open(a *vault.App, s *vault.CISecret) {
 // the app's IDs, and each field of the app's and the globals' items.
 func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
 	const general = "General"
+
 	gray := "#94A3B8"
+
 	idsFrom := "App's"
 	if a.IsGlobals() {
 		idsFrom = "Each app's"
 	}
+
 	out := []secretChoice{
 		{group: general, name: "Custom value", icon: "pencil", color: gray, source: vault.SourceText},
 		{group: general, name: "Random password (for a CI keychain)", icon: "sparkles", color: gray, source: vault.SourceText, random: true},
 		{group: general, name: idsFrom + " bundle ID", icon: "package", color: gray, source: vault.SourceBundleID},
 		{group: general, name: idsFrom + " team ID", icon: "certificate", color: gray, source: vault.SourceTeamID},
-		{group: general, name: idsFrom + " provisioning profile", field: "base64", icon: kindStyles[vault.KindProfile].icon,
-			color: kindStyles[vault.KindProfile].color, source: vault.SourceProfile},
+		{
+			group: general, name: idsFrom + " provisioning profile", field: "base64", icon: kindStyles[vault.KindProfile].icon,
+			color: kindStyles[vault.KindProfile].color, source: vault.SourceProfile,
+		},
 	}
+
 	owners := []*vault.App{a}
 	if !a.IsGlobals() {
 		owners = append(owners, d.root.data.Globals)
 	}
+
 	for _, owner := range owners {
 		group := owner.Name + " items"
 		if owner.IsGlobals() {
 			group = "Global items"
 		}
+
 		for _, it := range owner.Items {
 			ks := kindStyles[it.Kind]
 			detail := itemDetail(it)
+
 			add := func(field string, src vault.Source) {
 				out = append(out, secretChoice{group: group, name: it.Name, field: field, detail: detail, icon: ks.icon, color: ks.color, source: src, itemID: it.ID})
 			}
 			if len(it.Data) > 0 {
 				add("base64", vault.SourceBase64)
 			}
+
 			if it.Password != "" {
 				add("password", vault.SourcePassword)
 			}
+
 			if it.KeyID != "" {
 				add("key ID", vault.SourceKeyID)
 			}
+
 			if it.IssuerID != "" {
 				add("issuer ID", vault.SourceIssuerID)
 			}
 		}
 	}
+
 	return out
 }
 
@@ -141,9 +156,11 @@ func itemDetail(it *vault.Item) string {
 	if l := vault.ExpiryLabel(it.Expires, time.Now()); l != "" {
 		parts = append(parts, l)
 	}
+
 	if it.FileName != "" {
 		parts = append(parts, it.FileName)
 	}
+
 	return strings.Join(parts, " · ")
 }
 
@@ -165,27 +182,33 @@ func (d *secretDialog) choice() secretChoice { return d.picker.choice() }
 
 func (d *secretDialog) commit() {
 	r := d.root
+
 	name := vault.CleanSecretName(d.name.Text())
 	if err := vault.ValidateSecretName(name); err != nil {
 		d.err = "Name: " + err.Error()
 		return
 	}
+
 	for _, s := range d.app.Secrets {
 		if s.Name == name && s != d.editing {
 			d.err = name + " is already set for this app."
 			return
 		}
 	}
+
 	c := d.choice()
+
 	s := d.editing
 	if s == nil {
 		s = &vault.CISecret{ID: vault.NewID()}
 		d.app.Secrets = append(d.app.Secrets, s)
 	}
+
 	s.Name, s.Source, s.ItemID, s.Value = name, c.source, c.itemID, ""
 	if c.source == vault.SourceText {
 		s.Value = d.value.Text()
 	}
+
 	if r.save() {
 		d.close()
 	}
@@ -196,6 +219,7 @@ func (d *secretDialog) content() giode.Element {
 	if d.editing != nil {
 		title = "Edit " + d.editing.Name
 	}
+
 	where := ""
 	if d.app != nil {
 		where = "For " + d.app.Name
@@ -203,6 +227,7 @@ func (d *secretDialog) content() giode.Element {
 			where = "Shared by every app"
 		}
 	}
+
 	kids := []giode.Element{
 		dialogHeader("hash", "#A78BFA", title, where),
 		formField("Secret name", d.name),
@@ -211,10 +236,13 @@ func (d *secretDialog) content() giode.Element {
 	if d.choice().source == vault.SourceText {
 		kids = append(kids, formField("Text", d.value))
 	}
+
 	if d.err != "" {
 		kids = append(kids, giode.Row(giode.Styles{Gap: 6, Align: giode.AlignCenter},
 			icon("alert", 14, "theme.danger"), giode.Text(d.err, giode.Styles{Color: "theme.danger", FontSize: 12.5})))
 	}
+
 	kids = append(kids, giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}, d.cancel, d.save))
+
 	return giode.Stack(giode.Styles{Gap: 16, Width: -1}, kids...)
 }

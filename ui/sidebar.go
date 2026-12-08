@@ -1,13 +1,12 @@
 package ui
 
 import (
+	"coffer/internal/vault"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/vault"
 )
 
 // sidebar lists the vault's apps with a search field and a button to
@@ -41,11 +40,13 @@ func newSidebar(r *Root) *sidebar {
 	s.spaces = newSpaceSwitcher(r)
 	s.gIssues = giode.Tooltip(issueDot(), "", giode.Styles{FontSize: 12})
 	s.list = giode.Scroll(s.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}})
+
 	return s
 }
 
 func (s *sidebar) view() giode.Element {
 	r := s.root
+
 	return giode.Stack(giode.Styles{
 		Width: 272, Background: "theme.sidebar", Padding: giode.Inset{Top: 14, Bottom: 14},
 		BorderColor: "theme.border",
@@ -74,22 +75,26 @@ func (s *sidebar) view() giode.Element {
 func (s *sidebar) rows() giode.Element {
 	r := s.root
 	apps := r.data.SortedApps(s.search.Text())
+
 	rows := make([]giode.Element, 0, len(apps)+1)
 	for _, a := range apps {
 		row := giode.Keyed(s, a.ID, func() *appRow { return newAppRow(r) })
 		rows = append(rows, row.with(a, a.ID == r.selectedID))
 	}
+
 	if len(apps) == 0 {
 		msg := "No apps yet"
 		if s.search.Text() != "" {
 			msg = "No apps match"
 		}
+
 		rows = append(rows, giode.Stack(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 12, Padding: giode.UniformInset(24)},
 			giode.Text(msg, mutedText),
 			s.newApp,
 			s.fromReposWide,
 		))
 	}
+
 	return giode.Stack(giode.Styles{Width: -1, Gap: 2, Padding: giode.SymmetricInset(10, 2)}, rows...)
 }
 
@@ -111,13 +116,16 @@ func (s *sidebar) footer() giode.Element {
 func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
 	r := s.root
 	bg := ""
+
 	switch {
 	case r.selectedID == vault.GlobalsID:
 		bg = "theme.selected"
 	case p.Hovered:
 		bg = "theme.hover"
 	}
+
 	g := r.data.Globals
+
 	kids := []giode.Element{
 		globalsTile(32),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
@@ -129,6 +137,7 @@ func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
 		s.gIssues.SetContent(strings.Join(issues, "\n"))
 		kids = append(kids, s.gIssues)
 	}
+
 	return giode.Row(giode.Styles{
 		Width: -1, Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),
 		BorderRadius: 9, Background: bg, Cursor: giode.CursorPointer, Wrap: giode.WrapNoWrap,
@@ -139,5 +148,6 @@ func plural(n int, word string) string {
 	if n == 1 {
 		return "1 " + word
 	}
+
 	return fmt.Sprintf("%d %ss", n, word)
 }

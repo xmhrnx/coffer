@@ -5,10 +5,15 @@ package forge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"net"
 	"net/http"
-	"sort"
+	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -22,7 +27,56 @@ type Pusher interface {
 	Push(ctx context.Context, repo string, secrets map[string]string, progress func(done, total int)) error
 }
 
-var httpClient = &http.Client{Timeout: 30 * time.Second}
+var httpClient = &http.Client{Timeout: 30 * time.Second, CheckRedirect: sameOrigin}
+
+// sameOrigin refuses a redirect to another host or to plain http, where
+// the token headers Go keeps on a redirect would follow it.
+func sameOrigin(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+
+	from := via[0].URL
+	if req.URL.Host != from.Host || req.URL.Scheme != from.Scheme {
+		return fmt.Errorf("refused a redirect to %s", req.URL.Host)
+	}
+
+	return nil
+}
+
+// CheckURL returns an error unless raw is an https address; plain http
+// is allowed only to this Mac, where a token can't be overheard.
+func CheckURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return fmt.Errorf("%q isn't a web address", raw)
+	}
+
+	if u.Scheme == "https" {
+		return nil
+	}
+
+	if ip := net.ParseIP(u.Hostname()); u.Scheme == "http" && (u.Hostname() == "localhost" || ip != nil && ip.IsLoopback()) {
+		return nil
+	}
+
+	return errors.New("use an https:// address, so the token isn't sent in the clear")
+}
+
+// ErrTooLarge is a reply larger than a request allows.
+var ErrTooLarge = errors.New("the reply is too large")
+
+// validName matches names that are safe in an API path; GitHub and
+// GitLab both allow only these.
+var validName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+func checkName(name string) error {
+	if !validName.MatchString(name) {
+		return fmt.Errorf("%q isn't a valid secret name", name)
+	}
+
+	return nil
+}
 
 // apiError is a failed API call, with the service's own message.
 type apiError struct {
@@ -39,6 +93,7 @@ func (e *apiError) Error() string {
 	case http.StatusNotFound:
 		return "repository not found, or the token can't see it"
 	}
+
 	return fmt.Sprintf("%d %s", e.Status, e.Message)
 }
 
@@ -49,49 +104,71 @@ func call(ctx context.Context, method, url string, header http.Header, body, out
 	if err != nil {
 		return err
 	}
+
 	if out != nil && len(data) > 0 {
 		return json.Unmarshal(data, out)
 	}
+
 	return nil
 }
 
-// send makes a request and returns the reply's body, up to limit
-// bytes, and headers; a failed status is an *apiError.
+// send makes a request and returns the reply's body and headers; a
+// failed status is an *apiError, and a body over limit bytes is
+// ErrTooLarge.
 func send(ctx context.Context, method, url string, header http.Header, body any, limit int64) ([]byte, http.Header, error) {
 	var rd io.Reader
+
 	if body != nil {
 		b, err := json.Marshal(body)
 		if err != nil {
 			return nil, nil, err
 		}
+
 		rd = strings.NewReader(string(b))
 	}
+
+	if err := CheckURL(url); err != nil {
+		return nil, nil, err
+	}
+
 	req, err := http.NewRequestWithContext(ctx, method, url, rd)
 	if err != nil {
 		return nil, nil, err
 	}
+
 	req.Header = header.Clone()
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+
 	res, err := httpClient.Do(req)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, limit))
+
+	defer func() { _ = res.Body.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
 	if err != nil {
 		return nil, nil, err
 	}
+
+	if int64(len(data)) > limit {
+		return nil, nil, ErrTooLarge
+	}
+
 	if res.StatusCode >= 300 {
 		var msg struct {
 			Message any `json:"message"`
 			Error   any `json:"error"`
 		}
-		json.Unmarshal(data, &msg)
-		text := fmt.Sprint(firstSet(msg.Message, msg.Error, res.Status))
+
+		_ = json.Unmarshal(data, &msg) // a body that isn't JSON falls back to the status
+		text := flatten(firstSet(msg.Message, msg.Error, res.Status))
+
 		return nil, nil, &apiError{Status: res.StatusCode, Message: text}
 	}
+
 	return data, res.Header, nil
 }
 
@@ -101,14 +178,33 @@ func firstSet(vals ...any) any {
 			return v
 		}
 	}
+
 	return ""
 }
 
-func sortedNames(m map[string]string) []string {
-	names := make([]string, 0, len(m))
-	for n := range m {
-		names = append(names, n)
+func sortedNames[V any](m map[string]V) []string {
+	return slices.Sorted(maps.Keys(m))
+}
+
+// flatten turns an API's message into a sentence: GitLab answers some
+// requests with {"key": ["has already been taken"]}.
+func flatten(v any) string {
+	switch m := v.(type) {
+	case map[string]any:
+		parts := make([]string, 0, len(m))
+		for _, k := range sortedNames(m) {
+			parts = append(parts, strings.TrimSpace(k+" "+flatten(m[k])))
+		}
+
+		return strings.Join(parts, "; ")
+	case []any:
+		parts := make([]string, 0, len(m))
+		for _, e := range m {
+			parts = append(parts, flatten(e))
+		}
+
+		return strings.Join(parts, ", ")
 	}
-	sort.Strings(names)
-	return names
+
+	return fmt.Sprint(v)
 }

@@ -30,6 +30,7 @@ func accentFor(i int) accent {
 	if i < 0 || i >= len(accents) {
 		return accents[0]
 	}
+
 	return accents[i]
 }
 
@@ -40,6 +41,7 @@ func (a accent) gradient(angle float32) *giode.LinearGradient {
 // setupTheme installs Coffer's palettes, fonts and icons.
 func setupTheme() error {
 	giode.UseGofont()
+
 	dark := giode.DefaultDarkPalette
 	dark.Primary = "#7C83FF"
 	dark.OnPrimary = "#FFFFFF"
@@ -80,9 +82,11 @@ func setupTheme() error {
 		"selected": "#E1E3F5",
 		"faint":    "#9A9EB0",
 	}
+
 	giode.SetPalette(giode.ModeDark, dark)
 	giode.SetPalette(giode.ModeLight, light)
 	giode.SetMode(giode.ModeDark)
+
 	return giode.RegisterIconsFS(iconFS, "icons")
 }
 
@@ -92,13 +96,16 @@ func icon(name string, size int, color string) giode.Element {
 }
 
 // Text styles shared across screens.
+// monoFont is the typeface for names and values a CI workflow reads.
+const monoFont = "Go Mono"
+
 var (
 	titleText = giode.Styles{Color: "theme.text", FontSize: 22, FontWeight: giode.FontWeightBold}
-	bodyText  = giode.Styles{Color: "theme.text", FontSize: 13.5}
 	mutedText = giode.Styles{Color: "theme.muted", FontSize: 12.5}
-	monoText  = giode.Styles{Color: "theme.muted", FontSize: 12, FontFamily: "Go Mono"}
-	labelText = giode.Styles{Color: "theme.faint", FontSize: 11, FontWeight: giode.FontWeightSemiBold, LetterSpacing: 0.8,
-		TextTransform: giode.TextTransformUppercase}
+	labelText = giode.Styles{
+		Color: "theme.faint", FontSize: 11, FontWeight: giode.FontWeightSemiBold, LetterSpacing: 0.8,
+		TextTransform: giode.TextTransformUppercase,
+	}
 )
 
 // fieldStyles is how text fields look in forms.

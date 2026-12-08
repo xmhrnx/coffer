@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"context"
+	"coffer/internal/vault"
 	"errors"
 	"fmt"
 	"io"
@@ -12,8 +12,6 @@ import (
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/vault"
 )
 
 // maxExportSize caps what an import reads.
@@ -33,6 +31,7 @@ type exportDialog struct {
 	confirm *giode.InputElement
 	cancel  *pillButton
 	save    *pillButton
+	run     runGuard // the export, decrypt or file read under way
 }
 
 func newExportDialog(r *Root) *exportDialog {
@@ -44,10 +43,12 @@ func newExportDialog(r *Root) *exportDialog {
 	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
 	d.save = newPillButton("Export…", "download", tonePrimary).large().handle(d.commit)
 	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 470})).Padding(giode.UniformInset(24))
+
 	return d
 }
 
 func (d *exportDialog) open() {
+	d.run.stop()
 	d.err, d.busy = "", false
 	d.scope.SetSelected(0)
 	d.pass.SetText("")
@@ -59,6 +60,8 @@ func (d *exportDialog) open() {
 
 func (d *exportDialog) close() {
 	d.isOpen = false
+	d.run.stop()
+	d.busy = false
 	d.pass.SetText("")
 	d.confirm.SetText("")
 }
@@ -70,6 +73,7 @@ func (d *exportDialog) spaces() []*vault.Space {
 	if d.scope.Selected() == 1 {
 		return []*vault.Space{d.root.data}
 	}
+
 	return d.root.all.Spaces
 }
 
@@ -78,6 +82,7 @@ func (d *exportDialog) commit() {
 	if d.busy {
 		return
 	}
+
 	pass := d.pass.Text()
 	switch {
 	case len(pass) < vault.MinPassphrase:
@@ -87,26 +92,38 @@ func (d *exportDialog) commit() {
 		d.err = "The passphrases don't match."
 		return
 	}
+
 	spaces := d.spaces()
+
 	plain, err := vault.EncodeExport(spaces)
 	if err != nil {
 		d.err = err.Error()
 		return
 	}
+
 	name := "Coffer " + time.Now().Format("2006-01-02") + vault.ExportExt
 	if len(spaces) == 1 {
 		name = "Coffer " + spaces[0].Name + " " + time.Now().Format("2006-01-02") + vault.ExportExt
 	}
+
 	what := plural(len(spaces), "profile")
 	d.busy, d.err = true, ""
 	d.save.set("Encrypting…", "lock").setDisabled(true)
+	ctx, run := d.run.begin(r.session)
+
 	go func() {
 		sealed, err := vault.SealExport(plain, pass)
 		clear(plain)
 		releaseMemory()
+
+		if err == nil {
+			err = ctx.Err() // closed or locked while encrypting: don't ask where to save
+		}
+
 		if err == nil {
 			var w io.WriteCloser
-			w, err = r.app.SaveFile(context.Background(), name)
+
+			w, err = r.app.SaveFile(ctx, name)
 			if err == nil {
 				_, err = w.Write(sealed)
 				if cerr := w.Close(); err == nil {
@@ -114,9 +131,15 @@ func (d *exportDialog) commit() {
 				}
 			}
 		}
+
 		r.app.Post(func() {
+			if !d.run.current(run) {
+				return
+			}
+
 			d.busy = false
 			d.save.set("Export…", "download").setDisabled(false)
+
 			switch {
 			case errors.Is(err, giode.ErrCanceled):
 			case err != nil:
@@ -133,16 +156,19 @@ func (d *exportDialog) content() giode.Element {
 	r := d.root
 	several := len(r.all.Spaces) > 1
 	sub := "All " + plural(len(r.all.Spaces), "profile")
+
 	switch {
 	case !several:
 		sub = r.data.Name
 	case d.scope.Selected() == 1:
 		sub = "Only " + r.data.Name
 	}
+
 	kids := []giode.Element{dialogHeader("download", "#34D399", "Export", sub)}
 	if several {
 		kids = append(kids, d.scope)
 	}
+
 	kids = append(kids,
 		giode.Text("Apps, items, passwords, CI secrets and GitHub and GitLab tokens go into one file, encrypted with a passphrase. "+
 			"Coffer asks for it when you import the file on another Mac, and can't recover it if it's forgotten.",
@@ -153,7 +179,9 @@ func (d *exportDialog) content() giode.Element {
 	if d.err != "" {
 		kids = append(kids, errorLine(d.err))
 	}
+
 	kids = append(kids, giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}, d.cancel, d.save))
+
 	return giode.Stack(giode.Styles{Gap: 16, Width: -1}, kids...)
 }
 
@@ -174,6 +202,7 @@ type importDialog struct {
 	pass   *giode.InputElement
 	cancel *pillButton
 	next   *pillButton
+	run    runGuard // the export, decrypt or file read under way
 }
 
 func newImportDialog(r *Root) *importDialog {
@@ -183,6 +212,7 @@ func newImportDialog(r *Root) *importDialog {
 	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
 	d.next = newPillButton("Open", "lock", tonePrimary).large().handle(d.commit)
 	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 480})).Padding(giode.UniformInset(24))
+
 	return d
 }
 
@@ -194,13 +224,21 @@ func (d *importDialog) open() {
 // openPath opens the dialog with a dropped file.
 func (d *importDialog) openPath(path string) {
 	d.open()
+	_, run := d.run.begin(d.root.session)
+
 	go func() {
 		data, err := readCapped(path, maxExportSize)
-		d.root.app.Post(func() { d.setFile(filepath.Base(path), data, err) })
+
+		d.root.app.Post(func() {
+			if d.run.current(run) {
+				d.setFile(filepath.Base(path), data, err)
+			}
+		})
 	}()
 }
 
 func (d *importDialog) reset() {
+	d.run.stop()
 	d.err, d.busy = "", false
 	d.fileName, d.file, d.spaces = "", nil, nil
 	d.pass.SetText("")
@@ -219,32 +257,46 @@ func (d *importDialog) chooseFile() {
 	if d.busy {
 		return
 	}
+
+	ctx, run := d.run.begin(d.root.session)
 	go func() {
-		files, err := d.root.app.PickFiles(context.Background(), giode.PickOptions{Types: []string{vault.ExportExt}})
+		files, err := d.root.app.PickFiles(ctx, giode.PickOptions{Types: []string{vault.ExportExt}})
 		if errors.Is(err, giode.ErrCanceled) || (err == nil && len(files) == 0) {
 			return
 		}
-		var name string
-		var data []byte
+
+		var (
+			name string
+			data []byte
+		)
+
 		if err == nil {
 			f := files[0]
 			name = f.Name
 			data, err = io.ReadAll(io.LimitReader(f, maxExportSize+1))
-			f.Close()
+			_ = f.Close()
+
 			if err == nil && len(data) > maxExportSize {
 				err = errors.New("the file is too large to be a Coffer export")
 			}
 		}
-		d.root.app.Post(func() { d.setFile(name, data, err) })
+
+		d.root.app.Post(func() {
+			if d.run.current(run) {
+				d.setFile(name, data, err)
+			}
+		})
 	}()
 }
 
 func (d *importDialog) setFile(name string, data []byte, err error) {
 	d.reset()
+
 	if err != nil {
 		d.err = err.Error()
 		return
 	}
+
 	d.fileName, d.file = name, data
 	d.pass.Focus()
 }
@@ -259,17 +311,27 @@ func (d *importDialog) commit() {
 		file, pass := d.file, d.pass.Text()
 		d.busy, d.err = true, ""
 		d.next.set("Decrypting…", "lock").setDisabled(true)
+		_, run := d.run.begin(r.session)
+
 		go func() {
 			spaces, err := vault.OpenExport(file, pass)
+
 			releaseMemory()
 			r.app.Post(func() {
+				if !d.run.current(run) {
+					return // closed, locked or another file chosen: drop what was decrypted
+				}
+
 				d.busy = false
 				d.next.setDisabled(false)
+
 				if err != nil {
 					d.next.set("Open", "lock")
 					d.err = sentence(err.Error())
+
 					return
 				}
+
 				d.spaces = spaces
 				d.pass.SetText("")
 				d.next.set("Import "+plural(len(spaces), "profile"), "upload")
@@ -282,6 +344,7 @@ func (d *importDialog) commit() {
 		r.sidebar.search.SetText("")
 		r.selectFirst()
 		r.detail.reset()
+
 		if r.save() {
 			d.close()
 			r.toasts.Show(giode.ToastSuccess, "Imported "+plural(len(spaces), "profile"))
@@ -299,10 +362,13 @@ func (d *importDialog) content() giode.Element {
 	} else {
 		kids = append(kids, d.plan())
 	}
+
 	if d.err != "" {
 		kids = append(kids, errorLine(d.err))
 	}
+
 	kids = append(kids, giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}, d.cancel, d.next))
+
 	return giode.Stack(giode.Styles{Gap: 16, Width: -1}, kids...)
 }
 
@@ -311,12 +377,14 @@ func (d *importDialog) plan() giode.Element {
 	all := d.root.all
 	rows := []giode.Element{}
 	replacing := 0
+
 	for _, sp := range d.spaces {
 		tagText, tagColor := "new", "theme.success"
 		if all.Replaces(sp) != nil {
 			tagText, tagColor = "replaces yours", "theme.warning"
 			replacing++
 		}
+
 		rows = append(rows, giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 11, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(12, 9)},
 			avatar(sp.Name, sp.Color, 30),
 			giode.Stack(giode.Styles{FlexGrow: 1, Gap: 2},
@@ -326,13 +394,16 @@ func (d *importDialog) plan() giode.Element {
 			tag(tagText, tagColor),
 		))
 	}
+
 	note := "Your profiles stay as they are; these are added next to them."
+
 	switch {
 	case len(all.Spaces) == 1 && all.Spaces[0].IsEmpty() && all.Replaces(all.Spaces[0]) == nil:
 		note = "This vault's empty " + all.Spaces[0].Name + " profile is replaced."
 	case replacing > 0:
 		note = "A profile marked “replaces yours” was exported from this one; importing overwrites it with the file's copy. Other profiles stay as they are."
 	}
+
 	return giode.Stack(giode.Styles{Width: -1, Gap: 12},
 		giode.Stack(giode.Styles{Width: -1, Gap: 1, BorderRadius: 12, BorderWidth: 1, BorderColor: "theme.border", Background: "theme.field", Overflow: giode.OverflowHidden}, rows...),
 		giode.Text(note, giode.Styles{Color: "theme.muted", FontSize: 12.5, LineHeight: 18}),
@@ -341,11 +412,13 @@ func (d *importDialog) plan() giode.Element {
 
 func spaceSummary(sp *vault.Space) string {
 	items := len(sp.Globals.Items)
+
 	secrets := len(sp.Globals.Secrets)
 	for _, a := range sp.Apps {
 		items += len(a.Items)
 		secrets += len(a.Secrets)
 	}
+
 	return plural(len(sp.Apps), "app") + " · " + plural(items, "item") + " · " + plural(secrets, "secret")
 }
 
@@ -354,6 +427,7 @@ func (d *importDialog) fileZone(s giode.PressState) giode.Element {
 	if s.Hovered {
 		border = "theme.primary"
 	}
+
 	st := giode.Styles{
 		Width: -1, BorderRadius: 12, BorderWidth: 1, BorderColor: border, Background: "theme.field",
 		Cursor: giode.CursorPointer, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
@@ -365,9 +439,12 @@ func (d *importDialog) fileZone(s giode.PressState) giode.Element {
 			giode.Text(vault.ExportExt+" — or drop it on the window", mutedText),
 		)
 	}
+
 	return giode.Row(st.With(giode.Styles{Padding: giode.UniformInset(14), Gap: 12}),
-		giode.Box(giode.Styles{Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix("#7C83FF", "theme.surface", 0.16),
-			Align: giode.AlignCenter, Justify: giode.JustifyCenter}, icon("archive", 19, "#7C83FF")),
+		giode.Box(giode.Styles{
+			Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix("#7C83FF", "theme.surface", 0.16),
+			Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		}, icon("archive", 19, "#7C83FF")),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 3},
 			giode.Text(d.fileName, giode.Styles{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold, TextOverflow: giode.TextOverflowEllipsis}),
 			giode.Text(fmt.Sprintf("Encrypted · %.1f KB", float64(len(d.file))/1024), giode.Styles{Color: "theme.muted", FontSize: 12}),
@@ -386,6 +463,7 @@ func sentence(msg string) string {
 	if msg == "" {
 		return msg
 	}
+
 	return strings.ToUpper(msg[:1]) + msg[1:]
 }
 

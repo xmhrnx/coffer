@@ -20,6 +20,7 @@ func newIconButton(iconName, tip string) *iconButton {
 		}
 	})
 	b.TooltipElement = giode.Tooltip(b.press, tip, giode.Styles{FontSize: 12})
+
 	return b
 }
 
@@ -41,13 +42,16 @@ func (b *iconButton) dangerous() *iconButton {
 func (b *iconButton) content(s giode.PressState) giode.Element {
 	color := "theme.muted"
 	bg := ""
+
 	if s.Hovered {
 		color = "theme.text"
 		bg = "theme.hover"
+
 		if b.danger {
 			color = "theme.danger"
 		}
 	}
+
 	return giode.Box(giode.Styles{
 		Width: 30, Height: 30, BorderRadius: 8, Background: bg, Cursor: giode.CursorPointer,
 		Align: giode.AlignCenter, Justify: giode.JustifyCenter,

@@ -14,6 +14,7 @@ func UnlockMethod() string {
 	if biometric.Available() != biometric.None {
 		return "your fingerprint"
 	}
+
 	return "system authentication"
 }
 

@@ -3,6 +3,8 @@
 package ui
 
 import (
+	"coffer/internal/vault"
+	"coffer/ui/platform"
 	"context"
 	"errors"
 	"path/filepath"
@@ -10,9 +12,6 @@ import (
 	"time"
 
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/vault"
-	"coffer/ui/platform"
 )
 
 // autoLockAfter is how long the window may stay in the background before
@@ -30,6 +29,10 @@ type Root struct {
 	unlocking  bool
 	lockErr    string
 	lockTimer  *time.Timer
+	lockGen    int // counts auto-lock timers, so a stopped one that already fired does nothing
+
+	session    context.Context //nolint:containedctx // the unlocked session's lifetime, which locking ends
+	endSession context.CancelFunc
 
 	toasts  *giode.ToasterElement
 	clip    *clipboardGuard
@@ -58,7 +61,9 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	if err := setupTheme(); err != nil {
 		return nil, err
 	}
+
 	r := &Root{app: app, store: store, pushing: map[pushTarget]bool{}, pushProgress: map[pushTarget]string{}, pushingSecret: map[string]bool{}}
+	r.startSession()
 	r.toasts = giode.Toaster().Placement(giode.ToastBottomEnd).Duration(3500 * time.Millisecond).Max(3)
 	r.clip = newClipboardGuard(app, r.toasts)
 	r.frame = newWindowFrame(r)
@@ -75,28 +80,31 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	r.exportDlg = newExportDialog(r)
 	r.importDlg = newImportDialog(r)
 	r.repoDlg = newRepoDialog(r)
+
 	return r, nil
 }
 
 // View builds the window's contents for the current frame.
 func (r *Root) View() giode.Element {
 	giode.Shortcuts(
-		giode.Shortcut("Mod+L", r.lockNow),
+		giode.Shortcut("Mod+L", r.lockSoon),
 		giode.Shortcut("Mod+N", func() {
 			if r.data != nil {
 				r.appDlg.openNew()
 			}
 		}),
 	)
+
 	var body giode.Element
 	if r.data == nil {
-		body = giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, r.lock)
+		body = giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, r.lock.screen())
 	} else {
 		body = giode.Row(giode.Styles{Width: -1, FlexGrow: 1, Wrap: giode.WrapNoWrap, Align: giode.AlignStretch},
 			r.sidebar.view(),
 			r.detail.view(),
 		)
 	}
+
 	return giode.Stack(giode.Styles{Width: -1, Height: -1, Background: "theme.background"},
 		r.frame.view(),
 		body,
@@ -120,22 +128,28 @@ func (r *Root) Unlock() {
 	if r.unlocking || r.data != nil {
 		return
 	}
+
 	r.unlocking = true
 	r.lockErr = ""
+
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
+
 		err := platform.Authenticate(ctx, r.app)
+
 		var data *vault.Data
 		if err == nil {
 			data, err = r.store.Load()
 		}
+
 		r.app.Post(func() {
 			r.unlocking = false
 			if err != nil {
 				r.lockErr = unlockMessage(err)
 				return
 			}
+
 			r.all, r.data = data, data.CurrentSpace()
 			if r.selected() == nil {
 				r.selectFirst()
@@ -155,40 +169,69 @@ func unlockMessage(err error) string {
 	case strings.HasSuffix(err.Error(), "keychain error -25293"), strings.HasSuffix(err.Error(), "keychain error -25308"):
 		return "macOS didn't let Coffer read its key from the Keychain. Unlock again and choose Always Allow; your vault is untouched."
 	}
+
 	return err.Error()
 }
+
+// lockSoon locks once the frame being laid out is done, so the rest of
+// it isn't drawn from a vault that's gone.
+func (r *Root) lockSoon() { giode.AfterLayout(r.lockNow) }
 
 // lockNow forgets everything decrypted and shows the lock screen.
 func (r *Root) lockNow() {
 	if r.data == nil {
 		return
 	}
+
 	r.clip.clear()
 	r.appDlg.close()
 	r.itemDlg.close()
 	r.confirm.close()
 	r.secretDlg.close()
 	r.connDlg.close()
-	r.installDlg.isOpen = false
+	r.installDlg.stop()
 	r.spaceDlg.close()
 	r.exportDlg.close()
 	r.importDlg.close()
 	r.repoDlg.close()
 	r.sidebar.spaces.menu.Close()
 	r.all, r.data = nil, nil
+	r.endSession()
+	r.startSession()
 	r.store.Lock()
 	r.detail.reset()
+}
+
+// CloseRequested clears a secret copied less than a minute ago from the
+// clipboard before Coffer quits, since its timer won't outlive the app.
+func (r *Root) CloseRequested() bool {
+	if !r.clip.holdsSecret() {
+		return true
+	}
+
+	r.clip.clearThen(r.app.Quit)
+
+	return false
 }
 
 // FocusChanged starts the auto-lock countdown while the window is in
 // the background, and stops it when the window comes back.
 func (r *Root) FocusChanged(focused bool) {
+	r.lockGen++
 	if r.lockTimer != nil {
 		r.lockTimer.Stop()
 		r.lockTimer = nil
 	}
+
 	if !focused {
-		r.lockTimer = time.AfterFunc(autoLockAfter, func() { r.app.Post(r.lockNow) })
+		gen := r.lockGen
+		r.lockTimer = time.AfterFunc(autoLockAfter, func() {
+			r.app.Post(func() {
+				if gen == r.lockGen {
+					r.lockNow()
+				}
+			})
+		})
 	}
 }
 
@@ -201,10 +244,12 @@ func (r *Root) FilesDropped(paths []string) {
 	if r.data == nil || len(paths) == 0 {
 		return
 	}
+
 	if strings.EqualFold(filepath.Ext(paths[0]), vault.ExportExt) {
 		r.importDlg.openPath(paths[0])
 		return
 	}
+
 	if a := r.selected(); a != nil {
 		r.itemDlg.openWithPath(a, paths[0])
 	}
@@ -216,6 +261,7 @@ func (r *Root) switchSpace(id string) {
 	if sp == nil || sp == r.data {
 		return
 	}
+
 	r.all.Current, r.data = sp.ID, sp
 	r.sidebar.search.SetText("")
 	r.selectFirst()
@@ -229,6 +275,7 @@ func (r *Root) save() bool {
 		r.toasts.Show(giode.ToastError, "Couldn't save: "+err.Error())
 		return false
 	}
+
 	return true
 }
 
@@ -236,6 +283,7 @@ func (r *Root) selected() *vault.App {
 	if r.data == nil {
 		return nil
 	}
+
 	return r.data.FindApp(r.selectedID)
 }
 
@@ -243,6 +291,7 @@ func (r *Root) selectApp(id string) {
 	if r.selectedID != id {
 		r.detail.reset()
 	}
+
 	r.selectedID = id
 }
 
@@ -259,6 +308,7 @@ func (r *Root) deleteApp(a *vault.App) {
 		"Its profiles, certificates, keys and passwords are removed from the vault. This can't be undone.",
 		"Delete app", func() {
 			r.data.RemoveApp(a.ID)
+
 			if r.save() {
 				r.selectFirst()
 				r.toasts.Show(giode.ToastInfo, a.Name+" deleted")

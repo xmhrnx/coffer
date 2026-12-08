@@ -33,10 +33,13 @@ func ParseP12(data []byte, password string) (Certificate, error) {
 		if errors.Is(err, pkcs12.ErrIncorrectPassword) {
 			return Certificate{}, ErrWrongPassword
 		}
+
 		return Certificate{}, fmt.Errorf("read .p12: %w", err)
 	}
+
 	c := describe(leaf)
 	c.HasKey = true
+
 	return c, nil
 }
 
@@ -45,10 +48,12 @@ func ParseCER(data []byte) (Certificate, error) {
 	if b, _ := pem.Decode(data); b != nil {
 		data = b.Bytes
 	}
+
 	cert, err := x509.ParseCertificate(data)
 	if err != nil {
 		return Certificate{}, fmt.Errorf("read certificate: %w", err)
 	}
+
 	return describe(cert), nil
 }
 
@@ -61,6 +66,8 @@ func describe(cert *x509.Certificate) Certificate {
 	if len(cert.Subject.OrganizationalUnit) > 0 {
 		c.TeamID = cert.Subject.OrganizationalUnit[0]
 	}
+
 	c.Kind, _, _ = strings.Cut(c.CommonName, ":")
+
 	return c
 }

@@ -22,11 +22,14 @@ func ParseAPIKey(fileName string, data []byte) (keyID string, err error) {
 	if b == nil || !strings.Contains(b.Type, "PRIVATE KEY") {
 		return "", ErrNotAPIKey
 	}
+
 	if _, err := x509.ParsePKCS8PrivateKey(b.Bytes); err != nil {
 		return "", ErrNotAPIKey
 	}
+
 	if m := authKeyName.FindStringSubmatch(filepath.Base(fileName)); m != nil {
 		return m[1], nil
 	}
+
 	return "", nil
 }

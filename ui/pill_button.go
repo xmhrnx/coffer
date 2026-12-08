@@ -32,7 +32,8 @@ func newPillButton(label, iconName string, t tone) *pillButton {
 			b.onClick()
 		}
 	})
-	b.PressableElement.Label(label)
+	b.Label(label)
+
 	return b
 }
 
@@ -54,7 +55,8 @@ func (b *pillButton) large() *pillButton {
 
 func (b *pillButton) setDisabled(v bool) *pillButton {
 	b.disabled = v
-	b.PressableElement.Disabled(v)
+	b.Disabled(v)
+
 	return b
 }
 
@@ -74,19 +76,23 @@ func (b *pillButton) content(s giode.PressState) giode.Element {
 		st.FontSize = 14
 		st.BorderRadius = 10
 	}
+
 	switch b.tone {
 	case tonePrimary:
 		st.Background = "theme.primary"
+
 		st.Color = "theme.onprimary"
 		if s.Hovered {
 			st.Background = giode.Mix("#ffffff", "theme.primary", 0.12)
 		}
+
 		if s.Pressed {
 			st.Background = giode.Mix("#000000", "theme.primary", 0.15)
 		}
 	case toneDanger:
 		st.Color = "theme.danger"
 		st.BorderWidth = 1
+
 		st.BorderColor = giode.Mix("theme.danger", "theme.surface", 0.35)
 		if s.Hovered {
 			st.Background = giode.Mix("theme.danger", "theme.surface", 0.12)
@@ -95,28 +101,35 @@ func (b *pillButton) content(s giode.PressState) giode.Element {
 		st.Color = "theme.text"
 		st.BorderWidth = 1
 		st.BorderColor = "theme.border"
+
 		st.Background = "theme.raised"
 		if s.Hovered {
 			st.Background = "theme.hover"
 		}
+
 		if s.Pressed {
 			st.Background = "theme.selected"
 		}
 	}
+
 	if b.disabled {
 		st.Opacity = 0.45
 		st.Cursor = giode.CursorDefault
 	}
+
 	size := 14
 	if b.big {
 		size = 17
 	}
+
 	kids := []giode.Element{}
 	if b.icon != "" {
 		kids = append(kids, icon(b.icon, size, ""))
 	}
+
 	if b.label != "" {
 		kids = append(kids, giode.Text(b.label))
 	}
+
 	return giode.Row(st, kids...)
 }

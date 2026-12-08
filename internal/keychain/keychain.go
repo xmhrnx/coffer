@@ -7,16 +7,15 @@ package keychain
 
 import (
 	"context"
-	"crypto/sha1"
+	"crypto/rand"
+	"crypto/sha1" //nolint:gosec // G505: Keychain and codesign identify certificates by SHA-1
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"strings"
-	"time"
 
 	"software.sslmate.com/src/go-pkcs12"
 )
@@ -43,30 +42,55 @@ var ErrNotSupported = errors.New("installing into a keychain needs macOS")
 type parsed struct {
 	leaf  *x509.Certificate
 	chain []*x509.Certificate // intermediates the .p12 carries
+	key   any                 // the .p12's private key
+}
+
+// rewrap re-encodes the .p12 under a random one-off password, so the
+// user's own never appears in a command line, where any account on the
+// Mac could read it. It uses the encryption every macOS version's
+// security tool can import.
+func (p parsed) rewrap() (data []byte, password string, err error) {
+	b := make([]byte, 18)
+	if _, err := rand.Read(b); err != nil {
+		return nil, "", err
+	}
+
+	password = base64.RawURLEncoding.EncodeToString(b)
+
+	data, err = pkcs12.LegacyDES.Encode(p.key, p.leaf, p.chain, password)
+	if err != nil {
+		return nil, "", fmt.Errorf("prepare the .p12: %w", err)
+	}
+
+	return data, password, nil
 }
 
 func parse(req Request) (parsed, error) {
 	if req.IsP12 {
-		_, leaf, chain, err := pkcs12.DecodeChain(req.Data, req.Password)
+		key, leaf, chain, err := pkcs12.DecodeChain(req.Data, req.Password)
 		if err != nil {
 			return parsed{}, fmt.Errorf("open the .p12: %w", err)
 		}
-		return parsed{leaf: leaf, chain: chain}, nil
+
+		return parsed{leaf: leaf, chain: chain, key: key}, nil
 	}
+
 	data := req.Data
 	if b, _ := pem.Decode(data); b != nil {
 		data = b.Bytes
 	}
+
 	leaf, err := x509.ParseCertificate(data)
 	if err != nil {
 		return parsed{}, fmt.Errorf("read the certificate: %w", err)
 	}
+
 	return parsed{leaf: leaf}, nil
 }
 
 // Fingerprint is the SHA-1 codesign and security list identities by.
 func Fingerprint(c *x509.Certificate) string {
-	sum := sha1.Sum(c.Raw)
+	sum := sha1.Sum(c.Raw) //nolint:gosec // G401: a fingerprint, not a security check
 	return strings.ToUpper(hex.EncodeToString(sum[:]))
 }
 
@@ -77,10 +101,12 @@ const caBase = "https://www.apple.com/certificateauthority/"
 // issuer.
 func issuerURLs(leaf *x509.Certificate) []string {
 	urls := append([]string{}, leaf.IssuingCertificateURL...)
+
 	ou := ""
 	if len(leaf.Issuer.OrganizationalUnit) > 0 {
 		ou = leaf.Issuer.OrganizationalUnit[0]
 	}
+
 	switch cn := leaf.Issuer.CommonName; {
 	case strings.Contains(cn, "Worldwide Developer Relations") && strings.HasPrefix(ou, "G"):
 		urls = append(urls, caBase+"AppleWWDRCA"+ou+".cer")
@@ -91,6 +117,7 @@ func issuerURLs(leaf *x509.Certificate) []string {
 	case strings.Contains(cn, "Developer ID"):
 		urls = append(urls, caBase+"DeveloperIDCA.cer")
 	}
+
 	return urls
 }
 
@@ -103,54 +130,33 @@ func findIssuer(ctx context.Context, p parsed, get func(context.Context, string)
 			return c, "carried in the .p12", nil
 		}
 	}
-	var lastErr error = errors.New("the certificate names no issuer to download")
+
+	lastErr := errors.New("the certificate names no issuer to download")
+
 	for _, u := range issuerURLs(p.leaf) {
 		data, err := get(ctx, u)
 		if err != nil {
 			lastErr = err
 			continue
 		}
+
 		if b, _ := pem.Decode(data); b != nil {
 			data = b.Bytes
 		}
+
 		c, err := x509.ParseCertificate(data)
 		if err != nil {
 			lastErr = fmt.Errorf("%s: %w", u, err)
 			continue
 		}
+
 		if err := p.leaf.CheckSignatureFrom(c); err != nil {
 			lastErr = fmt.Errorf("%s didn't sign this certificate", c.Subject.CommonName)
 			continue
 		}
+
 		return c, "downloaded from " + u, nil
 	}
+
 	return nil, "", lastErr
-}
-
-var httpClient = &http.Client{Timeout: 20 * time.Second}
-
-func download(ctx context.Context, url string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, err
-	}
-	res, err := httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %s", url, res.Status)
-	}
-	return io.ReadAll(io.LimitReader(res.Body, 1<<20))
-}
-
-func name(c *x509.Certificate) string {
-	if c.Subject.CommonName == "" {
-		return "the certificate"
-	}
-	if len(c.Subject.OrganizationalUnit) > 0 && strings.HasPrefix(c.Subject.OrganizationalUnit[0], "G") {
-		return c.Subject.CommonName + " (" + c.Subject.OrganizationalUnit[0] + ")"
-	}
-	return c.Subject.CommonName
 }

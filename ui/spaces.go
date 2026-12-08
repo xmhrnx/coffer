@@ -1,13 +1,12 @@
 package ui
 
 import (
+	"coffer/internal/vault"
 	"fmt"
 	"strings"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/vault"
 )
 
 // spaceSwitcher shows the current profile at the top of the sidebar and
@@ -23,6 +22,7 @@ func newSpaceSwitcher(r *Root) *spaceSwitcher {
 	s := &spaceSwitcher{root: r}
 	s.menu = giode.Menu(giode.Styles{Background: "theme.raised", BorderRadius: 10}).HoverColor("theme.hover")
 	s.trigger = s.menu.Trigger(giode.Pressable(s.face).Label("Switch profile"))
+
 	return s
 }
 
@@ -34,19 +34,24 @@ func (s *spaceSwitcher) view() giode.Element {
 // rebuild refills the menu when the profiles change.
 func (s *spaceSwitcher) rebuild() {
 	r := s.root
+
 	var sig strings.Builder
 	for _, sp := range r.all.Spaces {
 		fmt.Fprintf(&sig, "%s=%s;", sp.ID, sp.Name)
 	}
+
 	if sig.String() == s.built {
 		return
 	}
+
 	s.built = sig.String()
 	m := s.menu.Clear()
+
 	for _, sp := range r.all.Spaces {
 		id := sp.ID
 		m.RadioItem(sp.Name, func() bool { return r.data != nil && r.data.ID == id }, func() { r.switchSpace(id) })
 	}
+
 	m.Separator().
 		Item("New profile…", func() { r.spaceDlg.openNew() }).
 		Item("Edit this profile…", func() { r.spaceDlg.openEdit(r.data) }).
@@ -58,22 +63,27 @@ func (s *spaceSwitcher) rebuild() {
 func (s *spaceSwitcher) face(p giode.PressState) giode.Element {
 	r := s.root
 	sp := r.data
+
 	bg := "theme.raised"
 	if p.Hovered || s.menu.Opened() {
 		bg = "theme.hover"
 	}
+
 	sub := plural(len(sp.Apps), "app")
 	if n := len(r.all.Spaces); n > 1 {
 		sub += fmt.Sprintf(" · %d profiles", n)
 	}
+
 	return giode.Row(giode.Styles{
 		Width: -1, Align: giode.AlignCenter, Gap: 10, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(10, 8),
 		BorderRadius: 10, Background: bg, BorderWidth: 1, BorderColor: "theme.border", Cursor: giode.CursorPointer,
 	},
 		avatar(sp.Name, sp.Color, 28),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 1},
-			giode.Text(sp.Name, giode.Styles{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
-				MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}),
+			giode.Text(sp.Name, giode.Styles{
+				Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
+				MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis,
+			}),
 			giode.Text(sub, giode.Styles{Color: "theme.faint", FontSize: 11}),
 		),
 		icon("chevrons-up-down", 15, "theme.faint"),
@@ -102,6 +112,7 @@ func newSpaceDialog(r *Root) *spaceDialog {
 	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
 	d.save = newPillButton("Create profile", "check", tonePrimary).large().handle(d.commit)
 	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 440})).Padding(giode.UniformInset(24))
+
 	return d
 }
 
@@ -130,25 +141,31 @@ func (d *spaceDialog) Layout(gtx layout.Context) layout.Dimensions { return d.di
 
 func (d *spaceDialog) commit() {
 	r := d.root
+
 	name := strings.TrimSpace(d.name.Text())
 	if name == "" {
 		d.err = "Give the profile a name."
 		return
 	}
+
 	for _, sp := range r.all.Spaces {
 		if sp != d.editing && strings.EqualFold(sp.Name, name) {
 			d.err = "There's already a profile called " + sp.Name + "."
 			return
 		}
 	}
+
 	if sp := d.editing; sp != nil {
 		sp.Name, sp.Color = name, d.color
 		if r.save() {
 			d.close()
 		}
+
 		return
 	}
+
 	sp := vault.NewSpace(name, d.color)
+
 	r.all.Spaces = append(r.all.Spaces, sp)
 	if r.save() {
 		d.close()
@@ -161,6 +178,7 @@ func (d *spaceDialog) askRemove() {
 	if sp == nil {
 		return
 	}
+
 	d.close()
 	r.confirm.ask("Delete the "+sp.Name+" profile?",
 		fmt.Sprintf("Its %s, globals and GitHub and GitLab connections are removed from the vault. This can't be undone; export it first to keep a copy.",
@@ -170,9 +188,11 @@ func (d *spaceDialog) askRemove() {
 				if !r.all.RemoveSpace(sp.ID) {
 					return
 				}
+
 				r.data = r.all.CurrentSpace()
 				r.selectFirst()
 				r.detail.reset()
+
 				if r.save() {
 					r.toasts.Show(giode.ToastInfo, sp.Name+" deleted")
 				}
@@ -185,6 +205,7 @@ func (d *spaceDialog) content() giode.Element {
 	if d.editing != nil {
 		title, sub = "Edit profile", d.editing.Name
 	}
+
 	kids := []giode.Element{
 		dialogHeader("users", accentFor(d.color).from, title, sub),
 		formField("Name", d.name),
@@ -194,12 +215,15 @@ func (d *spaceDialog) content() giode.Element {
 		kids = append(kids, giode.Row(giode.Styles{Gap: 6, Align: giode.AlignCenter},
 			icon("alert", 14, "theme.danger"), giode.Text(d.err, giode.Styles{Color: "theme.danger", FontSize: 12.5})))
 	}
+
 	buttons := []giode.Element{giode.Box(giode.Styles{FlexGrow: 1})}
 	if d.editing != nil && len(d.root.all.Spaces) > 1 {
 		buttons = []giode.Element{d.remove, giode.Box(giode.Styles{FlexGrow: 1})}
 	}
+
 	buttons = append(buttons, d.cancel, d.save)
 	kids = append(kids, giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 8, Margin: giode.Inset{Top: 4}, Wrap: giode.WrapNoWrap}, buttons...))
+
 	return giode.Stack(giode.Styles{Gap: 16, Width: -1}, kids...)
 }
 
@@ -216,10 +240,12 @@ func swatches(owner any, color *int) giode.Element {
 				} else if s.Hovered {
 					ring = "theme.border"
 				}
+
 				return giode.Box(giode.Styles{Padding: giode.UniformInset(3), BorderRadius: 99, BorderWidth: 2, BorderColor: ring, Cursor: giode.CursorPointer},
 					giode.Box(giode.Styles{Width: 24, Height: 24, BorderRadius: 12, BackgroundGradient: accents[i].gradient(135)}))
 			}).OnPrimaryClick(func(giode.ClickEvent) { *color = i })
 		})
 	}
+
 	return giode.Row(giode.Styles{Gap: 6}, kids...)
 }

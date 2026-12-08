@@ -23,11 +23,13 @@ func newConfirmDialog() *confirmDialog {
 	c.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(c.close)
 	c.confirm = newPillButton("Delete", "trash", toneDanger).large().handle(func() {
 		c.close()
+
 		if c.onConfirm != nil {
 			c.onConfirm()
 		}
 	})
 	c.dialog = giode.Dialog(&c.isOpen, c.content, dialogPanel.With(giode.Styles{Width: 420})).Padding(giode.UniformInset(24))
+
 	return c
 }
 

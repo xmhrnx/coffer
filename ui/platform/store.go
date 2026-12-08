@@ -3,12 +3,11 @@
 package platform
 
 import (
+	"coffer/internal/vault"
 	"os"
 	"path/filepath"
 
 	"github.com/xmhrnx/giode"
-
-	"coffer/internal/vault"
 )
 
 // OpenVault returns the vault: its file in the user's application
@@ -18,6 +17,8 @@ func OpenVault() (Vault, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	giode.SecureStore.Service = ServiceID
+
 	return vault.NewStore(filepath.Join(dir, "Coffer", "vault.coffer"), giode.SecureStore, giode.ErrNotFound), nil
 }

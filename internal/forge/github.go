@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"golang.org/x/crypto/nacl/box"
@@ -25,6 +26,7 @@ func (g GitHub) url(path string) string {
 	if base == "" {
 		base = "https://api.github.com"
 	}
+
 	return base + path
 }
 
@@ -44,6 +46,7 @@ func (g GitHub) User(ctx context.Context) (string, error) {
 	if err := call(ctx, http.MethodGet, g.url("/user"), g.header(), nil, &u); err != nil {
 		return "", err
 	}
+
 	return u.Login, nil
 }
 
@@ -54,6 +57,7 @@ func (g GitHub) Push(ctx context.Context, repo string, secrets map[string]string
 	if strings.Count(repo, "/") != 1 {
 		return errors.New(`the GitHub repository should look like "owner/name"`)
 	}
+
 	var key struct {
 		KeyID string `json:"key_id"`
 		Key   string `json:"key"`
@@ -61,25 +65,36 @@ func (g GitHub) Push(ctx context.Context, repo string, secrets map[string]string
 	if err := call(ctx, http.MethodGet, g.url("/repos/"+repo+"/actions/secrets/public-key"), g.header(), nil, &key); err != nil {
 		return err
 	}
+
 	raw, err := base64.StdEncoding.DecodeString(key.Key)
 	if err != nil || len(raw) != 32 {
 		return errors.New("GitHub sent an unexpected public key")
 	}
+
 	var pub [32]byte
 	copy(pub[:], raw)
+
 	names := sortedNames(secrets)
 	for i, name := range names {
 		sealed, err := box.SealAnonymous(nil, []byte(secrets[name]), &pub, rand.Reader)
 		if err != nil {
 			return err
 		}
+
 		body := map[string]string{"encrypted_value": base64.StdEncoding.EncodeToString(sealed), "key_id": key.KeyID}
-		if err := call(ctx, http.MethodPut, g.url("/repos/"+repo+"/actions/secrets/"+name), g.header(), body, nil); err != nil {
+
+		if err := checkName(name); err != nil {
+			return err
+		}
+
+		if err := call(ctx, http.MethodPut, g.url("/repos/"+repo+"/actions/secrets/"+url.PathEscape(name)), g.header(), body, nil); err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
+
 		if progress != nil {
 			progress(i+1, len(names))
 		}
 	}
+
 	return nil
 }

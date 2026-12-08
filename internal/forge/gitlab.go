@@ -22,6 +22,7 @@ func (g GitLab) url(path string) string {
 	if base == "" {
 		base = "https://gitlab.com"
 	}
+
 	return base + "/api/v4" + path
 }
 
@@ -37,6 +38,7 @@ func (g GitLab) User(ctx context.Context) (string, error) {
 	if err := call(ctx, http.MethodGet, g.url("/user"), g.header(), nil, &u); err != nil {
 		return "", err
 	}
+
 	return u.Username, nil
 }
 
@@ -50,22 +52,32 @@ func (g GitLab) Push(ctx context.Context, project string, secrets map[string]str
 	if project == "" {
 		return errors.New("set the app's GitLab project first")
 	}
+
 	base := "/projects/" + url.PathEscape(project) + "/variables"
+
 	names := sortedNames(secrets)
 	for i, name := range names {
+		if err := checkName(name); err != nil {
+			return err
+		}
+
 		v := secrets[name]
 		body := map[string]any{"key": name, "value": v, "masked": maskable.MatchString(v), "raw": true}
-		err := call(ctx, http.MethodPut, g.url(base+"/"+name), g.header(), body, nil)
+		err := call(ctx, http.MethodPut, g.url(base+"/"+url.PathEscape(name)), g.header(), body, nil)
+
 		var ae *apiError
 		if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
 			err = call(ctx, http.MethodPost, g.url(base), g.header(), body, nil)
 		}
+
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
+
 		if progress != nil {
 			progress(i+1, len(names))
 		}
 	}
+
 	return nil
 }

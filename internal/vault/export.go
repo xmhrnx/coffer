@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"golang.org/x/crypto/scrypt"
@@ -25,6 +26,10 @@ const (
 
 // exportLogN is scrypt's cost, as log2(N); tests lower it.
 var exportLogN byte = 17
+
+// maxExportLogN caps the cost a file may ask for: scrypt needs 1 KiB
+// times N of memory before the passphrase is checked, so 2^18 is 256 MiB.
+const maxExportLogN = 18
 
 // MinPassphrase is the shortest passphrase an export takes.
 const MinPassphrase = 8
@@ -49,6 +54,7 @@ func EncodeExport(spaces []*Space) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("encode export: %w", err)
 	}
+
 	return b, nil
 }
 
@@ -57,28 +63,37 @@ func SealExport(plain []byte, passphrase string) ([]byte, error) {
 	if len(passphrase) < MinPassphrase {
 		return nil, fmt.Errorf("use a passphrase of at least %d characters", MinPassphrase)
 	}
+
 	head := make([]byte, 0, len(exportMagic)+1+saltSize)
 	head = append(head, exportMagic...)
 	head = append(head, exportLogN)
+
 	salt := make([]byte, saltSize)
 	if _, err := rand.Read(salt); err != nil {
 		return nil, err
 	}
+
 	head = append(head, salt...)
+
 	key, err := exportKey(passphrase, salt, exportLogN)
 	if err != nil {
 		return nil, err
 	}
+
 	gcm, err := newGCM(key)
 	clear(key)
+
 	if err != nil {
 		return nil, err
 	}
+
 	nonce := make([]byte, gcm.NonceSize())
 	if _, err := rand.Read(nonce); err != nil {
 		return nil, err
 	}
+
 	out := append(append([]byte{}, head...), nonce...)
+
 	return gcm.Seal(out, nonce, plain, head), nil
 }
 
@@ -88,46 +103,56 @@ func OpenExport(file []byte, passphrase string) ([]*Space, error) {
 	if len(file) < headLen || string(file[:len(exportMagic)]) != exportMagic {
 		return nil, ErrNotExport
 	}
+
 	head := file[:headLen]
+
 	logN := head[len(exportMagic)]
-	if logN < 10 || logN > 22 {
+	if logN < 10 || logN > maxExportLogN {
 		return nil, ErrNotExport
 	}
+
 	key, err := exportKey(passphrase, head[len(exportMagic)+1:], logN)
 	if err != nil {
 		return nil, err
 	}
+
 	gcm, err := newGCM(key)
 	clear(key)
+
 	if err != nil {
 		return nil, err
 	}
+
 	body := file[headLen:]
 	if len(body) < gcm.NonceSize() {
 		return nil, ErrNotExport
 	}
+
 	plain, err := gcm.Open(nil, body[:gcm.NonceSize()], body[gcm.NonceSize():], head)
 	if err != nil {
 		return nil, ErrWrongPassphrase
 	}
 	defer clear(plain)
+
 	var f exportFile
 	if err := json.Unmarshal(plain, &f); err != nil {
 		return nil, fmt.Errorf("decode export: %w", err)
 	}
+
 	if f.Version > DataVersion {
 		return nil, errors.New("this export comes from a newer Coffer; update Coffer to import it")
 	}
-	if len(f.Profiles) == 0 {
+
+	spaces := slices.DeleteFunc(f.Profiles, func(sp *Space) bool { return sp == nil })
+	if len(spaces) == 0 {
 		return nil, errors.New("the export holds no profiles")
 	}
-	for _, sp := range f.Profiles {
-		if sp.ID == "" {
-			sp.ID = NewID()
-		}
+
+	for _, sp := range spaces {
 		sp.Normalize()
 	}
-	return f.Profiles, nil
+
+	return spaces, nil
 }
 
 func exportKey(passphrase string, salt []byte, logN byte) ([]byte, error) {
@@ -146,21 +171,26 @@ func (d *Data) Import(spaces []*Space) {
 	if len(d.Spaces) == 1 && d.Spaces[0].IsEmpty() && findSpace(spaces, d.Spaces[0].ID) == nil {
 		d.Spaces = nil
 	}
+
 	for _, sp := range spaces {
 		replaced := false
+
 		for i, old := range d.Spaces {
 			if old.ID == sp.ID {
 				d.Spaces[i], replaced = sp, true
 				break
 			}
 		}
+
 		if !replaced {
 			d.Spaces = append(d.Spaces, sp)
 		}
 	}
+
 	if len(spaces) > 0 {
 		d.Current = spaces[0].ID
 	}
+
 	d.Normalize()
 }
 
@@ -170,5 +200,6 @@ func findSpace(spaces []*Space, id string) *Space {
 			return sp
 		}
 	}
+
 	return nil
 }

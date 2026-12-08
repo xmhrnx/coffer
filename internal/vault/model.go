@@ -61,6 +61,7 @@ type Space struct {
 func NewSpace(name string, color int) *Space {
 	sp := &Space{ID: NewID(), Name: name, Color: color, Created: time.Now()}
 	sp.Normalize()
+
 	return sp
 }
 
@@ -85,25 +86,44 @@ func (d *Data) Normalize() {
 		if d.LegacyAccounts != nil {
 			sp.Accounts = *d.LegacyAccounts
 		}
+
 		d.Spaces = append([]*Space{sp}, d.Spaces...)
 		d.LegacyApps, d.LegacyGlobals, d.LegacyAccounts = nil, nil, nil
 	}
+
+	d.Spaces = slices.DeleteFunc(d.Spaces, func(sp *Space) bool { return sp == nil })
 	if len(d.Spaces) == 0 {
 		d.Spaces = []*Space{NewSpace("Personal", 0)}
 	}
+
 	for _, sp := range d.Spaces {
 		sp.Normalize()
 	}
+
 	if d.FindSpace(d.Current) == nil {
 		d.Current = d.Spaces[0].ID
 	}
+
 	d.Version = DataVersion
 }
 
-// Normalize gives sp its globals.
+// Normalize gives sp its globals, and drops empty entries a damaged or
+// hand-edited file may hold.
 func (sp *Space) Normalize() {
+	if sp.ID == "" {
+		sp.ID = NewID()
+	}
+
 	if sp.Globals == nil {
 		sp.Globals = &App{ID: GlobalsID, Name: "Globals"}
+	}
+
+	sp.Globals.ID = GlobalsID
+
+	sp.Apps = slices.DeleteFunc(sp.Apps, func(a *App) bool { return a == nil || a.ID == "" || a.ID == GlobalsID })
+	for _, a := range append([]*App{sp.Globals}, sp.Apps...) {
+		a.Items = slices.DeleteFunc(a.Items, func(it *Item) bool { return it == nil })
+		a.Secrets = slices.DeleteFunc(a.Secrets, func(s *CISecret) bool { return s == nil })
 	}
 }
 
@@ -115,6 +135,7 @@ func (d *Data) CurrentSpace() *Space {
 	if sp := d.FindSpace(d.Current); sp != nil {
 		return sp
 	}
+
 	return d.Spaces[0]
 }
 
@@ -123,15 +144,18 @@ func (d *Data) RemoveSpace(id string) bool {
 	if len(d.Spaces) < 2 {
 		return false
 	}
+
 	for i, sp := range d.Spaces {
 		if sp.ID == id {
 			d.Spaces = append(d.Spaces[:i], d.Spaces[i+1:]...)
 			if d.Current == id {
 				d.Current = d.Spaces[0].ID
 			}
+
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -191,27 +215,30 @@ func NewID() string {
 	if _, err := rand.Read(b); err != nil {
 		panic(err) // crypto/rand never fails on supported platforms
 	}
+
 	return hex.EncodeToString(b)
 }
 
 // FindApp returns the app with id (the globals included), or nil.
-func (d *Space) FindApp(id string) *App {
-	if d.Globals != nil && id == GlobalsID {
-		return d.Globals
+func (sp *Space) FindApp(id string) *App {
+	if sp.Globals != nil && id == GlobalsID {
+		return sp.Globals
 	}
-	for _, a := range d.Apps {
+
+	for _, a := range sp.Apps {
 		if a.ID == id {
 			return a
 		}
 	}
+
 	return nil
 }
 
 // RemoveApp deletes the app with id.
-func (d *Space) RemoveApp(id string) {
-	for i, a := range d.Apps {
+func (sp *Space) RemoveApp(id string) {
+	for i, a := range sp.Apps {
 		if a.ID == id {
-			d.Apps = append(d.Apps[:i], d.Apps[i+1:]...)
+			sp.Apps = append(sp.Apps[:i], sp.Apps[i+1:]...)
 			return
 		}
 	}
@@ -219,17 +246,20 @@ func (d *Space) RemoveApp(id string) {
 
 // SortedApps returns the apps by name, filtered by a search query that
 // matches names, bundle IDs and team IDs.
-func (d *Space) SortedApps(query string) []*App {
+func (sp *Space) SortedApps(query string) []*App {
 	q := strings.ToLower(strings.TrimSpace(query))
-	out := make([]*App, 0, len(d.Apps))
-	for _, a := range d.Apps {
+
+	out := make([]*App, 0, len(sp.Apps))
+	for _, a := range sp.Apps {
 		if q == "" || strings.Contains(strings.ToLower(a.Name+" "+a.BundleID+" "+a.TeamID), q) {
 			out = append(out, a)
 		}
 	}
+
 	sort.SliceStable(out, func(i, j int) bool {
 		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
 	})
+
 	return out
 }
 
@@ -246,15 +276,15 @@ func (a *App) RemoveItem(id string) {
 // ItemsOf returns the app's items of the given kinds, newest first.
 func (a *App) ItemsOf(kinds ...Kind) []*Item {
 	var out []*Item
+
 	for _, it := range a.Items {
-		for _, k := range kinds {
-			if it.Kind == k {
-				out = append(out, it)
-				break
-			}
+		if slices.Contains(kinds, it.Kind) {
+			out = append(out, it)
 		}
 	}
+
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Added.After(out[j].Added) })
+
 	return out
 }
 
@@ -262,46 +292,57 @@ func (a *App) ItemsOf(kinds ...Kind) []*Item {
 // haven't expired yet, and false when none expire.
 func (a *App) NextExpiry(now time.Time) (time.Time, bool) {
 	var next time.Time
+
 	for _, it := range a.Items {
 		if it.Expires.IsZero() || it.Expires.Before(now) {
 			continue
 		}
+
 		if next.IsZero() || it.Expires.Before(next) {
 			next = it.Expires
 		}
 	}
+
 	return next, !next.IsZero()
 }
 
 // Expired counts the app's items past their expiry.
 func (a *App) Expired(now time.Time) int {
 	n := 0
+
 	for _, it := range a.Items {
 		if !it.Expires.IsZero() && it.Expires.Before(now) {
 			n++
 		}
 	}
+
 	return n
 }
 
 // UsualTeamID returns the team ID most apps use, the newest app's on a
 // tie, or "" when none has one.
-func (d *Space) UsualTeamID() string {
+func (sp *Space) UsualTeamID() string {
 	count := map[string]int{}
 	best, bestN := "", 0
+
 	var bestAt time.Time
-	for _, a := range d.Apps {
+
+	for _, a := range sp.Apps {
 		if a.TeamID == "" {
 			continue
 		}
+
 		count[a.TeamID]++
 	}
-	for _, a := range d.Apps {
+
+	for _, a := range sp.Apps {
 		n := count[a.TeamID]
 		if a.TeamID == "" || n < bestN || (n == bestN && !a.Created.After(bestAt)) {
 			continue
 		}
+
 		best, bestN, bestAt = a.TeamID, n, a.Created
 	}
+
 	return best
 }

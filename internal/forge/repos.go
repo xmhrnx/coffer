@@ -3,6 +3,7 @@ package forge
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"path"
@@ -44,12 +45,14 @@ const maxRepos = 1000
 // first.
 func (g GitHub) Repos(ctx context.Context) ([]Repo, error) {
 	var out []Repo
+
 	next := g.url("/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member")
 	for next != "" && len(out) < maxRepos {
 		data, h, err := send(ctx, http.MethodGet, next, g.header(), nil, 8<<20)
 		if err != nil {
 			return nil, err
 		}
+
 		var page []struct {
 			FullName      string    `json:"full_name"`
 			Name          string    `json:"name"`
@@ -62,15 +65,21 @@ func (g GitHub) Repos(ctx context.Context) ([]Repo, error) {
 		if err := json.Unmarshal(data, &page); err != nil {
 			return nil, err
 		}
+
 		for _, r := range page {
 			if r.Archived {
 				continue
 			}
-			out = append(out, Repo{Path: r.FullName, Name: r.Name, Description: r.Description, Private: r.Private,
-				DefaultBranch: r.DefaultBranch, Updated: r.PushedAt})
+
+			out = append(out, Repo{
+				Path: r.FullName, Name: r.Name, Description: r.Description, Private: r.Private,
+				DefaultBranch: r.DefaultBranch, Updated: r.PushedAt,
+			})
 		}
+
 		next = nextLink(h.Get("Link"))
 	}
+
 	return out, nil
 }
 
@@ -80,30 +89,45 @@ func nextLink(h string) string {
 	if m := linkNext.FindStringSubmatch(h); m != nil {
 		return m[1]
 	}
+
 	return ""
 }
 
 // Detect reads the app's IDs from the repository's Xcode project or
 // giode.toml.
 func (g GitHub) Detect(ctx context.Context, r Repo) (Detected, error) {
+	if r.DefaultBranch == "" {
+		return Detected{}, nil // an empty repository
+	}
+
 	ref := url.PathEscape(r.DefaultBranch)
+
 	var tree struct {
 		Tree []struct {
 			Path string `json:"path"`
 			Type string `json:"type"`
 		} `json:"tree"`
 	}
-	if err := call(ctx, http.MethodGet, g.url("/repos/"+r.Path+"/git/trees/"+ref+"?recursive=1"), g.header(), nil, &tree); err != nil {
+
+	data, _, err := send(ctx, http.MethodGet, g.url("/repos/"+r.Path+"/git/trees/"+ref+"?recursive=1"), g.header(), nil, 32<<20)
+	if err != nil {
 		return Detected{}, err
 	}
+
+	if err := json.Unmarshal(data, &tree); err != nil {
+		return Detected{}, fmt.Errorf("read the file list: %w", err)
+	}
+
 	paths := make([]string, 0, len(tree.Tree))
 	for _, e := range tree.Tree {
 		if e.Type == "blob" {
 			paths = append(paths, e.Path)
 		}
 	}
+
 	h := g.header()
 	h.Set("Accept", "application/vnd.github.raw")
+
 	return detect(paths, func(p string) ([]byte, error) {
 		data, _, err := send(ctx, http.MethodGet, g.url("/repos/"+r.Path+"/contents/"+escapePath(p)+"?ref="+url.QueryEscape(r.DefaultBranch)), h, nil, 8<<20)
 		return data, err
@@ -115,6 +139,7 @@ func escapePath(p string) string {
 	for i, s := range parts {
 		parts[i] = url.PathEscape(s)
 	}
+
 	return strings.Join(parts, "/")
 }
 
@@ -122,6 +147,7 @@ func escapePath(p string) string {
 // recently active first.
 func (g GitLab) Repos(ctx context.Context) ([]Repo, error) {
 	var out []Repo
+
 	page := "1"
 	for page != "" && len(out) < maxRepos {
 		data, h, err := send(ctx, http.MethodGet,
@@ -129,6 +155,7 @@ func (g GitLab) Repos(ctx context.Context) ([]Repo, error) {
 		if err != nil {
 			return nil, err
 		}
+
 		var list []struct {
 			PathWithNamespace string    `json:"path_with_namespace"`
 			Name              string    `json:"name"`
@@ -140,12 +167,17 @@ func (g GitLab) Repos(ctx context.Context) ([]Repo, error) {
 		if err := json.Unmarshal(data, &list); err != nil {
 			return nil, err
 		}
+
 		for _, p := range list {
-			out = append(out, Repo{Path: p.PathWithNamespace, Name: p.Name, Description: p.Description,
-				Private: p.Visibility != "public", DefaultBranch: p.DefaultBranch, Updated: p.LastActivityAt})
+			out = append(out, Repo{
+				Path: p.PathWithNamespace, Name: p.Name, Description: p.Description,
+				Private: p.Visibility != "public", DefaultBranch: p.DefaultBranch, Updated: p.LastActivityAt,
+			})
 		}
+
 		page = h.Get("X-Next-Page")
 	}
+
 	return out, nil
 }
 
@@ -155,28 +187,36 @@ func (g GitLab) Detect(ctx context.Context, r Repo) (Detected, error) {
 	if r.DefaultBranch == "" {
 		return Detected{}, nil // an empty project
 	}
+
 	base := "/projects/" + url.PathEscape(r.Path) + "/repository"
+
 	var paths []string
+
 	page := "1"
 	for n := 0; page != "" && n < 20; n++ {
 		var entries []struct {
 			Path string `json:"path"`
 			Type string `json:"type"`
 		}
+
 		data, h, err := send(ctx, http.MethodGet, g.url(base+"/tree?recursive=true&per_page=100&ref="+url.QueryEscape(r.DefaultBranch)+"&page="+page), g.header(), nil, 8<<20)
 		if err != nil {
 			return Detected{}, err
 		}
+
 		if err := json.Unmarshal(data, &entries); err != nil {
 			return Detected{}, err
 		}
+
 		for _, e := range entries {
 			if e.Type == "blob" {
 				paths = append(paths, e.Path)
 			}
 		}
+
 		page = h.Get("X-Next-Page")
 	}
+
 	return detect(paths, func(p string) ([]byte, error) {
 		data, _, err := send(ctx, http.MethodGet, g.url(base+"/files/"+url.PathEscape(p)+"/raw?ref="+url.QueryEscape(r.DefaultBranch)), g.header(), nil, 8<<20)
 		return data, err
@@ -187,8 +227,11 @@ func (g GitLab) Detect(ctx context.Context, r Repo) (Detected, error) {
 // IDs from them with read: a giode.toml at the top, else the Xcode
 // project nearest the top.
 func detect(paths []string, read func(string) ([]byte, error)) (Detected, error) {
-	var toml string
-	var projects []string
+	var (
+		toml     string
+		projects []string
+	)
+
 	for _, p := range paths {
 		switch {
 		case p == "giode.toml":
@@ -197,34 +240,43 @@ func detect(paths []string, read func(string) ([]byte, error)) (Detected, error)
 			projects = append(projects, p)
 		}
 	}
+
 	var d Detected
+
 	if toml != "" {
 		data, err := read(toml)
 		if err != nil {
 			return d, err
 		}
+
 		d = parseGiodeToml(data)
 		if d.BundleID != "" {
 			return d, nil
 		}
 	}
+
 	if len(projects) == 0 {
 		return d, nil
 	}
+
 	sort.Slice(projects, func(i, j int) bool {
 		if di, dj := strings.Count(projects[i], "/"), strings.Count(projects[j], "/"); di != dj {
 			return di < dj
 		}
+
 		return projects[i] < projects[j]
 	})
+
 	data, err := read(projects[0])
 	if err != nil {
 		return d, err
 	}
+
 	px := parsePbxproj(data)
 	if px.Name == "" {
 		px.Name = strings.TrimSuffix(path.Base(path.Dir(projects[0])), ".xcodeproj")
 	}
+
 	return px, nil
 }
 
@@ -235,6 +287,7 @@ func vendored(p string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -244,17 +297,26 @@ var (
 	tomlKey   = regexp.MustCompile(`(?m)^\s*(id|name)\s*=\s*"([^"]*)"`)
 )
 
+// isTestID reports whether id is a test target's, as in
+// com.acme.app.tests or com.acme.appUITests, but not com.greatest.app.
+func isTestID(id string) bool {
+	last := strings.ToLower(id[strings.LastIndex(id, ".")+1:])
+	return strings.HasSuffix(last, "tests") || strings.HasSuffix(last, "test")
+}
+
 // parsePbxproj takes the bundle ID most build settings use, leaving out
 // test and extension targets' and unexpanded ones, and the team ID.
 func parsePbxproj(data []byte) Detected {
 	var d Detected
+
 	counts := map[string]int{}
+
 	for _, m := range pbxBundle.FindAllSubmatch(data, -1) {
 		id := string(m[1])
-		low := strings.ToLower(id)
-		if strings.Contains(id, "$") || strings.Contains(low, "test") {
+		if strings.Contains(id, "$") || isTestID(id) {
 			continue
 		}
+
 		counts[id]++
 	}
 	// The app's ID is usually the shortest: extensions add a suffix.
@@ -267,36 +329,44 @@ func parsePbxproj(data []byte) Detected {
 			d.BundleID = id
 		}
 	}
+
 	teams := map[string]int{}
 	for _, m := range pbxTeam.FindAllSubmatch(data, -1) {
 		teams[string(m[1])]++
 	}
+
 	for t, n := range teams {
 		if n > teams[d.TeamID] || (n == teams[d.TeamID] && t < d.TeamID) {
 			d.TeamID = t
 		}
 	}
+
 	return d
 }
 
 // parseGiodeToml reads the [app] table's id and name.
 func parseGiodeToml(data []byte) Detected {
 	var d Detected
+
 	section := ""
-	for _, line := range strings.Split(string(data), "\n") {
+
+	for line := range strings.SplitSeq(string(data), "\n") {
 		t := strings.TrimSpace(line)
 		if strings.HasPrefix(t, "[") {
 			section = strings.Trim(t, "[] ")
 			continue
 		}
+
 		if section != "app" {
 			continue
 		}
+
 		if m := tomlKey.FindStringSubmatch(t); m != nil {
 			v, err := strconv.Unquote(`"` + m[2] + `"`)
 			if err != nil {
 				v = m[2]
 			}
+
 			if m[1] == "id" {
 				d.BundleID = v
 			} else {
@@ -304,5 +374,6 @@ func parseGiodeToml(data []byte) Detected {
 			}
 		}
 	}
+
 	return d
 }

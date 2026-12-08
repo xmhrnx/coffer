@@ -3,6 +3,7 @@ package apple
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 )
@@ -40,6 +41,7 @@ func (p Profile) BundleID() string {
 	if _, id, ok := strings.Cut(p.ApplicationID, "."); ok {
 		return id
 	}
+
 	return p.ApplicationID
 }
 
@@ -51,19 +53,24 @@ var ErrNotProfile = errors.New("not a provisioning profile")
 // signature (the profile is only described, never trusted).
 func ParseProfile(data []byte) (Profile, error) {
 	start := bytes.Index(data, []byte("<?xml"))
+
 	end := bytes.LastIndex(data, []byte("</plist>"))
 	if start < 0 || end < start {
 		return Profile{}, ErrNotProfile
 	}
+
 	v, err := decodePlist(data[start : end+len("</plist>")])
 	if err != nil {
-		return Profile{}, err
+		return Profile{}, fmt.Errorf("%w: %w", ErrNotProfile, err)
 	}
+
 	root, ok := v.(map[string]any)
 	if !ok || root["UUID"] == nil {
 		return Profile{}, ErrNotProfile
 	}
+
 	ents, _ := root["Entitlements"].(map[string]any)
+
 	p := Profile{
 		Name:          str(root["Name"]),
 		UUID:          str(root["UUID"]),
@@ -78,13 +85,16 @@ func ParseProfile(data []byte) (Profile, error) {
 	if ids := strs(root["TeamIdentifier"]); len(ids) > 0 {
 		p.TeamID = ids[0]
 	}
+
 	devices, _ := root["ProvisionedDevices"].([]any)
 	p.Devices = len(devices)
 	allDevices, _ := root["ProvisionsAllDevices"].(bool)
+
 	debuggable, _ := ents["get-task-allow"].(bool)
 	if !debuggable {
 		debuggable, _ = ents["com.apple.security.get-task-allow"].(bool)
 	}
+
 	macOnly := len(p.Platforms) > 0 && p.Platforms[0] == "OSX"
 	switch {
 	case debuggable:
@@ -98,6 +108,7 @@ func ParseProfile(data []byte) (Profile, error) {
 	default:
 		p.Type = ProfileAppStore
 	}
+
 	return p, nil
 }
 
@@ -108,12 +119,14 @@ func str(v any) string {
 
 func strs(v any) []string {
 	list, _ := v.([]any)
+
 	out := make([]string, 0, len(list))
 	for _, e := range list {
 		if s, ok := e.(string); ok {
 			out = append(out, s)
 		}
 	}
+
 	return out
 }
 
@@ -128,5 +141,6 @@ func firstNonEmpty(vals ...string) string {
 			return v
 		}
 	}
+
 	return ""
 }
