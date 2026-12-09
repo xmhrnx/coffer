@@ -129,10 +129,6 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 	}
 
 	actions := []giode.Element{s.copyName, s.copyValue.setDisabled(err != nil)}
-	if tip := s.pushTip(a, e, err); tip != "" {
-		actions = append(actions, s.push)
-	}
-
 	if !a.IsGlobals() && e.Applies() && e.Source == vault.SourceProfile {
 		label := "Change profile"
 		if err != nil {
@@ -143,6 +139,10 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 		}
 		actions = append(actions, s.profile.set(label, "profile"))
 	}
+	if tip := s.pushTip(a, e, err); tip != "" {
+		actions = append(actions, s.push)
+	}
+
 	switch {
 	case !e.Inherited:
 		s.edit.SetContent("Edit secret")
