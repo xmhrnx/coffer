@@ -177,6 +177,9 @@ type App struct {
 	// SkipGlobals holds the IDs of the global secrets this app leaves
 	// out; it gets every other global.
 	SkipGlobals []string `json:"skipGlobals,omitempty"`
+
+	// SecretProfiles maps secret IDs (including inherited globals) to this app’s confirmed profile IDs.
+	SecretProfiles map[string]string `json:"secretProfiles,omitempty"`
 }
 
 // SkipsGlobal reports whether a leaves out the global secret with id.

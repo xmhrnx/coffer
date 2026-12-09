@@ -49,6 +49,7 @@ type Root struct {
 	importDlg     *importDialog
 	repoDlg       *repoDialog
 	secretDlg     *secretDialog
+	profileDlg    *profileDialog
 	connDlg       *connectionsDialog
 	installDlg    *installDialog
 	pushing       map[pushTarget]bool
@@ -74,6 +75,7 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	r.itemDlg = newItemDialog(r)
 	r.confirm = newConfirmDialog()
 	r.secretDlg = newSecretDialog(r)
+	r.profileDlg = newProfileDialog(r)
 	r.connDlg = newConnectionsDialog(r)
 	r.installDlg = newInstallDialog(r)
 	r.spaceDlg = newSpaceDialog(r)
@@ -111,6 +113,7 @@ func (r *Root) View() giode.Element {
 		r.appDlg,
 		r.itemDlg,
 		r.secretDlg,
+		r.profileDlg,
 		r.connDlg,
 		r.installDlg,
 		r.spaceDlg,
@@ -188,6 +191,7 @@ func (r *Root) lockNow() {
 	r.itemDlg.close()
 	r.confirm.close()
 	r.secretDlg.close()
+	r.profileDlg.close()
 	r.connDlg.close()
 	r.installDlg.stop()
 	r.spaceDlg.close()

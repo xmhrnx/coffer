@@ -35,6 +35,7 @@ func newSecretsSection(r *Root) *secretsSection {
 			r.toasts.Show(giode.ToastInfo, "Nothing to add — the standard names are there, or the items they need aren't")
 		} else if r.save() {
 			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Added %d secrets", n))
+			r.promptForProfile(a)
 		}
 	})
 	s.pushGitHub = newPillButton("Push to GitHub", "cloud-upload", tonePrimary).handle(func() { r.push(forgeGitHub) })
@@ -69,7 +70,7 @@ func (s *secretsSection) view(a *vault.App) giode.Element {
 		))
 	}
 
-	sub := "Names your workflows read. Switch off any global this app shouldn't get."
+	sub := "Edit a global here to override it for this app only."
 	if a.IsGlobals() {
 		sub = "Every app inherits these. An app's own secret with the same name wins."
 	}
@@ -104,6 +105,10 @@ func (s *secretsSection) destinations(a *vault.App) giode.Element {
 	}
 
 	r := s.root
+	if pending := r.data.PendingProfileSecrets(a); len(pending) > 0 {
+		return giode.Row(st, icon("alert", 14, "theme.danger"),
+			giode.Text("Push blocked until you confirm the required provisioning profiles above.", mutedText))
+	}
 
 	kids := []giode.Element{}
 	if a.GitHubRepo != "" {

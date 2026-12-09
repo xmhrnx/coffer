@@ -45,6 +45,11 @@ func (r *Root) push(k forgeKind) {
 		return
 	}
 
+	if names := pendingProfileNames(r.data, a); len(names) > 0 {
+		r.toasts.Show(giode.ToastWarning, "Confirm a provisioning profile for "+strings.Join(names, ", ")+" before pushing")
+		return
+	}
+
 	p, repo, err := r.pusherFor(a, k)
 	if errors.Is(err, errNoToken) {
 		r.connDlg.open("Add a " + string(k) + " token to push secrets")
@@ -104,4 +109,12 @@ func (r *Root) runPush(k forgeKind, p forge.Pusher, a *vault.App, repo string, v
 			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Pushed %d secrets to %s", len(values), repo))
 		})
 	}()
+}
+
+func pendingProfileNames(sp *vault.Space, a *vault.App) []string {
+	var names []string
+	for _, e := range sp.PendingProfileSecrets(a) {
+		names = append(names, e.Name)
+	}
+	return names
 }

@@ -30,13 +30,14 @@ func (c secretChoice) key() string {
 // secretDialog adds or edits a CI secret: a name and where its value
 // comes from.
 type secretDialog struct {
-	root    *Root
-	isOpen  bool
-	dialog  *giode.DialogElement
-	app     *vault.App
-	editing *vault.CISecret
-	choices []secretChoice
-	err     string
+	root     *Root
+	isOpen   bool
+	dialog   *giode.DialogElement
+	app      *vault.App
+	editing  *vault.CISecret
+	override *vault.CISecret
+	choices  []secretChoice
+	err      string
 
 	name     *giode.InputElement
 	picker   *valuePicker
@@ -69,6 +70,18 @@ func (d *secretDialog) openNew(a *vault.App) {
 
 func (d *secretDialog) openEdit(a *vault.App, s *vault.CISecret) {
 	d.open(a, s)
+	d.load(s)
+	d.save.set("Save secret", "check")
+}
+
+func (d *secretDialog) openOverride(a *vault.App, s *vault.CISecret) {
+	d.open(a, nil)
+	d.override = s
+	d.load(s)
+	d.save.set("Save for this app", "check")
+}
+
+func (d *secretDialog) load(s *vault.CISecret) {
 	d.name.SetText(s.Name)
 	d.value.SetText(s.Value)
 
@@ -78,12 +91,10 @@ func (d *secretDialog) openEdit(a *vault.App, s *vault.CISecret) {
 			break
 		}
 	}
-
-	d.save.set("Save secret", "check")
 }
 
 func (d *secretDialog) open(a *vault.App, s *vault.CISecret) {
-	d.app, d.editing, d.err = a, s, ""
+	d.app, d.editing, d.override, d.err = a, s, nil, ""
 	d.choices = d.buildChoices(a)
 	d.picker.set(d.choices, 0)
 	d.password.reset()
@@ -176,6 +187,7 @@ func (d *secretDialog) chose(i int) {
 func (d *secretDialog) close() {
 	d.isOpen = false
 	d.value.SetText("")
+	d.app, d.editing, d.override = nil, nil, nil
 }
 
 // Layout lays the dialog out; it paints over the window while open.
@@ -184,9 +196,15 @@ func (d *secretDialog) Layout(gtx layout.Context) layout.Dimensions { return d.d
 func (d *secretDialog) choice() secretChoice { return d.picker.choice() }
 
 func (d *secretDialog) commit() {
+	if !d.isOpen || d.app == nil {
+		return
+	}
 	r := d.root
 
 	name := vault.CleanSecretName(d.name.Text())
+	if d.override != nil {
+		name = d.override.Name
+	}
 	if err := vault.ValidateSecretName(name); err != nil {
 		d.err = "Name: " + err.Error()
 		return
@@ -201,19 +219,47 @@ func (d *secretDialog) commit() {
 
 	c := d.choice()
 
-	s := d.editing
-	if s == nil {
+	a, s := d.app, d.editing
+	isNew := s == nil
+	if isNew {
 		s = &vault.CISecret{ID: vault.NewID()}
-		d.app.Secrets = append(d.app.Secrets, s)
+		a.Secrets = append(a.Secrets, s)
 	}
-
+	previous := *s
 	s.Name, s.Source, s.ItemID, s.Value = name, c.source, c.itemID, ""
 	if c.source == vault.SourceText {
 		s.Value = d.value.Text()
 	}
 
-	if r.save() {
-		d.close()
+	cleared := map[*vault.App]string{}
+	if previous.Source == vault.SourceProfile && s.Source != vault.SourceProfile {
+		owners := []*vault.App{a}
+		if a.IsGlobals() {
+			owners = r.data.Apps
+		}
+		for _, owner := range owners {
+			cleared[owner] = owner.SecretProfiles[s.ID]
+			owner.SetSecretProfile(s.ID, "")
+		}
+	}
+	if !r.save() {
+		if isNew {
+			a.Secrets = removeSecret(a.Secrets, s.ID)
+		} else {
+			*s = previous
+		}
+		for owner, id := range cleared {
+			owner.SetSecretProfile(s.ID, id)
+		}
+		return
+	}
+	d.close()
+	if s.Source == vault.SourceProfile {
+		if a.IsGlobals() {
+			r.toasts.Show(giode.ToastInfo, "Each app must confirm its profile for "+s.Name+" before pushing")
+		} else if _, err := a.SecretProfile(s.ID); err != nil {
+			r.profileDlg.open(a, s)
+		}
 	}
 }
 
@@ -231,9 +277,16 @@ func (d *secretDialog) content() giode.Element {
 		}
 	}
 
+	var nameField giode.Element = d.name
+	if d.override != nil {
+		title = "Override " + d.override.Name
+		where = "Only for " + d.app.Name + " · the global value stays unchanged"
+		nameField = giode.Text(d.override.Name, mutedText)
+	}
+
 	kids := []giode.Element{
 		dialogHeader("hash", "#A78BFA", title, where),
-		formField("Secret name", d.name),
+		formField("Secret name", nameField),
 		formField("Value", d.picker.view()),
 	}
 	if d.choice().source == vault.SourceText {

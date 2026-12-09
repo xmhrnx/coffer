@@ -86,6 +86,7 @@ func (d *appDialog) commit() {
 	}
 
 	a := d.editing
+	created := a == nil
 	if a == nil {
 		a = &vault.App{ID: vault.NewID(), Created: time.Now()}
 		r.data.Apps = append(r.data.Apps, a)
@@ -102,6 +103,9 @@ func (d *appDialog) commit() {
 	if r.save() {
 		r.selectApp(a.ID)
 		d.close()
+		if created && len(r.data.PendingProfileSecrets(a)) > 0 {
+			r.toasts.Show(giode.ToastInfo, "Add and confirm a provisioning profile under CI secrets before pushing")
+		}
 	}
 }
 

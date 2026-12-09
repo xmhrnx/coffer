@@ -99,47 +99,66 @@ func (sp *Space) FindItem(a *App, id string) (*Item, *App) {
 
 // Errors resolving a secret's value.
 var (
-	ErrNoItem    = errors.New("its item was deleted")
-	ErrNoValue   = errors.New("no value")
-	ErrNoProfile = errors.New("no provisioning profile")
+	ErrNoItem         = errors.New("its item was deleted")
+	ErrNoValue        = errors.New("no value")
+	ErrNoProfile      = errors.New("add a provisioning profile first")
+	ErrConfirmProfile = errors.New("confirm which provisioning profile to use")
+	ErrProfileRemoved = errors.New("the selected profile is missing; choose another")
 )
 
-// profilePreference orders profile types, distribution first.
-var profilePreference = []string{"App Store", "Developer ID", "Enterprise", "Ad Hoc", "Development"}
-
-// Profile returns the provisioning profile a's SourceProfile secrets
-// read: among a's own profiles with a file, those not expired at now if
-// any, then those for a's bundle ID if any, the first by type in
-// profilePreference. Nil if a has none.
-func (a *App) Profile(now time.Time) *Item {
-	var all []*Item
-
+// ProvisioningProfiles lists this app's own profiles that have a file.
+func (a *App) ProvisioningProfiles() []*Item {
+	var out []*Item
 	for _, it := range a.ItemsOf(KindProfile) {
-		if len(it.Data) > 0 {
-			all = append(all, it)
+		if len(it.Data) != 0 {
+			out = append(out, it)
 		}
 	}
+	return out
+}
 
-	narrow := func(keep func(*Item) bool) {
-		var out []*Item
+func (a *App) SecretProfile(secretID string) (*Item, error) {
+	profiles := a.ProvisioningProfiles()
+	if len(profiles) == 0 {
+		return nil, ErrNoProfile
+	}
+	id := a.SecretProfiles[secretID]
+	if id == "" {
+		return nil, ErrConfirmProfile
+	}
+	for _, p := range profiles {
+		if p.ID == id {
+			return p, nil
+		}
+	}
+	return nil, ErrProfileRemoved
+}
 
-		for _, it := range all {
-			if keep(it) {
-				out = append(out, it)
+func (a *App) SetSecretProfile(secretID, profileID string) {
+	if profileID == "" {
+		delete(a.SecretProfiles, secretID)
+		return
+	}
+	if a.SecretProfiles == nil {
+		a.SecretProfiles = make(map[string]string)
+	}
+	a.SecretProfiles[secretID] = profileID
+}
+
+// PendingProfileSecrets lists the applicable profile mappings that block a push.
+func (sp *Space) PendingProfileSecrets(a *App) []Effective {
+	if a.IsGlobals() {
+		return nil
+	}
+	var pending []Effective
+	for _, e := range sp.EffectiveSecrets(a) {
+		if e.Applies() && e.Source == SourceProfile {
+			if _, err := a.SecretProfile(e.ID); err != nil {
+				pending = append(pending, e)
 			}
 		}
-
-		if len(out) > 0 {
-			all = out
-		}
 	}
-	narrow(func(it *Item) bool { return it.Expires.IsZero() || it.Expires.After(now) })
-
-	if a.BundleID != "" {
-		narrow(func(it *Item) bool { return strings.Contains(it.Detail, a.BundleID) })
-	}
-
-	return pick(all, profilePreference...)
+	return pending
 }
 
 // Resolve returns the value s takes for app a: a global secret reading
@@ -155,9 +174,9 @@ func (sp *Space) Resolve(a *App, s *CISecret) (string, error) {
 	case SourceTeamID:
 		v = a.TeamID
 	case SourceProfile:
-		p := a.Profile(time.Now())
-		if p == nil {
-			return "", ErrNoProfile
+		p, err := a.SecretProfile(s.ID)
+		if err != nil {
+			return "", err
 		}
 
 		v = base64.StdEncoding.EncodeToString(p.Data)
@@ -198,7 +217,7 @@ func (sp *Space) DescribeSource(a *App, s *CISecret) string {
 	case SourceTeamID:
 		return "Team ID"
 	case SourceProfile:
-		if p := a.Profile(time.Now()); p != nil {
+		if p, err := a.SecretProfile(s.ID); err == nil {
 			return "Provisioning profile · " + p.Name
 		}
 
@@ -312,19 +331,18 @@ type standardSecret struct {
 // order; of two with the same name, the first that can be added wins.
 func standardSecrets(a *App) []standardSecret {
 	cert := pick(a.ItemsOf(KindP12), "Distribution", "Developer ID")
-	profile := a.Profile(time.Now()) // skips expired profiles and ones for another app
+	profiles := a.ProvisioningProfiles()
 	key := pick(a.ItemsOf(KindAPIKey))
 
 	list := []standardSecret{
 		{name: "BUILD_CERTIFICATE_BASE64", source: SourceBase64, item: cert},
 		{name: "P12_PASSWORD", source: SourcePassword, item: cert},
 	}
-	if profile == nil && a.IsGlobals() {
+	if a.IsGlobals() || len(profiles) > 0 {
 		list = append(list, standardSecret{name: "BUILD_PROVISION_PROFILE_BASE64", source: SourceProfile})
 	}
 
 	list = append(list,
-		standardSecret{name: "BUILD_PROVISION_PROFILE_BASE64", source: SourceBase64, item: profile},
 		standardSecret{name: "KEYCHAIN_PASSWORD", source: SourceText, value: RandomPassword()},
 		standardSecret{name: "APP_STORE_CONNECT_API_KEY_BASE64", source: SourceBase64, item: key},
 	)
@@ -420,7 +438,7 @@ func (sp *Space) Issues(a *App, now time.Time) []string {
 			continue
 		}
 
-		if err := sp.check(a, e.CISecret, now); err != nil {
+		if err := sp.check(a, e.CISecret); err != nil {
 			out = append(out, e.Name+": "+err.Error())
 		}
 	}
@@ -430,7 +448,7 @@ func (sp *Space) Issues(a *App, now time.Time) []string {
 
 // check reports whether s has a value for a, as Resolve would, without
 // encoding it.
-func (sp *Space) check(a *App, s *CISecret, now time.Time) error {
+func (sp *Space) check(a *App, s *CISecret) error {
 	var ok bool
 
 	switch s.Source {
@@ -441,11 +459,8 @@ func (sp *Space) check(a *App, s *CISecret, now time.Time) error {
 	case SourceTeamID:
 		ok = a.TeamID != ""
 	case SourceProfile:
-		if a.Profile(now) == nil {
-			return ErrNoProfile
-		}
-
-		ok = true
+		_, err := a.SecretProfile(s.ID)
+		return err
 	default:
 		it, _ := sp.FindItem(a, s.ItemID)
 		if it == nil {

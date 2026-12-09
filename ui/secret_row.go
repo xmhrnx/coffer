@@ -19,6 +19,7 @@ type secretRow struct {
 	copyName   *iconButton
 	copyValue  *pillButton
 	edit       *iconButton
+	profile    *pillButton
 	remove     *iconButton
 	push       *iconButton
 	include    *giode.SwitchElement // inherited globals: whether the app gets it
@@ -42,21 +43,34 @@ func newSecretRow(r *Root) *secretRow {
 
 		giode.AfterLayout(func() {
 			a.SetSkipsGlobal(id, !on)
-			r.save()
+			if r.save() && on {
+				r.promptForProfile(a)
+			}
 		})
 	})
 	s.includeTip = giode.Tooltip(s.include, "", giode.Styles{FontSize: 12})
 	s.push = newIconButton("cloud-upload", "Push").handle(func() { r.pushSecret(s.app, s.secret.CISecret) })
-	s.edit = newIconButton("pencil", "Edit secret").handle(func() { r.secretDlg.openEdit(s.app, s.secret.CISecret) })
+	s.edit = newIconButton("pencil", "Edit secret").handle(func() {
+		if s.secret.Inherited {
+			r.secretDlg.openOverride(s.app, s.secret.CISecret)
+		} else {
+			r.secretDlg.openEdit(s.app, s.secret.CISecret)
+		}
+	})
+	s.profile = newPillButton("Choose profile", "profile", toneQuiet).handle(func() {
+		r.profileDlg.open(s.app, s.secret.CISecret)
+	})
 	s.remove = newIconButton("trash", "Delete secret").dangerous().handle(func() {
 		a, sec := s.app, s.secret.CISecret
 		r.confirm.ask("Delete "+sec.Name+"?", "Only the mapping is removed from Coffer; repositories you pushed it to keep their copy.",
 			"Delete", func() {
 				giode.AfterLayout(func() {
 					a.Secrets = removeSecret(a.Secrets, sec.ID)
+					a.SetSecretProfile(sec.ID, "")
 					if a.IsGlobals() {
 						for _, app := range r.data.Apps {
 							app.SetSkipsGlobal(sec.ID, false)
+							app.SetSecretProfile(sec.ID, "")
 						}
 					}
 
@@ -119,10 +133,25 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 		actions = append(actions, s.push)
 	}
 
+	if !a.IsGlobals() && e.Applies() && e.Source == vault.SourceProfile {
+		label := "Change profile"
+		if err != nil {
+			label = "Choose profile"
+			if len(a.ProvisioningProfiles()) == 1 {
+				label = "Confirm profile"
+			}
+		}
+		actions = append(actions, s.profile.set(label, "profile"))
+	}
 	switch {
 	case !e.Inherited:
+		s.edit.SetContent("Edit secret")
 		actions = append(actions, s.edit, s.remove)
 	case !e.Overridden:
+		if e.Applies() {
+			s.edit.SetContent("Edit value for this app only")
+			actions = append(actions, s.edit)
+		}
 		s.include.SetChecked(!e.Skipped)
 
 		tip := "Leave out of " + a.Name
@@ -175,7 +204,7 @@ func (s *secretRow) pushTip(a *vault.App, e vault.Effective, err error) string {
 		}
 
 		tip = "Push to every linked app that gets it"
-	case err != nil:
+	case err != nil || len(r.data.PendingProfileSecrets(a)) != 0:
 		return ""
 	default:
 		var repos []string

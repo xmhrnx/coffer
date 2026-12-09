@@ -16,3 +16,10 @@ Use the Giode commands for app builds and tests so the `.gox` views are
 compiled. In **New CI secret**, select **Generate a password**, choose the
 length and character types, then click **Generate** to fill the masked value.
 The demo build tag uses sample data without opening a real vault.
+
+In an app's **CI secrets**, use the pencil on an inherited value to
+override it only for that app. Delete the local override to inherit the
+global value again. For **App's own provisioning profile**, choose or
+confirm the profile in that app's secret row before pushing, even if only
+one profile is available. This also applies to existing mappings that
+previously picked a profile automatically.

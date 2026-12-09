@@ -2,6 +2,8 @@ package vault
 
 import (
 	"encoding/base64"
+	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 )
@@ -70,6 +72,11 @@ func TestAddStandardSecrets(t *testing.T) {
 		t.Fatalf("added %d again", n)
 	}
 
+	pending := d.PendingProfileSecrets(a)
+	if len(pending) != 1 || pending[0].Name != "BUILD_PROVISION_PROFILE_BASE64" {
+		t.Fatalf("standard profile mapping must start pending: %v", pending)
+	}
+	a.SetSecretProfile(pending[0].ID, "p")
 	vals, missing := d.ResolveAll(a)
 	if len(missing) != 0 || vals["P12_PASSWORD"] != "pw" || len(vals["KEYCHAIN_PASSWORD"]) < 20 {
 		t.Fatalf("vals %v missing %v", vals, missing)
@@ -90,46 +97,74 @@ func TestSecretNames(t *testing.T) {
 	}
 }
 
-func TestGlobalProfileSecretReadsEachAppsProfile(t *testing.T) {
-	t.Parallel()
-
-	now := time.Now()
+func TestGlobalProfileRequiresPerAppConfirmation(t *testing.T) {
 	d := &Space{}
 	d.Normalize()
-
-	if n := d.AddStandardSecrets(d.Globals); n == 0 {
-		t.Fatal("no standard globals")
-	}
-
-	var src Source
-
+	d.AddStandardSecrets(d.Globals)
+	var secret *CISecret
 	for _, s := range d.Globals.Secrets {
 		if s.Name == "BUILD_PROVISION_PROFILE_BASE64" {
-			src = s.Source
+			secret = s
+		}
+	}
+	if secret == nil || secret.Source != SourceProfile {
+		t.Fatalf("missing dynamic global profile: %+v", secret)
+	}
+
+	mac := &Item{ID: "mac", Kind: KindProfile, Data: []byte("mac"), Detail: "Developer ID · com.x"}
+	ios := &Item{ID: "ios", Kind: KindProfile, Data: []byte("ios"), Detail: "App Store · com.x"}
+	adhoc := &Item{ID: "adhoc", Kind: KindProfile, Data: []byte("adhoc"), Detail: "Ad Hoc · com.x"}
+	a := &App{ID: "a", BundleID: "com.x", Items: []*Item{mac, ios, adhoc}}
+	b := &App{ID: "b", Items: []*Item{{ID: "only", Kind: KindProfile, Data: []byte("only")}}}
+	c := &App{ID: "c"}
+	d.Apps = []*App{a, b, c}
+
+	for _, app := range []*App{a, b} {
+		if _, err := d.Resolve(app, secret); !errors.Is(err, ErrConfirmProfile) {
+			t.Fatalf("app %s should need confirmation: %v", app.ID, err)
+		}
+	}
+	if _, err := d.Resolve(c, secret); !errors.Is(err, ErrNoProfile) {
+		t.Fatalf("missing profiles: %v", err)
+	}
+	a.SetSecretProfile(secret.ID, ios.ID)
+	b.SetSecretProfile(secret.ID, "only")
+	for app, data := range map[*App]string{a: "ios", b: "only"} {
+		if got, err := d.Resolve(app, secret); err != nil || got != base64.StdEncoding.EncodeToString([]byte(data)) {
+			t.Fatalf("did not resolve selected profile for %s: %q, %v", app.ID, got, err)
 		}
 	}
 
-	if src != SourceProfile {
-		t.Fatalf("global profile secret source %q", src)
+	bits, err := json.Marshal(a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var restored App
+	if err := json.Unmarshal(bits, &restored); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Resolve(&restored, secret); err != nil {
+		t.Fatalf("lost chosen profile on reload: %v", err)
 	}
 
-	day := 24 * time.Hour
-	a := &App{ID: "a", BundleID: "com.x", Items: []*Item{
-		{ID: "dev", Kind: KindProfile, Data: []byte("dev"), Detail: "Development · com.x", Expires: now.Add(day)},
-		{ID: "old", Kind: KindProfile, Data: []byte("old"), Detail: "App Store · com.x", Expires: now.Add(-day)},
-		{ID: "other", Kind: KindProfile, Data: []byte("other"), Detail: "App Store · com.y", Expires: now.Add(day)},
-		{ID: "adhoc", Kind: KindProfile, Data: []byte("adhoc"), Detail: "Ad Hoc · com.x", Expires: now.Add(day)},
-	}}
-	b := &App{ID: "b"}
-	d.Apps = []*App{a, b}
-
-	vals, _ := d.ResolveAll(a)
-	if got := vals["BUILD_PROVISION_PROFILE_BASE64"]; got != base64.StdEncoding.EncodeToString([]byte("adhoc")) {
-		t.Fatalf("picked %q", got)
+	a.RemoveItem(ios.ID)
+	if _, err := d.Resolve(a, secret); !errors.Is(err, ErrProfileRemoved) {
+		t.Fatalf("deleting the chosen profile must not fall back: %v", err)
+	}
+	a.SetSecretProfile(secret.ID, adhoc.ID)
+	if p, err := a.SecretProfile(secret.ID); err != nil || p != adhoc {
+		t.Fatalf("could not change chosen profile: %v, %v", p, err)
 	}
 
-	if _, missing := d.ResolveAll(b); len(missing) == 0 {
-		t.Fatal("app without a profile resolved one")
+	a.SetSecretProfile(secret.ID, "")
+	a.SetSkipsGlobal(secret.ID, true)
+	if got := d.PendingProfileSecrets(a); len(got) != 0 {
+		t.Fatalf("skipped mapping blocked a push: %v", got)
+	}
+	a.SetSkipsGlobal(secret.ID, false)
+	a.Secrets = append(a.Secrets, &CISecret{ID: "local", Name: secret.Name, Source: SourceText, Value: "override"})
+	if got := d.PendingProfileSecrets(a); len(got) != 0 {
+		t.Fatalf("overridden mapping blocked a push: %v", got)
 	}
 }
 
@@ -155,12 +190,12 @@ func TestIssues(t *testing.T) {
 	}
 
 	d.Apps = []*App{a}
-	if got := d.Issues(a, now); len(got) != 1 || got[0] != "1 expired item" {
+	if got := d.Issues(a, now); len(got) != 2 || got[0] != "1 expired item" || got[1] != "BUILD_PROVISION_PROFILE_BASE64: "+ErrConfirmProfile.Error() {
 		t.Fatalf("app: %q", got)
 	}
 
 	a.TeamID = ""
-	if got := d.Issues(a, now); len(got) != 2 {
+	if got := d.Issues(a, now); len(got) != 3 {
 		t.Fatalf("app without team: %q", got)
 	}
 }

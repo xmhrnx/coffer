@@ -323,6 +323,10 @@ func (d *itemDialog) commit() {
 	d.data = nil // now owned by the vault
 	d.close()
 
+	if it.Kind == vault.KindProfile {
+		r.promptForProfile(d.app)
+	}
+
 	if d.mode == modeFile && (it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate) && d.install.Checked() {
 		r.installDlg.open(it, true)
 	}
