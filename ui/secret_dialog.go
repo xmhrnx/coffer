@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // secretChoice is one entry of the secret dialog's value list.
@@ -38,11 +38,12 @@ type secretDialog struct {
 	choices []secretChoice
 	err     string
 
-	name   *giode.InputElement
-	picker *valuePicker
-	value  *giode.InputElement
-	cancel *pillButton
-	save   *pillButton
+	name     *giode.InputElement
+	picker   *valuePicker
+	value    *giode.InputElement
+	password passwordGenerator
+	cancel   *pillButton
+	save     *pillButton
 }
 
 func newSecretDialog(r *Root) *secretDialog {
@@ -51,6 +52,7 @@ func newSecretDialog(r *Root) *secretDialog {
 	d.name = giode.Input.Text("BUILD_CERTIFICATE_BASE64", mono).Submit(func(string) { d.commit() })
 	d.picker = newValuePicker(d.chose)
 	d.value = giode.Input.Text("The value", mono).Password(true).Submit(func(string) { d.commit() })
+	d.password.init(d.value)
 	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
 	d.save = newPillButton("Add secret", "check", tonePrimary).large().handle(d.commit)
 	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 560})).Padding(giode.UniformInset(24))
@@ -84,6 +86,7 @@ func (d *secretDialog) open(a *vault.App, s *vault.CISecret) {
 	d.app, d.editing, d.err = a, s, ""
 	d.choices = d.buildChoices(a)
 	d.picker.set(d.choices, 0)
+	d.password.reset()
 	d.isOpen = true
 	d.name.Focus()
 }
@@ -102,7 +105,7 @@ func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
 
 	out := []secretChoice{
 		{group: general, name: "Custom value", icon: "pencil", color: gray, source: vault.SourceText},
-		{group: general, name: "Random password (for a CI keychain)", icon: "sparkles", color: gray, source: vault.SourceText, random: true},
+		{group: general, name: "Generate a password", icon: "sparkles", color: gray, source: vault.SourceText, random: true},
 		{group: general, name: idsFrom + " bundle ID", icon: "package", color: gray, source: vault.SourceBundleID},
 		{group: general, name: idsFrom + " team ID", icon: "certificate", color: gray, source: vault.SourceTeamID},
 		{
@@ -166,7 +169,7 @@ func itemDetail(it *vault.Item) string {
 
 func (d *secretDialog) chose(i int) {
 	if i >= 0 && i < len(d.choices) && d.choices[i].random {
-		d.value.SetText(vault.RandomPassword())
+		d.password.generate()
 	}
 }
 
@@ -234,6 +237,9 @@ func (d *secretDialog) content() giode.Element {
 		formField("Value", d.picker.view()),
 	}
 	if d.choice().source == vault.SourceText {
+		if d.choice().random {
+			kids = append(kids, d.password.view())
+		}
 		kids = append(kids, formField("Text", d.value))
 	}
 

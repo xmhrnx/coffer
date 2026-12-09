@@ -2,7 +2,7 @@ package ui
 
 import (
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // confirmDialog asks before something is deleted.

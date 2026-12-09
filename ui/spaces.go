@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // spaceSwitcher shows the current profile at the top of the sidebar and

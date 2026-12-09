@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // dialogPanel is the shared look of Coffer's dialogs.
 var dialogPanel = giode.Styles{

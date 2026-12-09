@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // secretTarget is one repository a single secret goes to.

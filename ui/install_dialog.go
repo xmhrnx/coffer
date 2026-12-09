@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // installDialog installs a certificate into this Mac's login keychain

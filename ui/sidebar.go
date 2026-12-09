@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // sidebar lists the vault's apps with a search field and a button to

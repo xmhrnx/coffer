@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // repoDialog lists the repositories a connected GitHub or GitLab

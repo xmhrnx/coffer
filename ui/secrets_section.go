@@ -4,7 +4,7 @@ import (
 	"coffer/internal/vault"
 	"fmt"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // secretsSection lists the repository secrets an app's CI reads, with

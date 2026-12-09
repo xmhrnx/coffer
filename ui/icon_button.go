@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/xmhrnx/giode"
+import "github.com/xmhrnx/giode/v2"
 
 // iconButton is a square, borderless button holding one icon, with a
 // tooltip naming what it does.

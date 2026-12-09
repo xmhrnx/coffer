@@ -7,7 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
 )
 
 // kindStyle is how an item kind is labelled and colored.
@@ -186,7 +187,7 @@ func (c *itemCard) export() {
 
 	session := r.session
 	go func() {
-		w, err := r.app.SaveFile(session, name)
+		w, err := files.Save(session, r.app, name)
 		if errors.Is(err, giode.ErrCanceled) {
 			return
 		}

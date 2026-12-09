@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
 )
 
 // maxExportSize caps what an import reads.
@@ -123,7 +124,7 @@ func (d *exportDialog) commit() {
 		if err == nil {
 			var w io.WriteCloser
 
-			w, err = r.app.SaveFile(ctx, name)
+			w, err = files.Save(ctx, r.app, name)
 			if err == nil {
 				_, err = w.Write(sealed)
 				if cerr := w.Close(); err == nil {
@@ -260,8 +261,8 @@ func (d *importDialog) chooseFile() {
 
 	ctx, run := d.run.begin(d.root.session)
 	go func() {
-		files, err := d.root.app.PickFiles(ctx, giode.PickOptions{Types: []string{vault.ExportExt}})
-		if errors.Is(err, giode.ErrCanceled) || (err == nil && len(files) == 0) {
+		picked, err := files.Pick(ctx, d.root.app, files.PickOptions{Types: []string{vault.ExportExt}})
+		if errors.Is(err, giode.ErrCanceled) || (err == nil && len(picked) == 0) {
 			return
 		}
 
@@ -271,7 +272,7 @@ func (d *importDialog) chooseFile() {
 		)
 
 		if err == nil {
-			f := files[0]
+			f := picked[0]
 			name = f.Name
 			data, err = io.ReadAll(io.LimitReader(f, maxExportSize+1))
 			_ = f.Close()

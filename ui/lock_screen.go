@@ -3,7 +3,7 @@ package ui
 import (
 	"coffer/ui/platform"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // lockScreen is shown while the vault is locked: one button that asks

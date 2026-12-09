@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2/system/securestore"
 )
 
 // OpenVault returns the vault: its file in the user's application
@@ -18,7 +18,17 @@ func OpenVault() (Vault, error) {
 		return nil, err
 	}
 
-	giode.SecureStore.Service = ServiceID
+	securestore.Service = ServiceID
 
-	return vault.NewStore(filepath.Join(dir, "Coffer", "vault.coffer"), giode.SecureStore, giode.ErrNotFound), nil
+	return vault.NewStore(filepath.Join(dir, "Coffer", "vault.coffer"), systemKeyStore{}, securestore.ErrNotFound), nil
+}
+
+type systemKeyStore struct{}
+
+func (systemKeyStore) Get(name string) ([]byte, error) {
+	return securestore.Get(name)
+}
+
+func (systemKeyStore) Set(name string, value []byte) error {
+	return securestore.Set(name, value)
 }

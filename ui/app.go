@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // autoLockAfter is how long the window may stay in the background before

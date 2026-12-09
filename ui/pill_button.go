@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // tone is a pill button's color role.

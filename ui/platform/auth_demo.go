@@ -6,7 +6,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // UnlockMethod names how the owner proves who they are.

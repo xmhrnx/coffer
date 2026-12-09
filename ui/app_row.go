@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // appRow is one app in the sidebar.

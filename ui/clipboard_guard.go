@@ -3,7 +3,7 @@ package ui
 import (
 	"time"
 
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // clipboardClearAfter is how long a copied secret stays on the clipboard.

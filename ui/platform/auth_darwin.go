@@ -5,8 +5,8 @@ package platform
 import (
 	"context"
 
-	"github.com/xmhrnx/giode"
-	"github.com/xmhrnx/giode/biometric"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/biometric"
 )
 
 // UnlockMethod names how the owner proves who they are.

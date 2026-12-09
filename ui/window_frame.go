@@ -4,7 +4,7 @@ import (
 	"coffer/ui/platform"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // windowFrame is the strip under the system's title bar: the window

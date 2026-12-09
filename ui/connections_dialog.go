@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
 )
 
 // connectionsDialog keeps the GitHub and GitLab tokens Coffer pushes

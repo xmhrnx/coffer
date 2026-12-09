@@ -12,7 +12,8 @@ import (
 	"time"
 
 	"gioui.org/layout"
-	"github.com/xmhrnx/giode"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/system/files"
 )
 
 // maxFileSize caps what an item may hold; signing files are kilobytes.
@@ -127,8 +128,8 @@ func (d *itemDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dia
 func (d *itemDialog) chooseFile() {
 	ctx, run := d.fileRun.begin(d.root.session)
 	go func() {
-		files, err := d.root.app.PickFiles(ctx, giode.PickOptions{})
-		if errors.Is(err, giode.ErrCanceled) || (err == nil && len(files) == 0) {
+		picked, err := files.Pick(ctx, d.root.app, files.PickOptions{})
+		if errors.Is(err, giode.ErrCanceled) || (err == nil && len(picked) == 0) {
 			return
 		}
 
@@ -138,7 +139,7 @@ func (d *itemDialog) chooseFile() {
 		)
 
 		if err == nil {
-			f := files[0]
+			f := picked[0]
 			name = f.Name
 			data, err = io.ReadAll(io.LimitReader(f, maxFileSize+1))
 			_ = f.Close()
