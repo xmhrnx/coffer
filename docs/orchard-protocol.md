@@ -6,7 +6,7 @@ for every build, and Coffer finds the app from existing vault data.
 
 ## Pair once
 
-1. In Coffer's sidebar, click **Connect Orchard → Pair Orchard**. Coffer copies
+1. In Coffer, open **Settings → Connect Orchard → Pair Orchard**. Coffer copies
    a one-time code. Paste it into Orchard once. The code expires in three
    minutes and Coffer clears its clipboard copy after one minute.
 2. Store the returned token in Orchard's OS credential store as **one Coffer
@@ -151,3 +151,61 @@ are safe. Do not log the token, invitations, or received values, and do not
 cache material or write it into the project. Use isolated temporary keychains
 and owner-only temporary files as appropriate. Clean up on success, failure,
 and cancellation.
+
+## Add a CI secret or import a release keystore
+
+The same vault-wide pairing can add new secrets to the automatically matched
+app. Pairings created before these write endpoints were added remain read-only.
+Re-pair once in Coffer to grant write access. Imports never overwrite a
+secret, shared mapping, or existing file. Coffer saves writes in its encrypted
+vault. They do not automatically push to any forge.
+
+Use the same TLS connection and bearer token as for reads.
+
+### Add a text secret
+
+`POST /v2/secrets`
+
+```json
+{"repository":"github.com/example/app","name":"BUILD_PASSWORD","generate":true}
+```
+
+Set either `generate: true` or a nonempty literal `value`, not both.
+Use the same repository and bundle ID matching rules as lookup. A successful
+response returns `name` and, only for generated values, the new `password`.
+Password generation uses **Settings → Password generator** in Coffer. The
+factory default is 56 characters, using uppercase and lowercase letters and
+digits, without symbols. Changing the settings never rotates existing
+passwords.
+
+### Create and import a release keystore
+
+1. `POST /v2/keystores/prepare` with the project selector and optional
+   `filename`. The default is `keystore.release`.
+
+   ```json
+   {"repository":"github.com/example/app","filename":"keystore.release"}
+   ```
+
+   Coffer returns `{"import_id":"<one-use ID>","password":"<generated password>"}`.
+2. **Create** the keystore with that password. Set the key password to the
+   same value if the signing tool expects it. Verify it can be opened with
+   that password. Keep the password and file outside the repository.
+3. `POST /v2/keystores/store` with the import ID and up to 8 MiB of file bytes
+   in standard padded base64.
+
+   ```json
+   {"import_id":"<one-use ID>","data":"<standard base64>"}
+   ```
+
+   Coffer saves the file and the exact generated password atomically as one
+   vault asset, with CI mappings `ANDROID_KEYSTORE_BASE64` and
+   `ANDROID_KEYSTORE_PASSWORD`. The response returns `asset_id` and
+   `names`. The prepared ID expires after ten minutes and is invalidated by
+   lock, disconnect, or re-pairing.
+
+An existing keystore is not re-encrypted by importing it. Do not generate a
+new password for a file that was already created with a different one. If
+an upload response is lost, look up the app and check for the stored asset
+before creating a new keystore. Old read-only tokens get `403` for writes.
+Name/file conflicts and expired import IDs return `409`.

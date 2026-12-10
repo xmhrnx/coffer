@@ -28,6 +28,7 @@ type connectionsDialog struct {
 	checkGitLab          *pillButton
 	cancel               *pillButton
 	save                 *pillButton
+	orchard, passwords   *pillButton
 	githubRun, gitlabRun runGuard
 }
 
@@ -42,6 +43,14 @@ func newConnectionsDialog(r *Root) *connectionsDialog {
 	})
 	d.checkGitLab = newPillButton("Test", "check", toneQuiet).handle(func() {
 		d.test(&d.gitlabState, &d.gitlabRun, forge.GitLab{Token: strings.TrimSpace(d.gitlabToken.Text()), BaseURL: d.gitlabURL.Text()})
+	})
+	d.orchard = newPillButton("Connect Orchard", "link", toneQuiet).handle(func() {
+		d.close()
+		r.orchardDlg.open()
+	})
+	d.passwords = newPillButton("Password generator", "sparkles", toneQuiet).handle(func() {
+		d.close()
+		r.passwordSettings.open()
 	})
 	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
 	d.save = newPillButton("Save", "check", tonePrimary).large().handle(d.commit)
@@ -128,7 +137,9 @@ func (d *connectionsDialog) content() giode.Element {
 	}
 
 	return giode.Stack(giode.Styles{Gap: 16, Width: -1},
-		dialogHeader("link", "#7C83FF", "Connections", sub),
+		dialogHeader("settings", "#7C83FF", "Settings", sub),
+		d.preferences(),
+
 		d.service("GitHub", "Fine-grained token with “Secrets: Read and write” on the repositories, or a classic token with repo.",
 			d.githubState, formField("Token", d.githubToken), d.checkGitHub),
 		d.service("GitLab", "Token with the api scope, from a Maintainer of the projects. Leave the URL empty for gitlab.com.",
@@ -162,4 +173,13 @@ func (d *connectionsDialog) service(name, help, state string, fields giode.Eleme
 		Width: -1, Gap: 10, Padding: giode.UniformInset(14), BorderRadius: 12, BorderWidth: 1,
 		BorderColor: "theme.border", Background: "theme.raised",
 	}, kids...)
+}
+
+func (d *connectionsDialog) preferences() giode.Element {
+	label := "Connect Orchard"
+	if d.root.orchard.paired() {
+		label = "Manage Orchard"
+	}
+	return giode.Row(giode.Styles{Width: -1, Gap: 8, Align: giode.AlignCenter},
+		d.orchard.set(label, "link"), d.passwords)
 }

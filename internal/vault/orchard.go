@@ -20,10 +20,13 @@ const MaxOrchardValues = 32
 const MaxOrchardPayload = 32 << 20
 
 var (
-	ErrOrchardDenied      = errors.New("Orchard is not paired")
-	ErrOrchardNotFound    = errors.New("no matching Coffer app")
-	ErrOrchardAmbiguous   = errors.New("more than one Coffer app matches")
-	ErrOrchardUnavailable = errors.New("one or more requested credentials are unavailable")
+	ErrOrchardDenied         = errors.New("Orchard is not paired")
+	ErrOrchardNotFound       = errors.New("no matching Coffer app")
+	ErrOrchardAmbiguous      = errors.New("more than one Coffer app matches")
+	ErrOrchardUnavailable    = errors.New("one or more requested credentials are unavailable")
+	ErrOrchardWriteDenied    = errors.New("pair Orchard again to allow importing secrets")
+	ErrOrchardImportConflict = errors.New("an existing secret or file would be replaced")
+	ErrOrchardImportExpired  = errors.New("keystore preparation expired or no longer matches the app")
 )
 
 // OrchardSettings belongs to the vault, not to a portable space export.
@@ -31,6 +34,7 @@ type OrchardSettings struct {
 	CertPEM []byte    `json:"certificate"`
 	KeyPEM  []byte    `json:"privateKey"`
 	Digest  *[32]byte `json:"pairingDigest,omitempty"`
+	Writes  bool      `json:"allowWrites,omitempty"`
 }
 
 func (s *OrchardSettings) Paired() bool { return s != nil && s.Digest != nil }
@@ -258,4 +262,35 @@ func (d *Data) OrchardValues(token string, project OrchardProject, names, assets
 		out.Assets[id] = OrchardAsset{Kind: it.Kind, Filename: it.FileName, Data: bytes.Clone(it.Data), Password: it.Password, KeyID: it.KeyID, IssuerID: it.IssuerID}
 	}
 	return out, nil
+}
+
+// CheckOrchardWrite validates the current token and checks that the connection
+// was paired after Coffer started granting write access.
+func (s *OrchardSettings) CheckOrchardWrite(token string) error {
+	if !s.Authorized(token) {
+		return ErrOrchardDenied
+	}
+	if !s.Writes {
+		return ErrOrchardWriteDenied
+	}
+	return nil
+}
+
+func (d *Data) OrchardWriteApp(token string, project OrchardProject) (*Space, *App, error) {
+	if d == nil {
+		return nil, nil, ErrOrchardDenied
+	}
+	if err := d.Orchard.CheckOrchardWrite(token); err != nil {
+		return nil, nil, err
+	}
+	return d.orchardApp(token, project)
+}
+
+func (sp *Space) OrchardNamesAvailable(app *App, names ...string) bool {
+	for _, secret := range sp.EffectiveSecrets(app) {
+		if slices.Contains(names, secret.Name) {
+			return false
+		}
+	}
+	return true
 }

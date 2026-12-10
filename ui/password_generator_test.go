@@ -12,7 +12,7 @@ func TestPasswordGeneratorFillsSecretValue(t *testing.T) {
 	field := giode.Input.Text("Secret value").Password(true)
 	var generator passwordGenerator
 	generator.init(field)
-	generator.reset()
+	generator.reset(vault.DefaultPasswordOptions())
 
 	if generator.view() == nil {
 		t.Fatal("GOX view did not return an element")

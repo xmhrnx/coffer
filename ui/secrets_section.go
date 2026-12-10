@@ -31,7 +31,7 @@ func newSecretsSection(r *Root) *secretsSection {
 			return
 		}
 
-		if n := r.data.AddStandardSecrets(a); n == 0 {
+		if n := r.data.AddStandardSecretsWithOptions(a, r.all.PasswordOptions()); n == 0 {
 			r.toasts.Show(giode.ToastInfo, "Nothing to add — the standard names are there, or the items they need aren't")
 		} else if r.save() {
 			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Added %d secrets", n))

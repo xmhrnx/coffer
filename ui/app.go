@@ -44,19 +44,20 @@ type Root struct {
 	itemDlg *itemDialog
 	confirm *confirmDialog
 
-	spaceDlg      *spaceDialog
-	exportDlg     *exportDialog
-	importDlg     *importDialog
-	repoDlg       *repoDialog
-	secretDlg     *secretDialog
-	profileDlg    *profileDialog
-	connDlg       *connectionsDialog
-	orchard       orchardLink
-	orchardDlg    *orchardDialog
-	installDlg    *installDialog
-	pushing       map[pushTarget]bool
-	pushProgress  map[pushTarget]string
-	pushingSecret map[string]bool // single secrets being pushed, by secretKey
+	spaceDlg         *spaceDialog
+	exportDlg        *exportDialog
+	importDlg        *importDialog
+	repoDlg          *repoDialog
+	secretDlg        *secretDialog
+	profileDlg       *profileDialog
+	connDlg          *connectionsDialog
+	orchard          orchardLink
+	orchardDlg       *orchardDialog
+	passwordSettings *passwordSettingsDialog
+	installDlg       *installDialog
+	pushing          map[pushTarget]bool
+	pushProgress     map[pushTarget]string
+	pushingSecret    map[string]bool // single secrets being pushed, by secretKey
 }
 
 // New creates the interface for app, reading and writing store.
@@ -81,6 +82,7 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	r.connDlg = newConnectionsDialog(r)
 	r.orchard.root = r
 	r.orchardDlg = newOrchardDialog(r)
+	r.passwordSettings = newPasswordSettingsDialog(r)
 	r.installDlg = newInstallDialog(r)
 	r.spaceDlg = newSpaceDialog(r)
 	r.exportDlg = newExportDialog(r)
@@ -120,6 +122,7 @@ func (r *Root) View() giode.Element {
 		r.profileDlg,
 		r.connDlg,
 		r.orchardDlg,
+		r.passwordSettings,
 		r.installDlg,
 		r.spaceDlg,
 		r.exportDlg,
@@ -204,6 +207,7 @@ func (r *Root) lockNow() {
 	r.profileDlg.close()
 	r.connDlg.close()
 	r.orchardDlg.close()
+	r.passwordSettings.close()
 	r.orchard.stop()
 	r.installDlg.stop()
 	r.spaceDlg.close()

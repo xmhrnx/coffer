@@ -24,6 +24,10 @@ confirm the profile in that app's secret row before pushing, even if only
 one profile is available. This also applies to existing mappings that
 previously picked a profile automatically.
 
-Pair Coffer and Orchard once using **Connect Orchard** in the sidebar.
+Pair Coffer and Orchard once using **Settings → Connect Orchard**.
 Orchard can then find an app and fetch its signing credentials at build time.
 See the [Orchard integration protocol](docs/orchard-protocol.md).
+
+In **Settings → Password generator**, set the default length and character
+types for new passwords. The starting default is 56 characters with uppercase
+letters, lowercase letters and digits, without symbols.

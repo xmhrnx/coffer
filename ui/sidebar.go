@@ -21,7 +21,6 @@ type sidebar struct {
 	fromReposWide *pillButton
 	globals       *giode.PressableElement
 	conns         *iconButton
-	orchard       *pillButton
 	spaces        *spaceSwitcher
 	gIssues       *giode.TooltipElement
 }
@@ -37,8 +36,7 @@ func newSidebar(r *Root) *sidebar {
 	s.fromRepos = newIconButton("git-branch", "Add apps from GitHub or GitLab").handle(func() { r.repoDlg.open() })
 	s.fromReposWide = newPillButton("From GitHub or GitLab", "git-branch", toneQuiet).handle(func() { r.repoDlg.open() })
 	s.globals = giode.Pressable(s.globalsRow).Label("Globals").OnPrimaryClick(func(giode.ClickEvent) { r.selectApp(vault.GlobalsID) })
-	s.conns = newIconButton("settings", "Connections — this profile's GitHub & GitLab tokens").handle(func() { r.connDlg.open("") })
-	s.orchard = newPillButton("Connect Orchard", "link", toneQuiet).handle(func() { r.orchardDlg.open() })
+	s.conns = newIconButton("settings", "Settings").handle(func() { r.connDlg.open("") })
 	s.spaces = newSpaceSwitcher(r)
 	s.gIssues = giode.Tooltip(issueDot(), "", giode.Styles{FontSize: 12})
 	s.list = giode.Scroll(s.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}})
@@ -49,10 +47,6 @@ func newSidebar(r *Root) *sidebar {
 func (s *sidebar) view() giode.Element {
 	r := s.root
 
-	label := "Connect Orchard"
-	if r.orchard.paired() {
-		label = "Orchard connected"
-	}
 	return giode.Stack(giode.Styles{
 		Width: 272, Background: "theme.sidebar", Padding: giode.Inset{Top: 14, Bottom: 14},
 		BorderColor: "theme.border",
@@ -74,7 +68,6 @@ func (s *sidebar) view() giode.Element {
 			giode.Row(giode.Styles{Gap: 2, Align: giode.AlignCenter}, s.fromRepos, s.add),
 		),
 		giode.Box(giode.Styles{Width: -1, FlexGrow: 1}, s.list),
-		giode.Box(giode.Styles{Width: -1, Padding: giode.Inset{Left: 14, Top: 8}}, s.orchard.set(label, "link")),
 		s.footer(),
 	)
 }

@@ -11,6 +11,9 @@ func (d *orchardDialog) content() giode.Element {
 	if paired {
 		label = "Pair again"
 		status = "Connected"
+		if !d.root.all.Orchard.Writes {
+			status = "Connected for reading · pair again to allow imports"
+		}
 		if link.err != nil {
 			status = "Connection is offline. " + link.err.Error()
 		}
@@ -18,7 +21,7 @@ func (d *orchardDialog) content() giode.Element {
 
 	return <stack style={{Gap: 14, Width: "fill"}}>
 		       {dialogHeader("link", "#7C83FF", "Orchard", status)}
-		       <text style={mutedText}>Pair once on this computer. Orchard can find apps across this vault and fetch the signing credentials it needs while Coffer is unlocked.</text>
+		       <text style={mutedText}>Pair once on this computer. Orchard can find apps across this vault and fetch or add signing credentials while Coffer is unlocked. Pair only with an Orchard installation you trust.</text>
 		       <visible if={pending}>
 			       <text style={mutedText}>Paste the pairing code into Orchard. It can only be used once and expires after three minutes.</text>
 		       </visible>

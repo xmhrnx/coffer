@@ -1,7 +1,6 @@
 package vault
 
 import (
-	"crypto/rand"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -274,23 +273,16 @@ func ValidateSecretName(name string) error {
 	return nil
 }
 
-// RandomPassword returns a strong password for a CI runner's temporary
-// keychain.
-func RandomPassword() string {
-	b := make([]byte, 24)
-	if _, err := rand.Read(b); err != nil {
-		panic(err)
-	}
-
-	return base64.RawURLEncoding.EncodeToString(b)
-}
-
 // AddStandardSecrets adds the secret names Apple CI workflows commonly
 // expect (GitHub's "Installing an Apple certificate on macOS runners"
 // guide, fastlane and App Store Connect uploads), mapped to a's items,
 // skipping names a or the globals already define. It returns how many
 // were added.
 func (sp *Space) AddStandardSecrets(a *App) int {
+	return sp.AddStandardSecretsWithOptions(a, DefaultPasswordOptions())
+}
+
+func (sp *Space) AddStandardSecretsWithOptions(a *App, options PasswordOptions) int {
 	taken := map[string]bool{}
 
 	for _, e := range sp.EffectiveSecrets(a) {
@@ -306,7 +298,14 @@ func (sp *Space) AddStandardSecrets(a *App) int {
 			continue
 		}
 
-		s := &CISecret{ID: NewID(), Name: c.name, Source: c.source, Value: c.value}
+		s := &CISecret{ID: NewID(), Name: c.name, Source: c.source}
+		if c.source == SourceText {
+			password, err := GeneratePassword(options)
+			if err != nil {
+				continue
+			}
+			s.Value = password
+		}
 		if c.item != nil {
 			s.ItemID = c.item.ID
 		}
@@ -324,7 +323,6 @@ type standardSecret struct {
 	name   string
 	source Source
 	item   *Item
-	value  string
 }
 
 // standardSecrets lists the secrets AddStandardSecrets offers a, in
@@ -343,7 +341,7 @@ func standardSecrets(a *App) []standardSecret {
 	}
 
 	list = append(list,
-		standardSecret{name: "KEYCHAIN_PASSWORD", source: SourceText, value: RandomPassword()},
+		standardSecret{name: "KEYCHAIN_PASSWORD", source: SourceText},
 		standardSecret{name: "APP_STORE_CONNECT_API_KEY_BASE64", source: SourceBase64, item: key},
 	)
 	if key != nil && key.KeyID != "" {

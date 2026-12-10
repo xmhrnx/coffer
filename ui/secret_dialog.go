@@ -97,7 +97,7 @@ func (d *secretDialog) open(a *vault.App, s *vault.CISecret) {
 	d.app, d.editing, d.override, d.err = a, s, nil, ""
 	d.choices = d.buildChoices(a)
 	d.picker.set(d.choices, 0)
-	d.password.reset()
+	d.password.reset(d.root.all.PasswordOptions())
 	d.isOpen = true
 	d.name.Focus()
 }

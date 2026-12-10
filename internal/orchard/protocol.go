@@ -216,7 +216,12 @@ func handler(addr string, backend Backend) http.Handler {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		}
-		body := http.MaxBytesReader(w, r.Body, 16<<10)
+		limit := writeLimit(r.URL.Path)
+		if r.ContentLength > limit {
+			http.Error(w, "request too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+		body := http.MaxBytesReader(w, r.Body, limit)
 		defer body.Close()
 		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 		defer cancel()
@@ -259,6 +264,11 @@ func handler(addr string, backend Backend) http.Handler {
 				return
 			}
 			result, err = backend.Values(ctx, token, req)
+		case AddSecretPath, PrepareKeystorePath, StoreKeystorePath:
+			result, err = handleWrite(ctx, w, r, body, backend)
+			if result == nil && err == nil {
+				return // validation already wrote the response
+			}
 		default:
 			http.NotFound(w, r)
 			return
@@ -267,6 +277,12 @@ func handler(addr string, backend Backend) http.Handler {
 			switch {
 			case errors.Is(err, ErrInvite), errors.Is(err, vault.ErrOrchardDenied):
 				http.Error(w, "not authorized", http.StatusUnauthorized)
+			case errors.Is(err, vault.ErrOrchardWriteDenied):
+				http.Error(w, "pair Orchard again to allow importing secrets", http.StatusForbidden)
+			case errors.Is(err, vault.ErrOrchardImportConflict):
+				http.Error(w, "an existing secret or file would be replaced", http.StatusConflict)
+			case errors.Is(err, vault.ErrOrchardImportExpired):
+				http.Error(w, "keystore preparation expired or no longer matches the app", http.StatusConflict)
 			case errors.Is(err, vault.ErrOrchardNotFound):
 				http.Error(w, "no matching app", http.StatusNotFound)
 			case errors.Is(err, vault.ErrOrchardAmbiguous):

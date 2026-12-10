@@ -25,23 +25,27 @@ func (g *passwordGenerator) init(value *giode.InputElement) {
 	g.button = newPillButton("Generate", "sparkles", toneQuiet).handle(g.generate)
 }
 
-func (g *passwordGenerator) reset() {
-	g.length.SetValue(vault.DefaultPasswordLength)
-	g.lowercase.SetChecked(true)
-	g.uppercase.SetChecked(true)
-	g.digits.SetChecked(true)
-	g.symbols.SetChecked(true)
+func (g *passwordGenerator) reset(o vault.PasswordOptions) {
+	g.length.SetValue(float64(o.Length))
+	g.lowercase.SetChecked(o.Lowercase)
+	g.uppercase.SetChecked(o.Uppercase)
+	g.digits.SetChecked(o.Digits)
+	g.symbols.SetChecked(o.Symbols)
 	g.err = ""
 }
 
-func (g *passwordGenerator) generate() {
-	password, err := vault.GeneratePassword(vault.PasswordOptions{
+func (g *passwordGenerator) options() vault.PasswordOptions {
+	return vault.PasswordOptions{
 		Length:    int(g.length.Value()),
 		Lowercase: g.lowercase.Checked(),
 		Uppercase: g.uppercase.Checked(),
 		Digits:    g.digits.Checked(),
 		Symbols:   g.symbols.Checked(),
-	})
+	}
+}
+
+func (g *passwordGenerator) generate() {
+	password, err := vault.GeneratePassword(g.options())
 	if err != nil {
 		g.err = err.Error()
 		return
