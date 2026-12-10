@@ -1,0 +1,36 @@
+package ui
+
+import "github.com/xmhrnx/giode/v2"
+
+func (d *orchardDialog) content() giode.Element {
+	if d.app == nil {
+		return <box />
+	}
+	_, _, paired := d.root.orchard.grant(d.space, d.app)
+	return <stack style={{Gap: 12, Width: "fill"}}>
+		       {dialogHeader("link", "#7C83FF", "Connect Orchard", d.app.Name+" · This computer only")}
+		       <text style={mutedText}>{d.state()}</text>
+		       {formField("Repository (host/owner/name)", d.repository)}
+		       <visible if={len(d.options) == 0}>
+			       <text style={mutedText}>Add CI variables to this app before connecting Orchard.</text>
+		       </visible>
+		       <visible if={len(d.options) > 0}>
+			       {formField("Variables Orchard may request", giode.Box(giode.Styles{Height: 200, Width: -1}, d.list))}
+		       </visible>
+		       <visible if={d.message != ""}>
+			       <text style={mutedText}>{d.message}</text>
+		       </visible>
+		       <visible if={d.err != ""}>
+			       <text style={{Color: "theme.danger", FontSize: 12.5}}>{d.err}</text>
+		       </visible>
+		       <row style={{Gap: 8, Width: "fill", Justify: "end", Wrap: "wrap"}}>
+			       <visible if={paired}>{d.revoke}</visible>
+			       {d.closeButton}
+			       <visible if={d.invite != ""}>
+				       {d.cancelInvite}
+				       {d.copy}
+			       </visible>
+			       {d.connect.setDisabled(len(d.options) == 0)}
+		       </row>
+	       </stack>
+}

@@ -51,6 +51,8 @@ type Root struct {
 	secretDlg     *secretDialog
 	profileDlg    *profileDialog
 	connDlg       *connectionsDialog
+	orchard       orchardLink
+	orchardDlg    *orchardDialog
 	installDlg    *installDialog
 	pushing       map[pushTarget]bool
 	pushProgress  map[pushTarget]string
@@ -77,6 +79,8 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	r.secretDlg = newSecretDialog(r)
 	r.profileDlg = newProfileDialog(r)
 	r.connDlg = newConnectionsDialog(r)
+	r.orchard.root = r
+	r.orchardDlg = newOrchardDialog(r)
 	r.installDlg = newInstallDialog(r)
 	r.spaceDlg = newSpaceDialog(r)
 	r.exportDlg = newExportDialog(r)
@@ -115,6 +119,7 @@ func (r *Root) View() giode.Element {
 		r.secretDlg,
 		r.profileDlg,
 		r.connDlg,
+		r.orchardDlg,
 		r.installDlg,
 		r.spaceDlg,
 		r.exportDlg,
@@ -154,6 +159,11 @@ func (r *Root) Unlock() {
 			}
 
 			r.all, r.data = data, data.CurrentSpace()
+			if data.Orchard != nil && len(data.Orchard.Grants) > 0 {
+				if err := r.orchard.start(); err != nil {
+					r.toasts.Show(giode.ToastWarning, "Orchard is offline: "+err.Error())
+				}
+			}
 			if r.selected() == nil {
 				r.selectFirst()
 			}
@@ -193,6 +203,8 @@ func (r *Root) lockNow() {
 	r.secretDlg.close()
 	r.profileDlg.close()
 	r.connDlg.close()
+	r.orchardDlg.close()
+	r.orchard.stop()
 	r.installDlg.stop()
 	r.spaceDlg.close()
 	r.exportDlg.close()
@@ -209,6 +221,7 @@ func (r *Root) lockNow() {
 // CloseRequested clears a secret copied less than a minute ago from the
 // clipboard before Coffer quits, since its timer won't outlive the app.
 func (r *Root) CloseRequested() bool {
+	r.orchard.stop()
 	if !r.clip.holdsSecret() {
 		return true
 	}
@@ -312,6 +325,7 @@ func (r *Root) deleteApp(a *vault.App) {
 		"Its profiles, certificates, keys and passwords are removed from the vault. This can't be undone.",
 		"Delete app", func() {
 			r.data.RemoveApp(a.ID)
+			r.all.RemoveOrchardGrants(r.data.ID, a.ID)
 
 			if r.save() {
 				r.selectFirst()
