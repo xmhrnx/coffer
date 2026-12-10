@@ -159,7 +159,7 @@ func (r *Root) Unlock() {
 			}
 
 			r.all, r.data = data, data.CurrentSpace()
-			if data.Orchard != nil && len(data.Orchard.Grants) > 0 {
+			if data.Orchard.Paired() {
 				if err := r.orchard.start(); err != nil {
 					r.toasts.Show(giode.ToastWarning, "Orchard is offline: "+err.Error())
 				}
@@ -325,7 +325,6 @@ func (r *Root) deleteApp(a *vault.App) {
 		"Its profiles, certificates, keys and passwords are removed from the vault. This can't be undone.",
 		"Delete app", func() {
 			r.data.RemoveApp(a.ID)
-			r.all.RemoveOrchardGrants(r.data.ID, a.ID)
 
 			if r.save() {
 				r.selectFirst()

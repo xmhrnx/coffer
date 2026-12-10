@@ -30,7 +30,6 @@ type appView struct {
 	add     *pillButton
 	addMore *pillButton
 	edit    *iconButton
-	orchard *pillButton
 	remove  *iconButton
 	first   *pillButton
 	secrets *secretsSection
@@ -52,11 +51,6 @@ func newAppView(r *Root) *appView {
 	v.edit = newIconButton("pencil", "Edit app").handle(func() {
 		if a := r.selected(); a != nil {
 			r.appDlg.openEdit(a)
-		}
-	})
-	v.orchard = newPillButton("Connect Orchard", "link", toneQuiet).handle(func() {
-		if a := r.selected(); a != nil && !a.IsGlobals() {
-			r.orchardDlg.open(r.data, a)
 		}
 	})
 	v.remove = newIconButton("trash", "Delete app").dangerous().handle(func() {
@@ -156,15 +150,11 @@ func (v *appView) header(a *vault.App) giode.Element {
 		info = append(info, giode.Text(a.Notes, giode.Styles{Color: "theme.muted", FontSize: 13, MaxWidth: 560}))
 	}
 
-	orchardLabel := "Connect Orchard"
-	if _, _, paired := v.root.orchard.grant(v.root.data, a); paired {
-		orchardLabel = "Orchard"
-	}
 	return giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Gap: 18, Wrap: giode.WrapNoWrap},
 		giode.Box(giode.Styles{BoxShadow: giode.BoxShadow{Y: 8, Blur: 22, Color: accentFor(a.Color).from + "55"}, BorderRadius: 18},
 			avatar(a.Name, a.Color, 64)),
 		giode.Stack(giode.Styles{FlexGrow: 1, Gap: 8}, info...),
-		giode.Row(giode.Styles{Gap: 4, Align: giode.AlignCenter}, v.orchard.set(orchardLabel, "link"), v.edit, v.remove, giode.Box(giode.Styles{Width: 6}), v.add),
+		giode.Row(giode.Styles{Gap: 4, Align: giode.AlignCenter}, v.edit, v.remove, giode.Box(giode.Styles{Width: 6}), v.add),
 	)
 }
 

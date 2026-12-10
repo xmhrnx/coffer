@@ -32,8 +32,8 @@ const GlobalsID = "globals"
 type Data struct {
 	Version int              `json:"version"`
 	Spaces  []*Space         `json:"profiles"`
-	Current string           `json:"current,omitempty"`
-	Orchard *OrchardSettings `json:"orchard,omitempty"` // the ID of the profile shown
+	Current string           `json:"current,omitempty"` // the ID of the profile shown
+	Orchard *OrchardSettings `json:"orchard,omitempty"`
 
 	// What a vault from before profiles held directly; Normalize moves
 	// it into a profile.
@@ -148,7 +148,6 @@ func (d *Data) RemoveSpace(id string) bool {
 
 	for i, sp := range d.Spaces {
 		if sp.ID == id {
-			d.RemoveOrchardGrants(sp.ID, "")
 			d.Spaces = append(d.Spaces[:i], d.Spaces[i+1:]...)
 			if d.Current == id {
 				d.Current = d.Spaces[0].ID

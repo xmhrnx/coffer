@@ -24,7 +24,6 @@ confirm the profile in that app's secret row before pushing, even if only
 one profile is available. This also applies to existing mappings that
 previously picked a profile automatically.
 
-To share selected signing variables with a local Orchard build, use
-**Connect Orchard** in the Coffer app header. See the
-[Orchard integration protocol](docs/orchard-protocol.md) for pairing and
-the build-time API.
+Pair Coffer and Orchard once using **Connect Orchard** in the sidebar.
+Orchard can then find an app and fetch its signing credentials at build time.
+See the [Orchard integration protocol](docs/orchard-protocol.md).

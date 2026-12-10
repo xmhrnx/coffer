@@ -19,7 +19,6 @@ import (
 	"net"
 	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
@@ -28,8 +27,9 @@ import (
 
 const (
 	Address    = "127.0.0.1:17643"
-	PairPath   = "/v1/pair"
-	ValuesPath = "/v1/values"
+	PairPath   = "/v2/pair"
+	LookupPath = "/v2/lookup"
+	ValuesPath = "/v2/values"
 	InviteTTL  = 3 * time.Minute
 )
 
@@ -43,26 +43,24 @@ type PairRequest struct {
 }
 
 type PairResponse struct {
-	Repository string   `json:"repository"`
-	Token      string   `json:"token"`
-	Names      []string `json:"names"`
+	Token string `json:"token"`
 }
 
 type ValuesRequest struct {
-	Repository string   `json:"repository"`
-	Names      []string `json:"names"`
+	vault.OrchardProject
+	Names  []string `json:"names,omitempty"`
+	Assets []string `json:"assets,omitempty"`
 }
 
 type Invitation struct {
 	Endpoint    string `json:"endpoint"`
 	Certificate string `json:"certificate"`
 	Code        string `json:"code"`
-	Repository  string `json:"repository"`
 }
 
 func (i Invitation) Encode() string {
 	b, _ := json.Marshal(i)
-	return "coffer-orchard-v1." + base64.RawURLEncoding.EncodeToString(b)
+	return "coffer-orchard-v2." + base64.RawURLEncoding.EncodeToString(b)
 }
 
 func NewToken() string {
@@ -80,43 +78,31 @@ func validToken(s string) bool {
 }
 
 var (
-	repoHost = regexp.MustCompile(`^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$`)
-	repoPart = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
+	bundleIDPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
+	assetIDPattern  = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 )
 
-// Repository canonicalizes host/owner/repo without accepting a URL, path
-// traversal, userinfo, query, or a local path. GitHub paths ignore case.
-func Repository(s string) (string, error) {
-	s = strings.TrimSuffix(strings.TrimSpace(s), ".git")
-	host, path, ok := strings.Cut(s, "/")
-	if !ok || len(s) > 512 {
-		return "", errors.New("enter a repository as host/owner/name")
+func validProject(p vault.OrchardProject) bool {
+	if p.Repository == "" && p.BundleID == "" {
+		return false
 	}
-	name, port, hasPort := strings.Cut(host, ":")
-	if !repoHost.MatchString(name) {
-		return "", errors.New("invalid repository host")
-	}
-	host = strings.ToLower(name)
-	if hasPort {
-		n, err := strconv.ParseUint(port, 10, 16)
-		if err != nil || n == 0 {
-			return "", errors.New("invalid repository port")
-		}
-		host += ":" + strconv.FormatUint(n, 10)
-	}
-	parts := strings.Split(path, "/")
-	if len(parts) < 2 {
-		return "", errors.New("enter a repository as host/owner/name")
-	}
-	for _, part := range parts {
-		if part == "." || part == ".." || !repoPart.MatchString(part) {
-			return "", errors.New("invalid repository path")
+	if p.Repository != "" {
+		if repo, err := vault.OrchardRepository(p.Repository); err != nil || repo != p.Repository {
+			return false
 		}
 	}
-	if host == "github.com" {
-		path = strings.ToLower(path)
+	return p.BundleID == "" || (len(p.BundleID) <= 255 && bundleIDPattern.MatchString(p.BundleID))
+}
+
+func uniqueFields(fields []string, valid func(string) bool) bool {
+	seen := map[string]bool{}
+	for _, field := range fields {
+		if !valid(field) || seen[field] {
+			return false
+		}
+		seen[field] = true
 	}
-	return host + "/" + path, nil
+	return true
 }
 
 // NewIdentity creates a self-signed identity. Orchard trusts only the
@@ -154,6 +140,7 @@ func NewIdentity() (*vault.OrchardSettings, error) {
 
 type Backend interface {
 	Pair(context.Context, string) (PairResponse, error)
+	Lookup(context.Context, string, vault.OrchardProject) (vault.OrchardLookup, error)
 	Values(context.Context, string, ValuesRequest) (vault.OrchardBundle, error)
 }
 
@@ -195,8 +182,8 @@ func start(ctx context.Context, addr string, settings *vault.OrchardSettings, ba
 	return s, nil
 }
 
-func (s *Server) Invitation(code, repo string) Invitation {
-	return Invitation{Endpoint: "https://" + s.addr, Certificate: s.cert, Code: code, Repository: repo}
+func (s *Server) Invitation(code string) Invitation {
+	return Invitation{Endpoint: "https://" + s.addr, Certificate: s.cert, Code: code}
 }
 
 func (s *Server) Close() {
@@ -244,29 +231,32 @@ func handler(addr string, backend Backend) http.Handler {
 				return
 			}
 			result, err = backend.Pair(ctx, req.Code)
-		case ValuesPath:
+		case LookupPath, ValuesPath:
 			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if !ok || !validToken(token) {
 				http.Error(w, "not authorized", http.StatusUnauthorized)
 				return
 			}
+			if r.URL.Path == LookupPath {
+				var req vault.OrchardProject
+				if !decode(body, &req) || !validProject(req) {
+					http.Error(w, "invalid project", http.StatusBadRequest)
+					return
+				}
+				result, err = backend.Lookup(ctx, token, req)
+				break
+			}
+
 			var req ValuesRequest
-			if !decode(body, &req) || len(req.Names) == 0 || len(req.Names) > vault.MaxOrchardValues {
+			if !decode(body, &req) || !validProject(req.OrchardProject) ||
+				len(req.Names)+len(req.Assets) == 0 || len(req.Names)+len(req.Assets) > vault.MaxOrchardValues {
 				http.Error(w, "invalid request", http.StatusBadRequest)
 				return
 			}
-			repo, repoErr := Repository(req.Repository)
-			if repoErr != nil || repo != req.Repository {
-				http.Error(w, "invalid repository", http.StatusBadRequest)
+			if !uniqueFields(req.Names, func(n string) bool { return len(n) <= 255 && vault.ValidateSecretName(n) == nil }) ||
+				!uniqueFields(req.Assets, func(id string) bool { return len(id) <= 128 && assetIDPattern.MatchString(id) }) {
+				http.Error(w, "invalid names or asset IDs", http.StatusBadRequest)
 				return
-			}
-			seen := map[string]bool{}
-			for _, name := range req.Names {
-				if len(name) > 255 || vault.ValidateSecretName(name) != nil || seen[name] {
-					http.Error(w, "invalid variable names", http.StatusBadRequest)
-					return
-				}
-				seen[name] = true
 			}
 			result, err = backend.Values(ctx, token, req)
 		default:
@@ -277,8 +267,12 @@ func handler(addr string, backend Backend) http.Handler {
 			switch {
 			case errors.Is(err, ErrInvite), errors.Is(err, vault.ErrOrchardDenied):
 				http.Error(w, "not authorized", http.StatusUnauthorized)
+			case errors.Is(err, vault.ErrOrchardNotFound):
+				http.Error(w, "no matching app", http.StatusNotFound)
+			case errors.Is(err, vault.ErrOrchardAmbiguous):
+				http.Error(w, "more than one app matches", http.StatusConflict)
 			case errors.Is(err, vault.ErrOrchardUnavailable):
-				http.Error(w, "approved values unavailable; review the app in Coffer", http.StatusConflict)
+				http.Error(w, "requested credentials unavailable; review the app in Coffer", http.StatusConflict)
 			default:
 				http.Error(w, "Coffer unavailable", http.StatusServiceUnavailable)
 			}

@@ -169,7 +169,6 @@ func (d *Data) Replaces(sp *Space) *Space { return d.FindSpace(sp.ID) }
 // up on, is replaced outright.
 func (d *Data) Import(spaces []*Space) {
 	if len(d.Spaces) == 1 && d.Spaces[0].IsEmpty() && findSpace(spaces, d.Spaces[0].ID) == nil {
-		d.RemoveOrchardGrants(d.Spaces[0].ID, "")
 		d.Spaces = nil
 	}
 
@@ -178,7 +177,6 @@ func (d *Data) Import(spaces []*Space) {
 
 		for i, old := range d.Spaces {
 			if old.ID == sp.ID {
-				d.RemoveOrchardGrants(old.ID, "")
 				d.Spaces[i], replaced = sp, true
 				break
 			}

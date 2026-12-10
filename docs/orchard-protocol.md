@@ -1,132 +1,153 @@
-# Coffer–Orchard local signing bridge, version 1
+# Coffer–Orchard local signing bridge (v2)
 
-Coffer is the credential source. Orchard owns repository discovery, build
-commands, signing configuration and cleanup. This is a **same-computer**
-protocol, not a remote agent or CI service.
+Pair **Coffer and Orchard once**. No per-app Orchard connection, per-repository
+token, or secret-sharing checklist is needed. Orchard uses that same pairing
+for every build, and Coffer finds the app from existing vault data.
 
 ## Pair once
 
-1. In Coffer, open an app and add CI variables for the assets the builder needs.
-   These may be app-local or inherited. Confirm any “app's own provisioning
-   profile” mapping for that app. For a JKS or another signing file, import it
-   as a file and create a base64 CI variable for it. Use separate variables for
-   passwords, aliases and other text. Coffer's Apple standard set can seed the
-   Apple variables, but verify that each mapping points at the desired asset.
-2. Click **Connect Orchard**, enter the Git remote's canonical repository
-   identity and check only the variables Orchard may fetch. **Create pairing
-   code** copies a one-use invitation. Paste it into Orchard's pairing UI once.
-   The code expires after three minutes. Coffer clears its clipboard copy after
-   a minute, or after pairing if the clipboard still holds that copy.
-3. Once paired, clicking Build in Orchard should look up its stored pairing by
-   the checked-out project's Git remote. No further user copy step is needed.
-   Coffer must be running and unlocked. Auto-lock and suspend still close the
-   connection. Unlocking starts it again for saved pairings.
+1. In Coffer's sidebar, click **Connect Orchard → Pair Orchard**. Coffer copies
+   a one-time code. Paste it into Orchard once. The code expires in three
+   minutes and Coffer clears its clipboard copy after one minute.
+2. Store the returned token in Orchard's OS credential store as **one Coffer
+   connection**, not under individual repository keys. Save the accompanying
+   TLS certificate with the connection.
+3. On Build, find the canonical identity of the selected checkout's Git remote
+   and look up the app. If needed, also read the app's bundle ID from its build
+   configuration. Orchard requests only the credentials needed for the
+   selected build, without asking the user to grant individual secrets.
 
-A single Coffer app can be paired to one repository. A repository cannot be
-paired to two apps in the same vault. Re-pairing replaces the app's previous
-grant when the new invitation is redeemed. Disconnecting revokes the grant
-immediately for subsequent requests, but cannot recover credentials already
-delivered to a build. Moving or renaming a repository requires a new pairing.
+Coffer must be running and unlocked. Locking, suspending, or quitting closes
+the listener. Unlocking restarts it automatically for saved pairings.
+**Disconnect** revokes the token. Re-pairing replaces it. A v1 per-app token
+cannot use the v2 service and is **not** silently promoted. Pair once after
+upgrading. A Coffer profile export does not include the bridge or its token.
 
-## Transport and canonical repository identity
+## Transport and matching
 
-- Coffer listens on `https://127.0.0.1:17643` over TLS 1.3. Do not use an HTTP
-  proxy for this connection, follow redirects, or use an endpoint other than
-  this exact origin. The listener does not accept non-loopback traffic.
-- The invitation is the literal prefix `coffer-orchard-v1.` followed by
-  unpadded base64url of a UTF-8 JSON object. Its fields are `endpoint`,
-  `certificate` (unpadded base64url of DER), `code`, and `repository`.
-- Configure a dedicated TLS client with a trust pool containing **only** that
-  certificate. Keep normal hostname and certificate validation enabled. Go
-  clients can decode the DER, call `x509.ParseCertificate`, and add it to an
-  empty `x509.NewCertPool()`. **Verify TLS before sending a code or token.**
-  Save the certificate with the pairing and reject unexpected identities.
-- Convert the selected Git fetch remote to `host/owner/name` (allow subgroup
-  segments), without the scheme, username, default port, trailing slash or final
-  case-sensitive `.git` suffix. Lowercase the hostname, and lowercase paths
-  on `github.com` only. Preserve path case on other hosts. Include an explicit
-  non-default port in the identity so two services on one host stay distinct. Do not use names
-  read from project files to choose which credential grant to use.
-- Send `Content-Type: application/json` exactly and do not send an `Origin`
-  header. Endpoints are POST-only. Do not attach secrets to URLs.
+- Only `https://127.0.0.1:17643` is supported. Require TLS 1.3. Do not use a
+  proxy, follow redirects, or use an endpoint other than this exact origin.
+- An invitation is `coffer-orchard-v2.` followed by unpadded base64url of a
+  JSON object with `endpoint`, `certificate` (base64url DER), and `code`.
+  Code and bearer token are 32 random bytes encoded as unpadded base64url.
+- Use dedicated TLS roots containing only the invitation certificate. Keep
+  normal hostname and certificate validation enabled. In Go, decode the
+  DER, parse it with `x509.ParseCertificate`, and add it to an empty
+  `x509.NewCertPool()`. Verify TLS before transmitting a code or token.
+- Normalize the actual Git fetch remote to `host/owner/name`, keeping
+  subgroup paths and non-default ports. Remove the scheme, username,
+  default port, trailing slash and final `.git` suffix. Lowercase the host
+  and, for `github.com` only, lowercase the path. Do not infer the remote
+  from project-controlled manifest values.
+- Coffer checks all vault profiles for an app already linked to that remote.
+  An optional exact `bundle_id` can disambiguate apps in a shared repo.
+  If the remote has no match, Coffer can match an *unlinked* app by exact
+  bundle ID. Bundle ID never bypasses an app's existing repository link
+  or substitutes a different app for a matched repository with a conflicting
+  bundle ID. A GitLab numeric project ID alone is not a remote path.
+  Zero matches or multiple remaining matches fail rather than guessing.
+- All requests are POSTs with `Content-Type: application/json` exactly.
+  Do not send an `Origin` header or put credentials in URLs. Responses
+  carry `Cache-Control: no-store`.
 
 ## HTTP exchange
 
-### Redeem an invitation
+### Pair the two apps
 
-`POST /v1/pair`
-
-```json
-{"code":"<one-time code from the invitation>"}
-```
-
-`200 OK`:
+`POST /v2/pair`
 
 ```json
-{"repository":"github.com/example/app","token":"<bearer token>","names":["BUILD_CERTIFICATE_BASE64","P12_PASSWORD"]}
+{"code":"<code from the invitation>"}
 ```
 
-Check that `repository` is the repository intended during pairing. Store
-`token` in the OS credential store, together with or keyed by the canonical
-repository identity. The certificate and approved names are not secrets.
-The code and token are 32 random bytes represented as unpadded base64url.
-Never persist a pairing code, log either credential, or put them in a
-repository config. If pairing succeeded but Orchard did not receive or save
-the token, create a new invitation rather than retrying the used code.
+`200 OK` returns `{"token":"<one vault-wide token>"}`. Do not retain the
+invitation. If the reply is lost after redemption, create a new code rather
+than reusing it.
 
-### Fetch values for a build
+### Discover the matched app and available signing inputs
 
-`POST /v1/values` with `Authorization: Bearer <token>`
+`POST /v2/lookup` with `Authorization: Bearer <token>`
 
 ```json
-{"repository":"github.com/example/app","names":["BUILD_CERTIFICATE_BASE64","P12_PASSWORD"]}
+{"repository":"github.com/example/app"}
 ```
 
-`200 OK`:
+Use `bundle_id` instead for a project that is not linked to a Git remote
+in Coffer, or alongside `repository` to disambiguate a shared remote.
 
 ```json
-{"values":{"BUILD_CERTIFICATE_BASE64":"<standard base64>","P12_PASSWORD":"<text>"}}
+{
+  "app":"Example",
+  "bundle_id":"com.example.app",
+  "team_id":"TEAMID",
+  "names":["BUILD_PROVISION_PROFILE_BASE64"],
+  "assets":[
+    {"id":"a23e4f","name":"iOS Distribution","kind":"profile","filename":"ios.mobileprovision","platforms":["iOS"]},
+    {"id":"b71cd2","name":"Android release","kind":"file","filename":"release.jks"}
+  ]
+}
 ```
 
-Ask for the subset required by the selected platform and build target.
-Coffer does not guess a profile, certificate, target or credentials. Item
-file mappings return standard padded base64. Text mappings return literal
-strings. Coffer does not return item paths, GitHub or GitLab account tokens,
-other apps' assets, or the full vault. There is no discovery or enumeration
-endpoint. The selected mapping IDs are held in the grant as well as their
-names. Replacing a mapping with a different one under the same name requires
-re-pairing. Editing an existing approved mapping or changing its confirmed
-profile takes effect on the next fetch.
+This is metadata only. `names` lists effective CI mapping names, including
+inherited values and app overrides. `assets` lists the app's own stored
+assets plus items from its vault profile's Globals (marked `shared:true`).
+Assets can include `detail` and `expires` when available. They have kinds
+`profile`, `p12`, `certificate`, `apikey`, `file`, and `secret`.
+Orchard can use direct asset IDs for certificates, provisioning files, App
+Store Connect keys, keystores or passwords without a CI mapping. Use
+target/platform metadata to choose exact items, and fail on ambiguity rather
+than guessing. An existing **app's own provisioning profile** CI mapping
+still requires its configured profile selection in Coffer.
 
-The request must contain 1–32 distinct CI variable names and fit in 16 KiB.
-Responses are private and marked `Cache-Control: no-store`. Treat a mismatch
-between requested and returned names as a failure. Missing or unauthorized
-values fail the **entire** request. Do not start a signing build with partial or
-stale values.
+### Fetch for the current build
+
+`POST /v2/values` with the same bearer and the same project selector:
+
+```json
+{
+  "repository":"github.com/example/app",
+  "names":["BUILD_PROVISION_PROFILE_BASE64"],
+  "assets":["b71cd2"]
+}
+```
+
+```json
+{
+  "values":{"BUILD_PROVISION_PROFILE_BASE64":"<standard base64>"},
+  "assets":{"b71cd2":{"kind":"file","filename":"release.jks","data":"<standard base64>","password":"<if stored on the item>"}}
+}
+```
+
+Each asset is keyed by ID and includes only applicable fields among
+`kind`, `filename`, `data`, `password`, `key_id`, and `issuer_id`.
+File contents use standard padded base64. CI text mappings are literal
+strings. Never treat `filename` as a filesystem path. The request must
+contain a total of 1–32 distinct requested names and/or asset IDs, be at
+most 16 KiB, and identify the app. An unavailable item, missing value, or
+unconfirmed profile fails the entire request. Coffer never reads credentials
+from other apps by asset ID and does not expose GitHub or GitLab connection
+tokens.
 
 | Result | Orchard action |
 | --- | --- |
-| Connection refused or TLS failure | Open and unlock Coffer. For a changed certificate, re-pair explicitly. |
-| `400` / `403` / `405` / `415` | Correct the request or local client settings. |
-| `401` | Pair again for an expired code or revoked token. If the token works for this repository, check that the requested names were approved. |
-| `409` | Check missing mappings, the selected provisioning profile, and payload size in Coffer. Re-pair after replacing an approved mapping. |
-| `503` | Coffer is unavailable or busy. Retry after checking it is unlocked. |
+| Connection refused or TLS failure | Open and unlock Coffer. If the pinned certificate changed, pair explicitly again. |
+| `400`, `403`, `405`, `415` | Correct the request or local HTTP client settings. |
+| `401` | Pair again using a fresh invitation. |
+| `404` | No matching app. Check the repository link or bundle ID stored in Coffer. |
+| `409` | Check for duplicate app matches, missing signing assets, unconfirmed profiles, or an oversized response. |
+| `503` | Check that Coffer is open and unlocked, then retry. |
 
 ## Build-runner responsibilities
 
-- Fetch just in time and treat responses as secrets. Never cache them, write
-  them into project files, log them, or pass them in command-line arguments.
-- Check trust in the working tree and build scripts separately from checking
-  the Git remote. A remote match does **not** make arbitrary local scripts safe
-  to run with signing credentials.
-- Pass only the needed values to the signing step. Use an isolated temporary
-  keychain or owner-only temporary directory as appropriate, and remove
-  injected files, environment state and signing material on success, failure
-  and cancellation. Do not inherit these credentials into unrelated tasks.
-- This local bridge is not a defense against malware running as the same OS
-  user or an already-compromised Orchard process. The invitation is
-  confidential during pairing. Do not share it outside the two apps.
+Only pair with an Orchard installation you trust. This connection can
+retrieve signing assets for matching apps across the unlocked vault. It is
+not a defense against malicious software running as the same OS user or a
+compromised Orchard process.
 
-A Coffer profile export does not include the bridge identity or grants.
-The Coffer side can be tested without Orchard by running the TLS protocol
-tests in `internal/orchard` and the app/vault pairing tests.
+Fetch just in time, validate that the response contains exactly what was
+requested, and pass secrets only to the signing step for a trusted checkout.
+A matching remote or bundle ID is not proof that untrusted build scripts
+are safe. Do not log the token, invitations, or received values, and do not
+cache material or write it into the project. Use isolated temporary keychains
+and owner-only temporary files as appropriate. Clean up on success, failure,
+and cancellation.
