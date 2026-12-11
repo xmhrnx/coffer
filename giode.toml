@@ -3,8 +3,8 @@
 
 [app]
 name = "Coffer"
-id = "com.coffer.vault"            # reverse-DNS, unique to your app; stores never let it change
-version = "0.1.0"
+id = "app.coffer"            # reverse-DNS, unique to your app; stores never let it change
+version = "1.1.0"
 build = 1                    # raise for every store upload (giode bump)
 icon = "assets/icon.png"     # replace the placeholder (see assets/README.md)
 package = "."

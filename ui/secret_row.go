@@ -38,6 +38,9 @@ func newSecretRow(r *Root) *secretRow {
 
 		r.clip.copy(v, s.secret.Name)
 	})
+	s.profile = newPillButton("Choose profile", "profile", toneQuiet).handle(func() {
+		r.profileDlg.open(s.app, s.secret.CISecret)
+	})
 	s.include = giode.Input.Switch("").OnChange(func(on bool) {
 		a, id := s.app, s.secret.ID
 
@@ -57,9 +60,7 @@ func newSecretRow(r *Root) *secretRow {
 			r.secretDlg.openEdit(s.app, s.secret.CISecret)
 		}
 	})
-	s.profile = newPillButton("Choose profile", "profile", toneQuiet).handle(func() {
-		r.profileDlg.open(s.app, s.secret.CISecret)
-	})
+
 	s.remove = newIconButton("trash", "Delete secret").dangerous().handle(func() {
 		a, sec := s.app, s.secret.CISecret
 		r.confirm.ask("Delete "+sec.Name+"?", "Only the mapping is removed from Coffer; repositories you pushed it to keep their copy.",
