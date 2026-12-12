@@ -1,0 +1,53 @@
+package navigation
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"coffer/internal/vault"
+	"coffer/ui/controls"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func AppRow(s giode.PressState, a *vault.App, sp *vault.Space, selected bool, tip *giode.TooltipElement) giode.Element {
+
+	bg := ""
+
+	switch {
+	case selected:
+		bg = "theme.selected"
+	case s.Hovered:
+		bg = "theme.hover"
+	}
+
+	sub := a.BundleID
+	if sub == "" {
+		sub = fmt.Sprintf("%d items", len(a.Items))
+	}
+
+	trail := []giode.Element{<text style={{Color: "theme.faint", FontSize: 11.5}} props={strconv.Itoa(len(a.Items))} />}
+	if issues := sp.Issues(a, time.Now()); len(issues) > 0 {
+		tip.SetContent(strings.Join(issues, "\n"))
+		trail = append([]giode.Element{tip}, trail...)
+	}
+
+	return <row style={{
+		       Width: "fill", Align: "center", Gap: 11, Padding: giode.SymmetricInset(10, 8),
+		       BorderRadius: 9, Background: bg, Cursor: "pointer", Wrap: "nowrap",
+	       }}>
+		       {controls.Avatar(a.Name, a.Color, 32)}
+		       <stack style={{FlexGrow: 1, Gap: 2}}>
+			       <text style={{
+				       Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
+				       TextOverflow: giode.TextOverflowEllipsis,
+			       }} props={a.Name} />
+			       <text style={{Color: "theme.muted", FontSize: 11.5, TextOverflow: giode.TextOverflowEllipsis}} props={sub} />
+		       </stack>
+		       <row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
+			       {...trail}
+		       </row>
+	       </row>
+}

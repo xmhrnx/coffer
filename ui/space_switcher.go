@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"coffer/ui/navigation"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -56,4 +58,8 @@ func (s *spaceSwitcher) rebuild() {
 		Separator().
 		Item("Export…", func() { r.exportDlg.open() }).
 		Item("Import…", func() { r.importDlg.open() })
+}
+
+func (s *spaceSwitcher) face(p giode.PressState) giode.Element {
+	return navigation.Switcher(p, s.root.data, len(s.root.all.Spaces), s.menu.Opened())
 }

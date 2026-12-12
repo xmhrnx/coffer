@@ -2,6 +2,9 @@ package ui
 
 import (
 	"coffer/ui/controls"
+	"coffer/ui/settings"
+
+	"github.com/xmhrnx/giode/v2"
 )
 
 type orchardSettings struct {
@@ -54,4 +57,22 @@ func (d *orchardSettings) cancelPairing() {
 		o.stop()
 	}
 	d.err = ""
+}
+
+func (d *orchardSettings) view() giode.Element {
+	link := &d.root.orchard
+	return settings.Orchard{
+		Paired:     link.paired(),
+		Pending:    link.activeInvite() != "",
+		Writes:     link.paired() && d.root.all.Orchard.Writes,
+		Confirming: d.confirming,
+		Offline:    link.err,
+		Err:        d.err,
+		Connect:    d.connect,
+		Cancel:     d.cancel,
+		Copy:       d.copy,
+		Keep:       d.keep,
+		Revoke:     d.revoke,
+		Disconnect: d.disconnect,
+	}.View()
 }

@@ -1,0 +1,44 @@
+package transfer
+
+import (
+	"fmt"
+
+	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func FilePicker(s giode.PressState, name string, size int, picked bool) giode.Element {
+	border := "theme.border"
+	if s.Hovered {
+		border = "theme.primary"
+	}
+
+	st := giode.Styles{
+		Width: -1, BorderRadius: 12, BorderWidth: 1, BorderColor: border, Background: "theme.field",
+		Cursor: "pointer", Align: "center", Wrap: "nowrap",
+	}
+	if !picked {
+		return <stack style={st.With(giode.Styles{Padding: giode.UniformInset(22), Gap: 8})}>
+			       {controls.Icon("upload", 24, "theme.primary")}
+			       <text style={{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}}>Choose an export file…</text>
+			       <text style={theme.MutedText} props={vault.ExportExt + " — or drop it on the window"} />
+		       </stack>
+	}
+
+	return <row style={st.With(giode.Styles{Padding: giode.UniformInset(14), Gap: 12})}>
+		       <box style={{
+			       Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix("#7C83FF", "theme.surface", 0.16),
+			       Align: "center", Justify: "center",
+		       }}>
+			       {controls.Icon("archive", 19, "#7C83FF")}
+		       </box>
+		       <stack style={{FlexGrow: 1, Gap: 3}}>
+			       <text style={{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold, TextOverflow: giode.TextOverflowEllipsis}} props={name} />
+			       <text style={{Color: "theme.muted", FontSize: 12}} props={fmt.Sprintf("Encrypted · %.1f KB", float64(size)/1024)} />
+		       </stack>
+		       <text style={{Color: "theme.primary", FontSize: 12.5, FontWeight: giode.FontWeightMedium}}>Change</text>
+	       </row>
+}

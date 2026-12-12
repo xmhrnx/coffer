@@ -11,6 +11,7 @@ import (
 	"coffer/ui/controls"
 	"coffer/ui/format"
 	"coffer/ui/theme"
+	"coffer/ui/transfer"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -150,4 +151,18 @@ func (d *exportDialog) commit() {
 			}
 		})
 	}()
+}
+
+func (d *exportDialog) content() giode.Element {
+
+	return transfer.Export{
+		Count:   len(d.root.all.Spaces),
+		Profile: d.root.data.Name,
+		Scope:   d.scope,
+		Pass:    d.pass,
+		Confirm: d.confirm,
+		Cancel:  d.cancel,
+		Save:    d.save,
+		Err:     d.err,
+	}.View()
 }

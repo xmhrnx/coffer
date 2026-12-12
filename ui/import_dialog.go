@@ -9,6 +9,7 @@ import (
 	"coffer/ui/controls"
 	"coffer/ui/format"
 	"coffer/ui/theme"
+	"coffer/ui/transfer"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -160,7 +161,7 @@ func (d *importDialog) commit() {
 
 				if err != nil {
 					d.next.Set("Open", "lock")
-					d.err = sentence(err.Error())
+					d.err = format.Sentence(err.Error())
 
 					return
 				}
@@ -177,4 +178,22 @@ func (d *importDialog) commit() {
 			r.toasts.Show(giode.ToastSuccess, "Imported "+format.Count(len(spaces), "profile"))
 		}
 	}
+}
+
+func (d *importDialog) fileZone(s giode.PressState) giode.Element {
+	return transfer.FilePicker(s, d.fileName, len(d.file), d.file != nil)
+}
+
+func (d *importDialog) content() giode.Element {
+
+	return transfer.Import{
+		Vault:  d.root.all,
+		Spaces: d.spaces,
+		Picked: d.file != nil,
+		Pick:   d.pick,
+		Pass:   d.pass,
+		Cancel: d.cancel,
+		Next:   d.next,
+		Err:    d.err,
+	}.View()
 }

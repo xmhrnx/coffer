@@ -1,0 +1,36 @@
+package shell
+
+import (
+	"coffer/ui/controls"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func Lock(method, lockErr string, unlock giode.Element) giode.Element {
+
+	status := <text style={{Color: "theme.muted", FontSize: 13.5, TextAlign: giode.TextAlignCenter, MaxWidth: 380, LineHeight: 20}} props={"Your provisioning profiles, certificates and passwords are encrypted. " +
+		          "The key never leaves your Mac's Keychain."} />
+
+	var note giode.Element = <text style={{Color: "theme.faint", FontSize: 12}} props={"Use " + method + " or your Mac password"} />
+	if lockErr != "" {
+		note = <row style={{Gap: 6, Align: "center"}}>
+			       {controls.Icon("alert", 14, "theme.danger")}
+			       <text style={{Color: "theme.danger", FontSize: 12.5, MaxWidth: 420}} props={lockErr} />
+		       </row>
+	}
+
+	return <stack style={{
+		       Width: "fill", Height: "fill", Align: "center", Justify: "center",
+		       BackgroundGradient: giode.Linear(180, "theme.background", giode.Mix("theme.primary", "theme.background", 0.07)),
+	       }}>
+		       {emblem()}
+		       <box style={{Height: 28}} />
+		       <text style={{Color: "theme.text", FontSize: 26, FontWeight: giode.FontWeightBold}}>Coffer is locked</text>
+		       <box style={{Height: 10}} />
+		       {status}
+		       <box style={{Height: 32}} />
+		       {unlock}
+		       <box style={{Height: 14}} />
+		       {note}
+	       </stack>
+}

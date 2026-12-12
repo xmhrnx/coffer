@@ -7,6 +7,8 @@ import (
 	"coffer/internal/apple"
 	"coffer/internal/vault"
 	"coffer/ui/controls"
+	"coffer/ui/items"
+	"coffer/ui/secrets"
 	"coffer/ui/theme"
 
 	"gioui.org/layout"
@@ -58,7 +60,7 @@ func (d *profileDialog) open(a *vault.App, s *vault.CISecret) {
 		}
 		detail := strings.Join(details, " · ")
 		choices = append(choices, secretChoice{group: "This app's profiles", name: p.Name, detail: detail,
-			itemID: p.ID, icon: "profile", color: kindStyles[vault.KindProfile].color})
+			itemID: p.ID, icon: "profile", color: items.Kinds[vault.KindProfile].Color})
 	}
 	if len(choices) == 1 {
 		selected = 0 // one suggested option, never persisted without Save
@@ -94,4 +96,24 @@ func (r *Root) promptForProfile(a *vault.App) {
 	if pending := r.data.PendingProfileSecrets(a); len(pending) != 0 && len(a.ProvisioningProfiles()) != 0 {
 		r.profileDlg.open(a, pending[0].CISecret)
 	}
+}
+
+func (d *profileDialog) content() giode.Element {
+	if d.app == nil {
+		return nil
+	}
+	var name, info string
+	if len(d.picker.choices) == 1 {
+		name = d.picker.choices[0].name
+		info = d.picker.choices[0].detail
+	}
+	return secrets.ProfilePicker{
+		Count:    len(d.picker.choices),
+		Name:     name,
+		Detail:   info,
+		Subtitle: d.secret.Name + " · " + d.app.Name,
+		List:     d.picker.view(),
+		Cancel:   d.cancel,
+		Save:     d.save.SetDisabled(d.picker.selected < 0),
+	}.View()
 }

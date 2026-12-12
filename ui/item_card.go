@@ -7,26 +7,11 @@ import (
 
 	"coffer/internal/vault"
 	"coffer/ui/controls"
+	"coffer/ui/items"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
 )
-
-// kindStyle is how an item kind is labelled and colored.
-type kindStyle struct {
-	label string
-	icon  string
-	color string
-}
-
-var kindStyles = map[vault.Kind]kindStyle{
-	vault.KindProfile:     {"Provisioning profile", "profile", "#818CF8"},
-	vault.KindP12:         {"Certificate + private key", "certificate", "#F5B544"},
-	vault.KindCertificate: {"Certificate only, no private key", "certificate", "#2DD4BF"},
-	vault.KindAPIKey:      {"App Store Connect key", "key", "#F472B6"},
-	vault.KindSecret:      {"Password", "secret", "#38BDF8"},
-	vault.KindFile:        {"File", "file", "#94A3B8"},
-}
 
 // itemCard shows one stored item with buttons to copy what CI and
 // build scripts need from it.
@@ -67,7 +52,7 @@ func newItemCard(r *Root) *itemCard {
 func (c *itemCard) subtitle() string {
 	it := c.item
 
-	parts := []string{kindStyles[it.Kind].label}
+	parts := []string{items.Kinds[it.Kind].Label}
 	if it.Detail != "" {
 		parts = append(parts, it.Detail)
 	}
@@ -117,4 +102,21 @@ func (c *itemCard) export() {
 
 		r.toasts.Show(giode.ToastSuccess, "Saved "+name)
 	}()
+}
+
+func (c *itemCard) with(a *vault.App, it *vault.Item) giode.Element {
+	c.app, c.item = a, it
+	return items.Card{
+		Item:     c.item,
+		Subtitle: c.subtitle(),
+		Revealed: c.revealed,
+		Reveal:   c.reveal,
+		Password: c.password,
+		B64:      c.b64,
+		Install:  c.install,
+		SaveFile: c.saveFile,
+		Remove:   c.remove,
+		KeyID:    c.keyID,
+		Issuer:   c.issuer,
+	}.View()
 }

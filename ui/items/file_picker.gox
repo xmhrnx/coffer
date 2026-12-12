@@ -1,0 +1,72 @@
+package items
+
+import (
+	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+type FilePicker struct {
+	Hovered, Picked, Verified bool
+	Kind                      vault.Kind
+	FileName                  string
+	Preview                   *vault.Item
+}
+
+func (d FilePicker) View() giode.Element {
+	border := "theme.border"
+	if d.Hovered {
+		border = "theme.primary"
+	}
+
+	st := giode.Styles{
+		Width: -1, BorderRadius: 12, BorderWidth: 1, BorderColor: border, Background: "theme.field",
+		Cursor: "pointer", Align: "center", Wrap: "nowrap",
+	}
+	if !d.Picked {
+		return <stack style={st.With(giode.Styles{Padding: giode.UniformInset(22), Gap: 8})}>
+			       {controls.Icon("upload", 24, "theme.primary")}
+			       <text style={{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}}>Choose a file…</text>
+			       <text style={theme.MutedText}>.mobileprovision  .provisionprofile  .p12  .cer  .p8 — or drop it on the window</text>
+		       </stack>
+	}
+
+	ks := Kinds[d.Kind]
+
+	detail := ks.Label
+	if d.Preview != nil && d.Preview.Detail != "" {
+		detail = d.Preview.Detail
+	}
+
+	var status giode.Element = <text style={{Color: "theme.primary", FontSize: 12.5, FontWeight: giode.FontWeightMedium}}>Change</text>
+
+	if d.Kind == vault.KindP12 {
+		if d.Verified {
+			status = <row style={{Gap: 4, Align: "center"}}>
+				         {controls.Icon("check", 14, "theme.success")}
+				         <text style={{Color: "theme.success", FontSize: 12}}>Password verified</text>
+			         </row>
+		} else {
+			status = <row style={{Gap: 4, Align: "center"}}>
+				         {controls.Icon("lock", 13, "theme.warning")}
+				         <text style={{Color: "theme.warning", FontSize: 12}}>Needs password</text>
+			         </row>
+		}
+	}
+
+	return <row style={st.With(giode.Styles{Padding: giode.UniformInset(14), Gap: 12})}>
+		       <box style={{
+			       Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix(ks.Color, "theme.surface", 0.16),
+			       Align: "center", Justify: "center",
+		       }}>
+			       {controls.Icon(ks.Icon, 19, ks.Color)}
+		       </box>
+		       <stack style={{FlexGrow: 1, Gap: 3}}>
+			       <text style={{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold, TextOverflow: giode.TextOverflowEllipsis}} props={d.FileName} />
+			       <text style={{Color: "theme.muted", FontSize: 12, TextOverflow: giode.TextOverflowEllipsis}} props={detail} />
+		       </stack>
+		       {status}
+	       </row>
+}

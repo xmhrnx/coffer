@@ -1,0 +1,74 @@
+package items
+
+import (
+	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+type Editor struct {
+	App                                                                 *vault.App
+	Kind                                                                vault.Kind
+	IsSecret                                                            bool
+	Tabs, Pick, Secret, Password, KeyID, IssuerID, Install, Cancel, Add giode.Element
+	Name                                                                *giode.InputElement
+	Err                                                                 string
+}
+
+func (d Editor) View() giode.Element {
+	var title string
+	if d.App != nil {
+		title = "Add to " + d.App.Name
+	}
+
+	color := theme.Accents[0].From
+	if d.App != nil {
+		color = theme.AccentFor(d.App.Color).From
+	}
+
+	kids := []giode.Element{
+		controls.DialogHeader("lock", color, title, "Encrypted in your vault the moment you add it"),
+		d.Tabs,
+	}
+	if d.IsSecret {
+		kids = append(kids,
+			controls.FormField("Name", d.Name.Placeholder("App-specific password for notarytool")),
+			controls.FormField("Value", d.Secret),
+		)
+	} else {
+		kids = append(kids, d.Pick, controls.FormField("Name", d.Name.Placeholder("Taken from the file")))
+		switch d.Kind {
+		case vault.KindP12:
+			kids = append(kids, controls.FormField("Password", d.Password), d.Install)
+		case vault.KindCertificate:
+			kids = append(kids, d.Install)
+		case vault.KindAPIKey:
+			kids = append(kids, <row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
+				                    <box style={{FlexGrow: 2}}>
+					                    {controls.FormField("Key ID", d.KeyID)}
+				                    </box>
+				                    <box style={{FlexGrow: 3}}>
+					                    {controls.FormField("Issuer ID", d.IssuerID)}
+				                    </box>
+			                    </row>)
+		}
+	}
+
+	if d.Err != "" {
+		kids = append(kids, <row style={{Gap: 6, Align: "center"}}>
+			                    {controls.Icon("alert", 14, "theme.danger")}
+			                    <text style={{Color: "theme.danger", FontSize: 12.5}} props={d.Err} />
+		                    </row>)
+	}
+
+	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
+		                    {d.Cancel}
+		                    {d.Add}
+	                    </row>)
+
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {...kids}
+	       </stack>
+}

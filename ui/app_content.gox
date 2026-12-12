@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/detail"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -10,7 +12,7 @@ func (v *appView) content() giode.Element {
 		return <box />
 	}
 
-	kids := []giode.Element{v.header(a), v.stats(a), v.secrets.view(a)}
+	kids := []giode.Element{detail.Header(a, v.add, v.edit, v.remove), detail.Stats(a), v.secrets.view(a)}
 	anyItems := false
 
 	for _, s := range sections {
@@ -25,7 +27,7 @@ func (v *appView) content() giode.Element {
 	}
 
 	if !anyItems {
-		kids = append(kids, v.emptyApp(a))
+		kids = append(kids, detail.Empty(a, v.addMore))
 	}
 
 	return <stack style={{Width: "fill", MaxWidth: 980, Gap: 26, Padding: giode.Inset{Top: 28, Left: 36, Right: 36, Bottom: 48}}}>

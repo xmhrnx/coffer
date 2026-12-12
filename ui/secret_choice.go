@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"coffer/internal/vault"
+	"coffer/ui/items"
 )
 
 // secretChoice is one entry of the secret dialog's value list.
@@ -43,8 +44,8 @@ func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
 		{group: general, name: idsFrom + " bundle ID", icon: "package", color: gray, source: vault.SourceBundleID},
 		{group: general, name: idsFrom + " team ID", icon: "certificate", color: gray, source: vault.SourceTeamID},
 		{
-			group: general, name: idsFrom + " provisioning profile", field: "base64", icon: kindStyles[vault.KindProfile].icon,
-			color: kindStyles[vault.KindProfile].color, source: vault.SourceProfile,
+			group: general, name: idsFrom + " provisioning profile", field: "base64", icon: items.Kinds[vault.KindProfile].Icon,
+			color: items.Kinds[vault.KindProfile].Color, source: vault.SourceProfile,
 		},
 	}
 
@@ -60,11 +61,11 @@ func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
 		}
 
 		for _, it := range owner.Items {
-			ks := kindStyles[it.Kind]
+			ks := items.Kinds[it.Kind]
 			detail := itemDetail(it)
 
 			add := func(field string, src vault.Source) {
-				out = append(out, secretChoice{group: group, name: it.Name, field: field, detail: detail, icon: ks.icon, color: ks.color, source: src, itemID: it.ID})
+				out = append(out, secretChoice{group: group, name: it.Name, field: field, detail: detail, icon: ks.Icon, color: ks.Color, source: src, itemID: it.ID})
 			}
 			if len(it.Data) > 0 {
 				add("base64", vault.SourceBase64)
@@ -89,7 +90,7 @@ func (d *secretDialog) buildChoices(a *vault.App) []secretChoice {
 
 // itemDetail is the kind, expiry and file of it, on one line.
 func itemDetail(it *vault.Item) string {
-	parts := []string{kindStyles[it.Kind].label}
+	parts := []string{items.Kinds[it.Kind].Label}
 	if l := vault.ExpiryLabel(it.Expires, time.Now()); l != "" {
 		parts = append(parts, l)
 	}

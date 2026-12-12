@@ -1,0 +1,41 @@
+package transfer
+
+import (
+	"coffer/internal/vault"
+	"coffer/ui/controls"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+type Import struct {
+	Vault                    *vault.Data
+	Spaces                   []*vault.Space
+	Picked                   bool
+	Pick, Pass, Cancel, Next giode.Element
+	Err                      string
+}
+
+func (d Import) View() giode.Element {
+	kids := []giode.Element{controls.DialogHeader("upload", "#7C83FF", "Import", "Profiles exported from Coffer on another Mac")}
+	if d.Spaces == nil {
+		kids = append(kids, d.Pick)
+		if d.Picked {
+			kids = append(kids, controls.FormField("Passphrase", d.Pass))
+		}
+	} else {
+		kids = append(kids, plan(d.Vault, d.Spaces))
+	}
+
+	if d.Err != "" {
+		kids = append(kids, controls.ErrorLine(d.Err))
+	}
+
+	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
+		                    {d.Cancel}
+		                    {d.Next}
+	                    </row>)
+
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {...kids}
+	       </stack>
+}

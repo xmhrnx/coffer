@@ -1,0 +1,44 @@
+package items
+
+import (
+	"coffer/internal/vault"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (c Card) actions() giode.Element {
+	it := c.Item
+
+	var left []giode.Element
+	if len(it.Data) > 0 {
+		left = append(left, c.B64)
+	}
+
+	if it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate {
+		left = append(left, c.Install)
+	}
+
+	if it.KeyID != "" {
+		left = append(left, c.KeyID.Set("Key ID  "+it.KeyID, "copy"))
+	}
+
+	if it.IssuerID != "" {
+		left = append(left, c.Issuer.Set("Issuer ID", "copy"))
+	}
+
+	right := []giode.Element{}
+	if len(it.Data) > 0 {
+		right = append(right, c.SaveFile)
+	}
+
+	right = append(right, c.Remove)
+
+	return <row style={{Width: "fill", Align: "center", Justify: "space-between", Wrap: "nowrap"}}>
+		       <row style={{Gap: 8, Align: "center"}}>
+			       {...left}
+		       </row>
+		       <row style={{Gap: 2, Align: "center"}}>
+			       {...right}
+		       </row>
+	       </row>
+}

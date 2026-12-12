@@ -9,6 +9,7 @@ import (
 
 	"coffer/internal/apple"
 	"coffer/internal/vault"
+	"coffer/ui/items"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
@@ -128,7 +129,7 @@ func fileError(k vault.Kind, err error) string {
 		return "This .p8 doesn't hold a private key."
 	}
 
-	what := strings.ToLower(kindStyles[k].label)
+	what := strings.ToLower(items.Kinds[k].Label)
 	if k == vault.KindCertificate {
 		what = "certificate"
 	}

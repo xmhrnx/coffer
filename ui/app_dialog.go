@@ -6,6 +6,7 @@ import (
 
 	"coffer/internal/vault"
 	"coffer/ui/controls"
+	"coffer/ui/detail"
 	"coffer/ui/theme"
 
 	"gioui.org/layout"
@@ -127,4 +128,22 @@ func repoPath(s, host string) string {
 	}
 
 	return strings.Trim(strings.TrimSuffix(s, ".git"), "/")
+}
+
+func (d *appDialog) content() giode.Element {
+
+	return detail.Editor{
+		Editing:  d.editing,
+		Color:    d.color,
+		Name:     d.name,
+		BundleID: d.bundleID,
+		TeamID:   d.teamID,
+		GitHub:   d.github,
+		GitLab:   d.gitlab,
+		Notes:    d.notes,
+		Swatches: controls.Swatches(d, &d.color),
+		Cancel:   d.cancel,
+		Save:     d.save,
+		Err:      d.err,
+	}.View()
 }

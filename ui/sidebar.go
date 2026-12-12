@@ -3,6 +3,7 @@ package ui
 import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
+	"coffer/ui/navigation"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -40,4 +41,22 @@ func newSidebar(r *Root) *sidebar {
 	s.list = giode.Scroll(s.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}})
 
 	return s
+}
+
+func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
+	return navigation.GlobalsRow(p, s.root.data, s.root.selectedID == vault.GlobalsID, s.gIssues)
+}
+
+func (s *sidebar) view() giode.Element {
+
+	return navigation.Sidebar{
+		Count:     len(s.root.data.Apps),
+		Spaces:    s.spaces.view(),
+		Search:    s.search,
+		Globals:   s.globals,
+		FromRepos: s.fromRepos,
+		Add:       s.add,
+		List:      s.list,
+		Settings:  s.conns,
+	}.View()
 }

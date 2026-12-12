@@ -7,6 +7,8 @@ import (
 	"coffer/internal/forge"
 	"coffer/internal/vault"
 	"coffer/ui/controls"
+	"coffer/ui/format"
+	"coffer/ui/repository"
 	"coffer/ui/theme"
 
 	"gioui.org/layout"
@@ -137,7 +139,7 @@ func (d *repoDialog) show(k forgeKind) {
 
 			if err != nil {
 				if d.kind == k {
-					d.err = sentence(err.Error())
+					d.err = format.Sentence(err.Error())
 				}
 
 				return
@@ -193,4 +195,30 @@ func (d *repoDialog) find(path string) (forge.Repo, bool) {
 	}
 
 	return forge.Repo{}, false
+}
+
+func (d *repoDialog) content() giode.Element {
+
+	return repository.Picker{
+		ShowTabs: len(d.kinds) > 1,
+		Count:    d.count(),
+		Tabs:     d.tabs,
+		Search:   d.search,
+		List:     d.list,
+		Cancel:   d.cancel,
+		Add:      d.add,
+		Err:      d.err,
+	}.View()
+}
+
+func (d *repoDialog) row(path string, s giode.PressState) giode.Element {
+	repo, ok := d.find(path)
+	if !ok {
+		return nil
+	}
+
+	app := d.linked(path)
+	on := d.picked[path]
+
+	return repository.Row(repo, app, on, s)
 }

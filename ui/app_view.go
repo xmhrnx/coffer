@@ -3,6 +3,7 @@ package ui
 import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
+	"coffer/ui/detail"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -63,3 +64,15 @@ func newAppView(r *Root) *appView {
 
 // reset scrolls back to the top, for a newly selected app.
 func (v *appView) reset() { v.scroll.ScrollTo(0) }
+
+func (v *appView) section(a *vault.App, title string, items []*vault.Item) giode.Element {
+	r := v.root
+
+	cards := make([]giode.Element, 0, len(items))
+	for _, it := range items {
+		c := r.rows.items.Get(it.ID, func() *itemCard { return newItemCard(r) })
+		cards = append(cards, c.with(a, it))
+	}
+
+	return detail.ItemSection(title, cards)
+}

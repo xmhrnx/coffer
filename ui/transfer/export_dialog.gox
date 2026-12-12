@@ -1,0 +1,53 @@
+package transfer
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/format"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+type Export struct {
+	Count                       int
+	Profile                     string
+	Scope                       *giode.SegmentedElement
+	Pass, Confirm, Cancel, Save giode.Element
+	Err                         string
+}
+
+func (d Export) View() giode.Element {
+
+	several := d.Count > 1
+	sub := "All " + format.Count(d.Count, "profile")
+
+	switch {
+	case !several:
+		sub = d.Profile
+	case d.Scope.Selected() == 1:
+		sub = "Only " + d.Profile
+	}
+
+	kids := []giode.Element{controls.DialogHeader("download", "#34D399", "Export", sub)}
+	if several {
+		kids = append(kids, d.Scope)
+	}
+
+	kids = append(kids,
+		<text style={{Color: "theme.muted", FontSize: 12.5, LineHeight: 18}} props={"Apps, items, passwords, CI secrets and GitHub and GitLab tokens go into one file, encrypted with a passphrase. " +
+			"Coffer asks for it when you import the file on another Mac, and can't recover it if it's forgotten."} />,
+		controls.FormField("Passphrase", d.Pass),
+		controls.FormField("Confirm passphrase", d.Confirm),
+	)
+	if d.Err != "" {
+		kids = append(kids, controls.ErrorLine(d.Err))
+	}
+
+	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
+		                    {d.Cancel}
+		                    {d.Save}
+	                    </row>)
+
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {...kids}
+	       </stack>
+}

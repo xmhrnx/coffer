@@ -8,6 +8,7 @@ import (
 	"coffer/internal/forge"
 	"coffer/internal/vault"
 	"coffer/ui/controls"
+	"coffer/ui/settings"
 	"coffer/ui/theme"
 
 	"gioui.org/layout"
@@ -152,12 +153,23 @@ func (d *settingsDialog) commit() {
 	d.close()
 }
 
-var settingsRow = giode.Styles{Width: -1, Gap: 16, Wrap: giode.WrapNoWrap, Align: giode.AlignStretch}
-
-var settingsCard = theme.Card.With(giode.Styles{
-	FlexGrow: 1, Justify: giode.JustifySpaceBetween, Gap: 10, Padding: giode.UniformInset(14), Background: "theme.raised",
-})
-
-var settingsTitle = giode.Styles{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}
-
 func (d *settingsDialog) resetDefaults() { d.generator.reset(vault.DefaultPasswordOptions()) }
+
+func (d *settingsDialog) content() giode.Element {
+
+	return settings.Page{
+		Reason:      d.reason,
+		GitHubState: d.githubState,
+		GitLabState: d.gitlabState,
+		GitHubToken: d.githubToken,
+		GitLabToken: d.gitlabToken,
+		GitLabURL:   d.gitlabURL,
+		CheckGitHub: d.checkGitHub,
+		CheckGitLab: d.checkGitLab,
+		Orchard:     d.orchard.view(),
+		Generator:   d.generator.view(),
+		Defaults:    d.defaults,
+		Cancel:      d.cancel,
+		Save:        d.save,
+	}.View()
+}

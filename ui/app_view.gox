@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/detail"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -9,7 +11,7 @@ func (v *appView) view() giode.Element {
 
 	var body giode.Element
 	if r.selected() == nil {
-		body = v.welcome()
+		body = detail.Welcome(v.first)
 	} else {
 		body = v.scroll
 	}
@@ -18,7 +20,7 @@ func (v *appView) view() giode.Element {
 	if _, dragging := r.app.FileDrag(); dragging && r.selected() != nil {
 		return <box style={st}>
 			       {body}
-			       {v.dropOverlay()}
+			       {detail.DropOverlay(r.selected())}
 		       </box>
 	}
 
