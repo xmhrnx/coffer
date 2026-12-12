@@ -78,7 +78,7 @@ func (s *sidebar) rows() giode.Element {
 
 	rows := make([]giode.Element, 0, len(apps)+1)
 	for _, a := range apps {
-		row := giode.Keyed(s, a.ID, func() *appRow { return newAppRow(r) })
+		row := r.rows.apps.Get(a.ID, func() *appRow { return newAppRow(r) })
 		rows = append(rows, row.with(a, a.ID == r.selectedID))
 	}
 

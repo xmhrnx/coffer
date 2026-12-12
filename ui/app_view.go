@@ -200,7 +200,7 @@ func (v *appView) section(a *vault.App, title string, items []*vault.Item) giode
 
 	cards := make([]giode.Element, 0, len(items))
 	for _, it := range items {
-		c := giode.Keyed(v, it.ID, func() *itemCard { return newItemCard(r) })
+		c := r.rows.items.Get(it.ID, func() *itemCard { return newItemCard(r) })
 		cards = append(cards, c.with(a, it))
 	}
 

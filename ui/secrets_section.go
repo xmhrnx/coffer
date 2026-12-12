@@ -59,7 +59,7 @@ func (s *secretsSection) view(a *vault.App) giode.Element {
 			rows = append(rows, giode.Box(giode.Styles{Width: -1, Height: 1, Background: "theme.border"}))
 		}
 
-		row := giode.Keyed(s, a.ID+"/"+e.ID, func() *secretRow { return newSecretRow(r) })
+		row := r.rows.secrets.Get(a.ID+"/"+e.ID, func() *secretRow { return newSecretRow(r) })
 		rows = append(rows, row.with(a, e))
 	}
 

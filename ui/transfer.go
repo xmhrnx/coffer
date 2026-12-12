@@ -454,9 +454,8 @@ func (d *importDialog) fileZone(s giode.PressState) giode.Element {
 	)
 }
 
-// releaseMemory hands the passphrase hash's working memory (scrypt
-// takes 128 MB) back to the system at once, rather than leaving it in
-// the heap of an app that may sit idle for hours.
+// releaseMemory returns unused heap pages after locking the vault or
+// hashing an export passphrase (scrypt uses 128 MB). Run off the UI thread.
 func releaseMemory() { debug.FreeOSMemory() }
 
 // sentence capitalizes msg's first letter.

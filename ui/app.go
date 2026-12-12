@@ -25,6 +25,7 @@ type Root struct {
 
 	all        *vault.Data  // the whole vault; nil while locked
 	data       *vault.Space // the profile shown; nil while locked
+	rows       *vaultRows
 	selectedID string
 	unlocking  bool
 	lockErr    string
@@ -56,6 +57,40 @@ type Root struct {
 	pushing       map[pushTarget]bool
 	pushProgress  map[pushTarget]string
 	pushingSecret map[string]bool // single secrets being pushed, by secretKey
+}
+
+// The rows hold pointers into decrypted apps, including their files. Giode's
+// global keyed state expires after 60 unused frames, which may never happen
+// while locked. Keep these caches only for the current unlock.
+type vaultRows struct {
+	apps    *giode.KeyedCache[string, *appRow]
+	items   *giode.KeyedCache[string, *itemCard]
+	secrets *giode.KeyedCache[string, *secretRow]
+}
+
+func newVaultRows() *vaultRows {
+	return &vaultRows{
+		apps:    giode.NewKeyedCache[string, *appRow](),
+		items:   giode.NewKeyedCache[string, *itemCard](),
+		secrets: giode.NewKeyedCache[string, *secretRow](),
+	}
+}
+
+// Input handlers can outlive their last layout. Detach their models even
+// if the renderer still holds a reference to a button or its callback.
+func (v *vaultRows) detach() {
+	v.apps.Range(func(_ string, row *appRow) bool {
+		row.app = nil
+		return true
+	})
+	v.items.Range(func(_ string, card *itemCard) bool {
+		card.app, card.item, card.revealed = nil, nil, false
+		return true
+	})
+	v.secrets.Range(func(_ string, row *secretRow) bool {
+		row.app, row.secret = nil, vault.Effective{}
+		return true
+	})
 }
 
 // New creates the interface for app, reading and writing store.
@@ -155,6 +190,8 @@ func (r *Root) Unlock() {
 				return
 			}
 
+			r.lock.method = ""
+			r.rows = newVaultRows()
 			r.all, r.data = data, data.CurrentSpace()
 			if data.Orchard.Paired() {
 				if err := r.orchard.start(); err != nil {
@@ -207,11 +244,22 @@ func (r *Root) lockNow() {
 	r.importDlg.close()
 	r.repoDlg.close()
 	r.sidebar.spaces.menu.Close()
-	r.all, r.data = nil, nil
+
+	// Hidden dialogs can still own apps or closures over a whole profile.
+	r.appDlg.editing = nil
+	r.itemDlg.app = nil
+	r.confirm.onConfirm = nil
+	r.installDlg.item = nil
+	r.spaceDlg.editing = nil
+	r.rows.detach()
+	r.rows, r.all, r.data = nil, nil, nil
 	r.endSession()
 	r.startSession()
 	r.store.Lock()
 	r.detail.reset()
+
+	// The idle lock screen may not allocate enough to trigger another GC.
+	go releaseMemory()
 }
 
 // CloseRequested clears a secret copied less than a minute ago from the

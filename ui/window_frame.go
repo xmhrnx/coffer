@@ -113,7 +113,9 @@ func (f *windowFrame) view() giode.Element {
 
 	if platform.NativeWindowButtons {
 		f.bar.Styles(f.styles())
-		giode.AfterLayout(f.showSystemButtons)
+		// ShowWindowButtons dispatches to the main queue itself. Registering
+		// AfterLayout here would request another frame even after setup.
+		f.showSystemButtons()
 	}
 
 	return giode.Stack(giode.Styles{Width: -1},

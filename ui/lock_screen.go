@@ -11,26 +11,23 @@ import (
 type lockScreen struct {
 	root   *Root
 	unlock *giode.PressableElement
-	pulse  *giode.KeyframeAnimation
-	spin   giode.Element
+	method string
 	asked  bool
 }
 
 func newLockScreen(r *Root) *lockScreen {
 	l := &lockScreen{root: r}
-	l.spin = giode.Spinner(giode.Styles{Width: 18, Height: 18, Color: "theme.onprimary"})
 	l.unlock = giode.Pressable(l.button).Label("Unlock").OnPrimaryClick(func(giode.ClickEvent) { r.Unlock() })
-	l.pulse = giode.Keyframes(2400e6,
-		giode.Keyframe{At: 0, Styles: giode.Styles{Transform: giode.Transform{Scale: 1}}},
-		giode.Keyframe{At: 0.5, Styles: giode.Styles{Transform: giode.Transform{Scale: 1.06}}},
-		giode.Keyframe{At: 1, Styles: giode.Styles{Transform: giode.Transform{Scale: 1}}},
-	).Repeat(0)
-
 	return l
 }
 
 // screen builds the screen, asking to unlock once when it first shows.
 func (l *lockScreen) screen() giode.Element {
+	// Checking biometric availability creates a native authentication context
+	// on macOS. Only query it once per lock, never on each paint.
+	if l.method == "" {
+		l.method = platform.UnlockMethod()
+	}
 	if !l.asked {
 		l.asked = true
 		giode.AfterLayout(l.root.Unlock)
@@ -45,7 +42,7 @@ func (l *lockScreen) view() giode.Element {
 		"The key never leaves your Mac's Keychain.",
 		giode.Styles{Color: "theme.muted", FontSize: 13.5, TextAlign: giode.TextAlignCenter, MaxWidth: 380, LineHeight: 20})
 
-	var note giode.Element = giode.Text("Use "+platform.UnlockMethod()+" or your Mac password",
+	var note giode.Element = giode.Text("Use "+l.method+" or your Mac password",
 		giode.Styles{Color: "theme.faint", FontSize: 12})
 	if r.lockErr != "" {
 		note = giode.Row(giode.Styles{Gap: 6, Align: giode.AlignCenter},
@@ -71,7 +68,7 @@ func (l *lockScreen) view() giode.Element {
 
 // emblem is the app's mark: a shield in a glowing gradient tile.
 func (l *lockScreen) emblem() giode.Element {
-	glow := giode.Box(giode.Styles{
+	return giode.Box(giode.Styles{
 		Width: 132, Height: 132, BorderRadius: 66,
 		Background: giode.Mix("theme.primary", "theme.background", 0.10),
 		Align:      giode.AlignCenter, Justify: giode.JustifyCenter,
@@ -81,8 +78,6 @@ func (l *lockScreen) emblem() giode.Element {
 		BoxShadow:          giode.BoxShadow{Y: 14, Blur: 36, Color: "#5B45E066"},
 		Align:              giode.AlignCenter, Justify: giode.JustifyCenter,
 	}, icon("shield", 46, "#FFFFFF")))
-
-	return giode.Box(giode.Styles{}, glow).Animation(l.pulse)
 }
 
 func (l *lockScreen) button(s giode.PressState) giode.Element {
@@ -93,17 +88,15 @@ func (l *lockScreen) button(s giode.PressState) giode.Element {
 		bg = giode.Mix("#ffffff", "theme.primary", 0.12)
 	}
 
-	label := "Unlock with " + platform.UnlockMethod()
-	lead := icon("fingerprint", 20, "theme.onprimary")
+	label := "Unlock with " + l.method
 
 	if r.unlocking {
 		label = "Waiting for you…"
-		lead = l.spin
 	}
 
 	return giode.Row(giode.Styles{
 		Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(26, 13),
 		Background: bg, BorderRadius: 12, Cursor: giode.CursorPointer,
 		BoxShadow: giode.BoxShadow{Y: 8, Blur: 24, Color: "#4F46E540"},
-	}, lead, giode.Text(label, giode.Styles{Color: "theme.onprimary", FontSize: 15, FontWeight: giode.FontWeightSemiBold}))
+	}, icon("fingerprint", 20, "theme.onprimary"), giode.Text(label, giode.Styles{Color: "theme.onprimary", FontSize: 15, FontWeight: giode.FontWeightSemiBold}))
 }
