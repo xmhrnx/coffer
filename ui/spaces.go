@@ -156,9 +156,12 @@ func (d *spaceDialog) commit() {
 	}
 
 	if sp := d.editing; sp != nil {
+		oldName, oldColor := sp.Name, sp.Color
 		sp.Name, sp.Color = name, d.color
 		if r.save() {
 			d.close()
+		} else {
+			sp.Name, sp.Color = oldName, oldColor
 		}
 
 		return
@@ -166,10 +169,11 @@ func (d *spaceDialog) commit() {
 
 	sp := vault.NewSpace(name, d.color)
 
-	r.all.Spaces = append(r.all.Spaces, sp)
-	if r.save() {
+	if r.updateProfiles(func(data *vault.Data) {
+		data.Spaces = append(data.Spaces, sp)
+		data.Current = sp.ID
+	}) {
 		d.close()
-		r.switchSpace(sp.ID)
 	}
 }
 
@@ -185,15 +189,7 @@ func (d *spaceDialog) askRemove() {
 			plural(len(sp.Apps), "app")),
 		"Delete profile", func() {
 			giode.AfterLayout(func() {
-				if !r.all.RemoveSpace(sp.ID) {
-					return
-				}
-
-				r.data = r.all.CurrentSpace()
-				r.selectFirst()
-				r.detail.reset()
-
-				if r.save() {
+				if len(r.all.Spaces) > 1 && r.updateProfiles(func(data *vault.Data) { data.RemoveSpace(sp.ID) }) {
 					r.toasts.Show(giode.ToastInfo, sp.Name+" deleted")
 				}
 			})

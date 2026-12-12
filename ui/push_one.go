@@ -172,6 +172,9 @@ func (r *Root) runSecretPush(key, name string, targets []secretTarget) {
 		var failed []string
 
 		for _, t := range targets {
+			if session.Err() != nil {
+				return
+			}
 			ctx, cancel := context.WithTimeout(session, time.Minute)
 			err := t.p.Push(ctx, t.repo, map[string]string{name: t.value}, nil)
 
@@ -183,6 +186,9 @@ func (r *Root) runSecretPush(key, name string, targets []secretTarget) {
 		}
 
 		r.app.Post(func() {
+			if session.Err() != nil {
+				return
+			}
 			delete(r.pushingSecret, key)
 
 			if r.data == nil {

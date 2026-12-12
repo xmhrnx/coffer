@@ -4,6 +4,7 @@ import (
 	"coffer/internal/vault"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/xmhrnx/giode/v2"
@@ -45,8 +46,11 @@ func newSecretRow(r *Root) *secretRow {
 		a, id := s.app, s.secret.ID
 
 		giode.AfterLayout(func() {
+			before := a.SkipsGlobal(id)
 			a.SetSkipsGlobal(id, !on)
-			if r.save() && on {
+			if !r.save() {
+				a.SetSkipsGlobal(id, before)
+			} else if on {
 				r.promptForProfile(a)
 			}
 		})
@@ -66,16 +70,7 @@ func newSecretRow(r *Root) *secretRow {
 		r.confirm.ask("Delete "+sec.Name+"?", "Only the mapping is removed from Coffer; repositories you pushed it to keep their copy.",
 			"Delete", func() {
 				giode.AfterLayout(func() {
-					a.Secrets = removeSecret(a.Secrets, sec.ID)
-					a.SetSecretProfile(sec.ID, "")
-					if a.IsGlobals() {
-						for _, app := range r.data.Apps {
-							app.SetSkipsGlobal(sec.ID, false)
-							app.SetSecretProfile(sec.ID, "")
-						}
-					}
-
-					r.save()
+					r.deleteSecret(a, sec.ID)
 				})
 			})
 	})
@@ -86,7 +81,7 @@ func newSecretRow(r *Root) *secretRow {
 func removeSecret(list []*vault.CISecret, id string) []*vault.CISecret {
 	for i, s := range list {
 		if s.ID == id {
-			return append(list[:i], list[i+1:]...)
+			return slices.Delete(list, i, i+1)
 		}
 	}
 
@@ -97,7 +92,7 @@ func removeSecret(list []*vault.CISecret, id string) []*vault.CISecret {
 func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 	s.app, s.secret = a, e
 	r := s.root
-	value, err := r.data.Resolve(a, e.CISecret)
+	value, encodedSize, err := r.data.ResolvePreview(a, e.CISecret)
 	source := r.data.DescribeSource(a, e.CISecret)
 	sourceColor := "theme.muted"
 
@@ -174,7 +169,7 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 			giode.Row(giode.Styles{Gap: 8, Align: giode.AlignCenter}, name...),
 			giode.Text(source, giode.Styles{Color: sourceColor, FontSize: 12, TextOverflow: giode.TextOverflowEllipsis}),
 		),
-		giode.Text(preview(e.Source, value), giode.Styles{Color: "theme.faint", FontSize: 11.5, FontFamily: monoFont}),
+		giode.Text(preview(e.Source, value, encodedSize), giode.Styles{Color: "theme.faint", FontSize: 11.5, FontFamily: monoFont}),
 		giode.Row(giode.Styles{Gap: 4, Align: giode.AlignCenter}, actions...),
 	)
 }
@@ -233,14 +228,14 @@ func (s *secretRow) pushTip(a *vault.App, e vault.Effective, err error) string {
 }
 
 // preview hints at a value without showing it.
-func preview(src vault.Source, v string) string {
+func preview(src vault.Source, v string, encodedSize int) string {
 	switch {
+	case encodedSize > 0:
+		return fmt.Sprintf("%.1f KB", float64(encodedSize)/1024)
 	case v == "":
 		return ""
 	case src == vault.SourceBundleID || src == vault.SourceTeamID || src == vault.SourceKeyID:
 		return v
-	case src == vault.SourceBase64 || src == vault.SourceProfile:
-		return fmt.Sprintf("%.1f KB", float64(len(v))/1024)
 	}
 
 	return "••••••••"
@@ -252,4 +247,35 @@ func tag(text, color string) giode.Element {
 			Color: color, FontSize: 10, FontWeight: giode.FontWeightSemiBold, LetterSpacing: 0.6,
 			TextTransform: giode.TextTransformUppercase,
 		}))
+}
+
+// deleteSecret removes the mapping and its per-app choices together.
+func (r *Root) deleteSecret(owner *vault.App, id string) {
+	apps := []*vault.App{owner}
+	if owner.IsGlobals() {
+		apps = append(apps, r.data.Apps...)
+	}
+	before := slices.Clone(owner.Secrets)
+	owner.Secrets = removeSecret(owner.Secrets, id)
+	type choice struct {
+		skipped bool
+		profile string
+	}
+	old := make([]choice, len(apps))
+	for i, a := range apps {
+		old[i] = choice{a.SkipsGlobal(id), a.SecretProfiles[id]}
+		a.SetSecretProfile(id, "")
+		if owner.IsGlobals() {
+			a.SetSkipsGlobal(id, false)
+		}
+	}
+	if !r.save() {
+		owner.Secrets = before
+		for i, a := range apps {
+			a.SetSecretProfile(id, old[i].profile)
+			if owner.IsGlobals() {
+				a.SetSkipsGlobal(id, old[i].skipped)
+			}
+		}
+	}
 }

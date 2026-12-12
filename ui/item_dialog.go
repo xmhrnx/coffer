@@ -171,6 +171,9 @@ func readCapped(path string, limit int64) ([]byte, error) {
 		return nil, errors.New("folders can't be added, only files")
 	}
 
+	if !fi.Mode().IsRegular() {
+		return nil, errors.New("only regular files can be added")
+	}
 	if fi.Size() > limit {
 		return nil, fmt.Errorf("the file is larger than %d MB", limit>>20)
 	}

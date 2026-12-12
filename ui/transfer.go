@@ -9,6 +9,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -86,7 +87,7 @@ func (d *exportDialog) commit() {
 
 	pass := d.pass.Text()
 	switch {
-	case len(pass) < vault.MinPassphrase:
+	case utf8.RuneCountInString(pass) < vault.MinPassphrase:
 		d.err = fmt.Sprintf("Use a passphrase of at least %d characters.", vault.MinPassphrase)
 		return
 	case pass != d.confirm.Text():
@@ -340,13 +341,7 @@ func (d *importDialog) commit() {
 		}()
 	default:
 		spaces := d.spaces
-		r.all.Import(spaces)
-		r.data = r.all.CurrentSpace()
-		r.sidebar.search.SetText("")
-		r.selectFirst()
-		r.detail.reset()
-
-		if r.save() {
+		if r.updateProfiles(func(data *vault.Data) { data.Import(spaces) }) {
 			d.close()
 			r.toasts.Show(giode.ToastSuccess, "Imported "+plural(len(spaces), "profile"))
 		}
@@ -464,7 +459,8 @@ func sentence(msg string) string {
 		return msg
 	}
 
-	return strings.ToUpper(msg[:1]) + msg[1:]
+	_, n := utf8.DecodeRuneInString(msg)
+	return strings.ToUpper(msg[:n]) + msg[n:]
 }
 
 func errorLine(msg string) giode.Element {

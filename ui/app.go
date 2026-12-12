@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -254,6 +255,9 @@ func (r *Root) lockNow() {
 	r.rows.detach()
 	r.rows, r.all, r.data = nil, nil, nil
 	r.endSession()
+	clear(r.pushing)
+	clear(r.pushProgress)
+	clear(r.pushingSecret)
 	r.startSession()
 	r.store.Lock()
 	r.detail.reset()
@@ -323,11 +327,24 @@ func (r *Root) switchSpace(id string) {
 		return
 	}
 
-	r.all.Current, r.data = sp.ID, sp
+	r.updateProfiles(func(data *vault.Data) { data.Current = sp.ID })
+}
+
+// updateProfiles stages changes to the profile list and selection. The callback
+// may replace profiles, but must not edit the contents of existing ones.
+func (r *Root) updateProfiles(change func(*vault.Data)) bool {
+	before := *r.all
+	r.all.Spaces = slices.Clone(before.Spaces)
+	change(r.all)
+	if !r.save() {
+		*r.all = before
+		return false
+	}
+	r.data = r.all.CurrentSpace()
 	r.sidebar.search.SetText("")
 	r.selectFirst()
 	r.detail.reset()
-	r.save()
+	return true
 }
 
 // save writes the vault, reporting a failure.
@@ -368,12 +385,15 @@ func (r *Root) deleteApp(a *vault.App) {
 	r.confirm.ask("Delete "+a.Name+"?",
 		"Its profiles, certificates, keys and passwords are removed from the vault. This can't be undone.",
 		"Delete app", func() {
+			apps := slices.Clone(r.data.Apps)
 			r.data.RemoveApp(a.ID)
-
-			if r.save() {
-				r.selectFirst()
-				r.toasts.Show(giode.ToastInfo, a.Name+" deleted")
+			if !r.save() {
+				r.data.Apps = apps
+				return
 			}
+
+			r.selectFirst()
+			r.toasts.Show(giode.ToastInfo, a.Name+" deleted")
 		})
 }
 
@@ -381,8 +401,11 @@ func (r *Root) deleteApp(a *vault.App) {
 func (r *Root) deleteItem(a *vault.App, it *vault.Item) {
 	r.confirm.ask("Delete "+it.Name+"?", "It's removed from "+a.Name+". This can't be undone.", "Delete", func() {
 		giode.AfterLayout(func() {
+			items := slices.Clone(a.Items)
 			a.RemoveItem(it.ID)
-			r.save()
+			if !r.save() {
+				a.Items = items
+			}
 		})
 	})
 }

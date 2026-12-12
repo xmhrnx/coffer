@@ -81,19 +81,23 @@ func (r *Root) runPush(k forgeKind, p forge.Pusher, a *vault.App, repo string, v
 	r.pushing[t] = true
 	r.pushProgress[t] = "Pushing…"
 
+	session := r.session
 	ctx, cancel := r.background(3 * time.Minute)
 	go func() {
 		defer cancel()
 
 		err := p.Push(ctx, repo, values, func(done, total int) {
 			r.app.Post(func() {
-				if r.pushing[t] {
+				if session.Err() == nil && r.pushing[t] {
 					r.pushProgress[t] = fmt.Sprintf("Pushing %d/%d…", done, total)
 				}
 			})
 		})
 
 		r.app.Post(func() {
+			if session.Err() != nil {
+				return
+			}
 			delete(r.pushing, t)
 			delete(r.pushProgress, t)
 

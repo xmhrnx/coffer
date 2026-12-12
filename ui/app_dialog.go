@@ -92,6 +92,7 @@ func (d *appDialog) commit() {
 		r.data.Apps = append(r.data.Apps, a)
 	}
 
+	before := *a
 	a.Name = name
 	a.BundleID = strings.TrimSpace(d.bundleID.Text())
 	a.TeamID = strings.ToUpper(strings.TrimSpace(d.teamID.Text()))
@@ -100,12 +101,18 @@ func (d *appDialog) commit() {
 	a.GitLabProject = repoPath(d.gitlab.Text(), "gitlab.com/")
 
 	a.Color = d.color
-	if r.save() {
-		r.selectApp(a.ID)
-		d.close()
-		if created && len(r.data.PendingProfileSecrets(a)) > 0 {
-			r.toasts.Show(giode.ToastInfo, "Add and confirm a provisioning profile under CI secrets before pushing")
+	if !r.save() {
+		if created {
+			r.data.RemoveApp(a.ID)
+		} else {
+			*a = before
 		}
+		return
+	}
+	r.selectApp(a.ID)
+	d.close()
+	if created && len(r.data.PendingProfileSecrets(a)) > 0 {
+		r.toasts.Show(giode.ToastInfo, "Add and confirm a provisioning profile under CI secrets before pushing")
 	}
 }
 

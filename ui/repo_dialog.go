@@ -87,7 +87,7 @@ func (d *repoDialog) open() {
 	d.search.Focus()
 }
 
-func (d *repoDialog) close() { d.isOpen = false }
+func (d *repoDialog) close() { d.isOpen = false; d.loadGen++; d.repos = nil; d.picked = nil }
 
 // Layout lays the dialog out; it paints over the window while open.
 func (d *repoDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
@@ -350,11 +350,14 @@ func (d *repoDialog) commit() {
 		return
 	}
 
+	before := len(r.data.Apps)
 	for _, n := range news {
 		r.data.Apps = append(r.data.Apps, n.app)
 	}
 
 	if !r.save() {
+		clear(r.data.Apps[before:])
+		r.data.Apps = r.data.Apps[:before]
 		return
 	}
 
@@ -413,8 +416,11 @@ func (r *Root) detectApps(l forge.Lister, team string, news []repoApp) {
 		sem := make(chan struct{}, 4)
 
 		for i, n := range news {
+			if ctx.Err() != nil {
+				break
+			}
+			sem <- struct{}{}
 			wg.Go(func() {
-				sem <- struct{}{}
 				defer func() { <-sem }()
 
 				found[i], _ = l.Detect(ctx, n.repo) // a repository the token can't read is left as it is
@@ -427,15 +433,23 @@ func (r *Root) detectApps(l forge.Lister, team string, news []repoApp) {
 				return // locked, or another profile
 			}
 
+			original := make([]vault.App, len(news))
+			for i, n := range news {
+				original[i] = *n.app
+			}
 			ids := applyDetected(space, team, news, found)
+			if !r.save() {
+				for i, n := range news {
+					*n.app = original[i]
+				}
+				return
+			}
 			if ids == 0 {
 				r.toasts.Show(giode.ToastInfo, "No bundle IDs found in those repositories; add them in each app's settings")
 				return
 			}
 
-			if r.save() {
-				r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Found bundle IDs for %d of %s", ids, plural(len(news), "app")))
-			}
+			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Found bundle IDs for %d of %s", ids, plural(len(news), "app")))
 		})
 	}()
 }
