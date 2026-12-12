@@ -13,11 +13,6 @@ func stepRow(s keychain.Step) giode.Element {
 		mark, color, detail = "x", "theme.danger", s.Err.Error()
 	}
 
-	text := []giode.Element{<text style={{Color: "theme.text", FontSize: 13, FontWeight: giode.FontWeightMedium}} props={s.Title} />}
-	if detail != "" {
-		text = append(text, <text style={{Color: "theme.muted", FontSize: 12}} props={detail} />)
-	}
-
 	return <row style={{Gap: 10, Align: "start", Wrap: "nowrap", Width: "fill"}}>
 		       <box style={{
 			       Width: 20, Height: 20, BorderRadius: 10, Background: giode.Mix(color, "theme.field", 0.18),
@@ -26,7 +21,10 @@ func stepRow(s keychain.Step) giode.Element {
 			       {controls.Icon(mark, 12, color)}
 		       </box>
 		       <stack style={{Gap: 2, FlexGrow: 1}}>
-			       {...text}
+			       <text style={{Color: "theme.text", FontSize: 13, FontWeight: giode.FontWeightMedium}} props={s.Title} />
+			       <visible if={detail != ""}>
+				       <text style={{Color: "theme.muted", FontSize: 12}} props={detail} />
+			       </visible>
 		       </stack>
 	       </row>
 }

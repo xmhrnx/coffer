@@ -38,30 +38,28 @@ func Row(repo forge.Repo, app *vault.App, on bool, s giode.PressState) giode.Ele
 		sub = append(sub, "updated "+format.Ago(repo.Updated, time.Now()))
 	}
 
-	text := []giode.Element{<row style={{Gap: 6, Align: "center"}}>
-		                        <text style={{Color: "theme.text", FontSize: 13, FontWeight: giode.FontWeightSemiBold}} props={repo.Path} />
-		                        {PrivacyIcon(repo.Private)}
-	                        </row>}
-	if len(sub) > 0 {
-		text = append(text, <text style={{Color: "theme.muted", FontSize: 11.5, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} props={strings.Join(sub, " · ")} />)
-	}
-
-	kids := []giode.Element{mark, <stack style={{FlexGrow: 1, Width: "fill", Gap: 2}}>
-		                              {...text}
-	                              </stack>}
-
 	st := giode.Styles{
 		Width: -1, Align: "center", Gap: 11, Wrap: "nowrap", Padding: giode.SymmetricInset(10, 8),
 		BorderRadius: 7, Background: bg, Cursor: "pointer",
 	}
 	if app != nil {
-		kids[0] = <box style={{Width: 16}} />
-		kids = append(kids, controls.Tag("added · "+app.Name, "theme.faint"))
+		mark = <box style={{Width: 16}} />
+
 		st.Cursor = giode.CursorDefault
 		st.Opacity = 0.6
 	}
 
 	return <row style={st}>
-		       {...kids}
+		       {mark}
+		       <stack style={{FlexGrow: 1, Width: "fill", Gap: 2}}>
+			       <row style={{Gap: 6, Align: "center"}}>
+				       <text style={{Color: "theme.text", FontSize: 13, FontWeight: giode.FontWeightSemiBold}} props={repo.Path} />
+				       {PrivacyIcon(repo.Private)}
+			       </row>
+			       <visible if={len(sub) > 0}>
+				       <text style={{Color: "theme.muted", FontSize: 11.5, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} props={strings.Join(sub, " · ")} />
+			       </visible>
+		       </stack>
+		       <visible if={app != nil}>{controls.Tag("added · "+app.Name, "theme.faint")}</visible>
 	       </row>
 }

@@ -22,33 +22,9 @@ func (d Installer) View() giode.Element {
 		name = d.Item.Name
 	}
 
-	kids := []giode.Element{controls.DialogHeader("shield", "#F5B544", "Install on this Mac", name)}
-	if len(d.Steps) == 0 && !d.Running {
-		kids = append(kids, <text style={{Color: "theme.muted", FontSize: 13, LineHeight: 19}} props={"Certificates brought over from another Mac show as “not trusted” when this Mac lacks the Apple intermediate " +
-			                    "certificate that issued them, or when someone set a manual trust override. Coffer imports the certificate " +
-			                    "into your login keychain with access for codesign, adds the matching Apple intermediate (checked against the " +
-			                    "certificate's signature), clears manual overrides and confirms codesign accepts it."} />)
-	}
-
-	if len(d.Steps) > 0 || d.Running {
-		rows := make([]giode.Element, 0, len(d.Steps)+1)
-		for _, s := range d.Steps {
-			rows = append(rows, stepRow(s))
-		}
-
-		if d.Running {
-			rows = append(rows, <row style={{Gap: 10, Align: "center"}}>
-				                    {d.Spin}
-				                    <text style={{Color: "theme.muted", FontSize: 13}}>Working…</text>
-			                    </row>)
-		}
-
-		kids = append(kids, <stack style={{
-			                    Width: "fill", Gap: 12, Padding: giode.UniformInset(14), BorderRadius: 12,
-			                    Background: "theme.field", BorderWidth: 1, BorderColor: "theme.border",
-		                    }}>
-			                    {...rows}
-		                    </stack>)
+	rows := make([]giode.Element, 0, len(d.Steps))
+	for _, step := range d.Steps {
+		rows = append(rows, stepRow(step))
 	}
 
 	label := "Install & fix trust"
@@ -58,12 +34,28 @@ func (d Installer) View() giode.Element {
 
 	d.Install.Set(label, "shield").SetDisabled(d.Running)
 	d.Close.SetDisabled(d.Running)
-	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
-		                    {d.Close}
-		                    {d.Install}
-	                    </row>)
-
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {...kids}
+		       {controls.DialogHeader("shield", "#F5B544", "Install on this Mac", name)}
+		       <visible if={len(rows) == 0 && !d.Running}>
+			       <text style={{Color: "theme.muted", FontSize: 13, LineHeight: 19}} props={"Certificates brought over from another Mac show as “not trusted” when this Mac lacks the Apple intermediate " +
+				       "certificate that issued them, or when someone set a manual trust override. Coffer imports the certificate " +
+				       "into your login keychain with access for codesign, adds the matching Apple intermediate (checked against the " +
+				       "certificate's signature), clears manual overrides and confirms codesign accepts it."} />
+		       </visible>
+		       <visible if={len(rows) > 0 || d.Running}>
+			       <stack style={{
+				       Width: "fill", Gap: 12, Padding: giode.UniformInset(14), BorderRadius: 12,
+				       Background: "theme.field", BorderWidth: 1, BorderColor: "theme.border",
+			       }}>
+				       {...rows}
+				       <visible if={d.Running}>
+					       <row style={{Gap: 10, Align: "center"}}>
+						       {d.Spin}
+						       <text style={{Color: "theme.muted", FontSize: 13}}>Working…</text>
+					       </row>
+				       </visible>
+			       </stack>
+		       </visible>
+		       {controls.DialogActions(d.Close, d.Install)}
 	       </stack>
 }
