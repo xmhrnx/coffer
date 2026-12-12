@@ -1,0 +1,16 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func errorLine(msg string) giode.Element {
+	return <row style={{Width: "fill", Gap: 6, Align: giode.AlignStart, Wrap: giode.WrapNoWrap}}>
+		       <box style={{Padding: giode.Inset{Top: 2}}}>
+			       {icon("alert", 14, "theme.danger")}
+		       </box>
+		       <box style={{FlexGrow: 1}}>
+			       <text style={{Color: "theme.danger", FontSize: 12.5, LineHeight: 18}} props={msg} />
+		       </box>
+	       </row>
+}

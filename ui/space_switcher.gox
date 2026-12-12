@@ -1,0 +1,37 @@
+package ui
+
+import (
+	"fmt"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *spaceSwitcher) face(p giode.PressState) giode.Element {
+	r := s.root
+	sp := r.data
+
+	bg := "theme.raised"
+	if p.Hovered || s.menu.Opened() {
+		bg = "theme.hover"
+	}
+
+	sub := plural(len(sp.Apps), "app")
+	if n := len(r.all.Spaces); n > 1 {
+		sub += fmt.Sprintf(" · %d profiles", n)
+	}
+
+	return <row style={{
+		       Width: "fill", Align: giode.AlignCenter, Gap: 10, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(10, 8),
+		       BorderRadius: 10, Background: bg, BorderWidth: 1, BorderColor: "theme.border", Cursor: giode.CursorPointer,
+	       }}>
+		       {avatar(sp.Name, sp.Color, 28)}
+		       <stack style={{FlexGrow: 1, Gap: 1}}>
+			       <text style={{
+				       Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
+				       MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis,
+			       }} props={sp.Name} />
+			       <text style={{Color: "theme.faint", FontSize: 11}} props={sub} />
+		       </stack>
+		       {icon("chevrons-up-down", 15, "theme.faint")}
+	       </row>
+}

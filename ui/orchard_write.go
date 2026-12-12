@@ -12,6 +12,7 @@ import (
 )
 
 const keystoreImportTTL = 10 * time.Minute
+
 const maxKeystoreImports = 8
 
 type keystoreImport struct {

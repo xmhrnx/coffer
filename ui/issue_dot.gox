@@ -1,0 +1,12 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// issueDot marks a row whose app has something wrong.
+func issueDot() giode.Element {
+	return <box style={{Padding: giode.UniformInset(3)}}>
+		       <box style={{Width: 8, Height: 8, BorderRadius: 4, Background: "theme.danger"}} />
+	       </box>
+}

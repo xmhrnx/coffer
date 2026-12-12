@@ -1,0 +1,36 @@
+package ui
+
+import (
+	"coffer/internal/vault"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *profileDialog) content() giode.Element {
+	if d.app == nil {
+		return <box />
+	}
+	title := "Choose a provisioning profile"
+	var picker giode.Element
+	switch len(d.picker.choices) {
+	case 0:
+		picker = <text style={mutedText}>Add a provisioning profile to this app, then confirm it here before pushing.</text>
+	case 1:
+		title = "Use this profile for this variable?"
+		c := d.picker.choices[0]
+		picker = <stack style={{Gap: 4}}>
+			         <text props={c.name} />
+			         <text style={mutedText} props={c.detail} />
+		         </stack>
+	default:
+		picker = d.picker.view()
+	}
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {dialogHeader("profile", kindStyles[vault.KindProfile].color, title, d.secret.Name+" · "+d.app.Name)}
+		       {picker}
+		       <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8}}>
+			       {d.cancel}
+			       {d.save.setDisabled(d.picker.selected < 0)}
+		       </row>
+	       </stack>
+}

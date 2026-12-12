@@ -1,0 +1,13 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func destination(service, repo string) giode.Element {
+	return <row style={{Gap: 6, Align: giode.AlignCenter, FlexGrow: 1}}>
+		       {icon("git-branch", 14, "theme.faint")}
+		       <text style={{Color: "theme.muted", FontSize: 12}} props={service} />
+		       <text style={{Color: "theme.text", FontSize: 12.5, FontFamily: monoFont, TextOverflow: giode.TextOverflowEllipsis}} props={repo} />
+	       </row>
+}

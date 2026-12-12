@@ -1,0 +1,57 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *installDialog) content() giode.Element {
+	name := ""
+	if d.item != nil {
+		name = d.item.Name
+	}
+
+	kids := []giode.Element{dialogHeader("shield", "#F5B544", "Install on this Mac", name)}
+	if len(d.steps) == 0 && !d.running {
+		kids = append(kids, <text style={{Color: "theme.muted", FontSize: 13, LineHeight: 19}} props={"Certificates brought over from another Mac show as “not trusted” when this Mac lacks the Apple intermediate " +
+			                    "certificate that issued them, or when someone set a manual trust override. Coffer imports the certificate " +
+			                    "into your login keychain with access for codesign, adds the matching Apple intermediate (checked against the " +
+			                    "certificate's signature), clears manual overrides and confirms codesign accepts it."} />)
+	}
+
+	if len(d.steps) > 0 || d.running {
+		rows := make([]giode.Element, 0, len(d.steps)+1)
+		for _, s := range d.steps {
+			rows = append(rows, stepRow(s))
+		}
+
+		if d.running {
+			rows = append(rows, <row style={{Gap: 10, Align: giode.AlignCenter}}>
+				                    {d.spin}
+				                    <text style={{Color: "theme.muted", FontSize: 13}}>Working…</text>
+			                    </row>)
+		}
+
+		kids = append(kids, <stack style={{
+			                    Width: "fill", Gap: 12, Padding: giode.UniformInset(14), BorderRadius: 12,
+			                    Background: "theme.field", BorderWidth: 1, BorderColor: "theme.border",
+		                    }}>
+			                    {...rows}
+		                    </stack>)
+	}
+
+	label := "Install & fix trust"
+	if d.done {
+		label = "Run again"
+	}
+
+	d.install.set(label, "shield").setDisabled(d.running)
+	d.close.setDisabled(d.running)
+	kids = append(kids, <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}}>
+		                    {d.close}
+		                    {d.install}
+	                    </row>)
+
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {...kids}
+	       </stack>
+}

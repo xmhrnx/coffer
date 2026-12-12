@@ -1,0 +1,31 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// swatches lets the user pick one of the accent colors into color; owner
+// keys the swatches' state.
+func swatches(owner any, color *int) giode.Element {
+	kids := make([]giode.Element, len(accents))
+	for i := range accents {
+		kids[i] = giode.Keyed(owner, i, func() *giode.PressableElement {
+			return giode.Pressable(func(s giode.PressState) giode.Element {
+				ring := "transparent"
+				if *color == i {
+					ring = "theme.text"
+				} else if s.Hovered {
+					ring = "theme.border"
+				}
+
+				return <box style={{Padding: giode.UniformInset(3), BorderRadius: 99, BorderWidth: 2, BorderColor: ring, Cursor: giode.CursorPointer}}>
+					       <box style={{Width: 24, Height: 24, BorderRadius: 12, BackgroundGradient: accents[i].gradient(135)}} />
+				       </box>
+			}).OnPrimaryClick(func(giode.ClickEvent) { *color = i })
+		})
+	}
+
+	return <row style={{Gap: 6}}>
+		       {...kids}
+	       </row>
+}

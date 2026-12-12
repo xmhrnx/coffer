@@ -1,0 +1,29 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (l *lockScreen) button(s giode.PressState) giode.Element {
+	r := l.root
+
+	bg := "theme.primary"
+	if s.Hovered {
+		bg = giode.Mix("#ffffff", "theme.primary", 0.12)
+	}
+
+	label := "Unlock with " + l.method
+
+	if r.unlocking {
+		label = "Waiting for you…"
+	}
+
+	return <row style={{
+		       Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(26, 13),
+		       Background: bg, BorderRadius: 12, Cursor: giode.CursorPointer,
+		       BoxShadow: giode.BoxShadow{Y: 8, Blur: 24, Color: "#4F46E540"},
+	       }}>
+		       {icon("fingerprint", 20, "theme.onprimary")}
+		       <text style={{Color: "theme.onprimary", FontSize: 15, FontWeight: giode.FontWeightSemiBold}} props={label} />
+	       </row>
+}

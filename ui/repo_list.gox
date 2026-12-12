@@ -1,0 +1,51 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *repoDialog) rows() giode.Element {
+	note := func(msg string) giode.Element {
+		return <box style={{Width: "fill", Padding: giode.UniformInset(20)}}>
+			       <text style={mutedText} props={msg} />
+		       </box>
+	}
+
+	if d.loading[d.kind] {
+		return <row style={{Width: "fill", Gap: 10, Align: giode.AlignCenter, Padding: giode.UniformInset(20)}}>
+			       {d.spin}
+			       <text style={mutedText}>Loading repositories…</text>
+		       </row>
+	}
+
+	repos := d.visible()
+	if len(repos) == 0 {
+		if _, ok := d.repos[d.kind]; !ok {
+			return note("")
+		}
+
+		if d.search.Text() != "" {
+			return note("No repositories match")
+		}
+
+		return note("The token can't see any repositories")
+	}
+
+	kids := make([]giode.Element, 0, len(repos))
+	for _, repo := range repos {
+		path := repo.Path
+		row := giode.Keyed(d, string(d.kind)+"/"+path, func() *giode.PressableElement {
+			return giode.Pressable(func(s giode.PressState) giode.Element { return d.row(path, s) }).
+				OnPrimaryClick(func(giode.ClickEvent) {
+					if d.linked(path) == nil {
+						d.picked[path] = !d.picked[path]
+					}
+				})
+		})
+		kids = append(kids, row)
+	}
+
+	return <stack style={{Width: "fill", Gap: 1, Padding: giode.Inset{Left: 4, Right: 10, Top: 4, Bottom: 6}}}>
+		       {...kids}
+	       </stack>
+}

@@ -1,0 +1,52 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (p *valuePicker) row(i int, s giode.PressState) giode.Element {
+	if i >= len(p.choices) {
+		return <box />
+	}
+
+	c := p.choices[i]
+	bg := ""
+
+	switch {
+	case i == p.selected:
+		bg = "theme.selected"
+	case s.Hovered:
+		bg = "theme.hover"
+	}
+
+	mark := <box style={{Width: 14}} />
+	if i == p.selected {
+		mark = <box style={{Width: 14}}>
+			       {icon("check", 14, "theme.primary")}
+		       </box>
+	}
+
+	kids := []giode.Element{
+		mark,
+		icon(c.icon, 15, c.color),
+	}
+
+	text := []giode.Element{<text style={{Color: "theme.text", FontSize: 13}} props={c.name} />}
+	if c.detail != "" {
+		text = append(text, <text style={{Color: "theme.muted", FontSize: 11.5}} props={c.detail} />)
+	}
+
+	kids = append(kids, <stack style={{FlexGrow: 1, Width: "fill", Gap: 2}}>
+		                    {...text}
+	                    </stack>)
+	if c.field != "" {
+		kids = append(kids, tag(c.field, c.color))
+	}
+
+	return <row style={{
+		       Width: "fill", Align: giode.AlignCenter, Gap: 9, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(8, 7),
+		       BorderRadius: 7, Background: bg, Cursor: giode.CursorPointer,
+	       }}>
+		       {...kids}
+	       </row>
+}

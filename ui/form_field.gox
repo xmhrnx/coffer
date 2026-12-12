@@ -1,0 +1,13 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// formField is a labelled form control.
+func formField(label string, control giode.Element) giode.Element {
+	return <stack style={{Gap: 6, Width: "fill"}}>
+		       <text style={labelText} props={label} />
+		       {control}
+	       </stack>
+}

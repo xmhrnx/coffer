@@ -1,10 +1,11 @@
 package ui
 
 import (
-	"coffer/internal/apple"
-	"coffer/internal/vault"
 	"strings"
 	"time"
+
+	"coffer/internal/apple"
+	"coffer/internal/vault"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -84,31 +85,6 @@ func (d *profileDialog) commit() {
 		return
 	}
 	d.close()
-}
-
-func (d *profileDialog) content() giode.Element {
-	if d.app == nil {
-		return giode.Box(giode.Styles{})
-	}
-	title := "Choose a provisioning profile"
-	var picker giode.Element
-	switch len(d.picker.choices) {
-	case 0:
-		picker = giode.Text("Add a provisioning profile to this app, then confirm it here before pushing.", mutedText)
-	case 1:
-		title = "Use this profile for this variable?"
-		c := d.picker.choices[0]
-		picker = giode.Stack(giode.Styles{Gap: 4},
-			giode.Text(c.name), giode.Text(c.detail, mutedText))
-	default:
-		picker = d.picker.view()
-	}
-	return giode.Stack(giode.Styles{Gap: 16, Width: -1},
-		dialogHeader("profile", kindStyles[vault.KindProfile].color, title, d.secret.Name+" · "+d.app.Name),
-		picker,
-		giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8},
-			d.cancel, d.save.setDisabled(d.picker.selected < 0)),
-	)
 }
 
 // promptForProfile opens the first unresolved mapping once a profile is present.

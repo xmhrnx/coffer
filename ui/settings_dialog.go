@@ -1,11 +1,12 @@
 package ui
 
 import (
-	"coffer/internal/forge"
-	"coffer/internal/vault"
 	"context"
 	"strings"
 	"time"
+
+	"coffer/internal/forge"
+	"coffer/internal/vault"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -158,27 +159,3 @@ var settingsCard = card.With(giode.Styles{
 })
 
 var settingsTitle = giode.Styles{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}
-
-func (d *settingsDialog) service(name, help, state string, fields giode.Element, test *pillButton) giode.Element {
-	color := "theme.muted"
-
-	switch {
-	case strings.HasPrefix(state, "✓"):
-		color = "theme.success"
-	case strings.HasPrefix(state, "✗"):
-		color = "theme.danger"
-	}
-
-	kids := []giode.Element{
-		giode.Row(giode.Styles{Width: -1, Align: giode.AlignCenter, Justify: giode.JustifySpaceBetween},
-			giode.Text(name, settingsTitle),
-			test),
-		giode.Text(help, giode.Styles{Color: "theme.muted", FontSize: 12}),
-		fields,
-	}
-	if state != "" {
-		kids = append(kids, giode.Text(state, giode.Styles{Color: color, FontSize: 12}))
-	}
-
-	return giode.Stack(settingsCard, kids...)
-}

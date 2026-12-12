@@ -1,13 +1,14 @@
 package ui
 
 import (
-	"coffer/internal/forge"
-	"coffer/internal/vault"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
+
+	"coffer/internal/forge"
+	"coffer/internal/vault"
 
 	"github.com/xmhrnx/giode/v2"
 )

@@ -1,0 +1,23 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// emblem is the app's mark: a shield in a glowing gradient tile.
+func (l *lockScreen) emblem() giode.Element {
+	return <box style={{
+		       Width: 132, Height: 132, BorderRadius: 66,
+		       Background: giode.Mix("theme.primary", "theme.background", 0.10),
+		       Align:      giode.AlignCenter, Justify: giode.JustifyCenter,
+	       }}>
+		       <box style={{
+			       Width: 92, Height: 92, BorderRadius: 26,
+			       BackgroundGradient: giode.Linear(140, "#8B93FF", "#5B45E0"),
+			       BoxShadow:          giode.BoxShadow{Y: 14, Blur: 36, Color: "#5B45E066"},
+			       Align:              giode.AlignCenter, Justify: giode.JustifyCenter,
+		       }}>
+			       {icon("shield", 46, "#FFFFFF")}
+		       </box>
+	       </box>
+}

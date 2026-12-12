@@ -1,0 +1,25 @@
+package ui
+
+import (
+	"coffer/internal/vault"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (v *appView) emptyApp(a *vault.App) giode.Element {
+	return <stack style={{
+		       Width: "fill", Align: giode.AlignCenter, Gap: 10, Padding: giode.UniformInset(40),
+		       BorderRadius: 14, BorderWidth: 1, BorderColor: "theme.border", Background: "theme.surface",
+	       }}>
+		       <box style={{
+			       Width: 52, Height: 52, BorderRadius: 14, Background: giode.Mix(accentFor(a.Color).from, "theme.surface", 0.15),
+			       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		       }}>
+			       {icon("upload", 24, accentFor(a.Color).from)}
+		       </box>
+		       <text style={{Color: "theme.text", FontSize: 15, FontWeight: giode.FontWeightSemiBold}}>Drop signing files here</text>
+		       <text style={mutedText}>.mobileprovision · .provisionprofile · .p12 · .cer · .p8 — or add a password</text>
+		       <box style={{Height: 4}} />
+		       {v.addMore}
+	       </stack>
+}

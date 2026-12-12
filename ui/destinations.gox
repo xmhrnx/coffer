@@ -1,0 +1,48 @@
+package ui
+
+import (
+	"coffer/internal/vault"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// destinations shows where the app's secrets go, with the push buttons.
+func (s *secretsSection) destinations(a *vault.App) giode.Element {
+	st := giode.Styles{
+		Width: -1, Align: giode.AlignCenter, Gap: 10, Padding: giode.SymmetricInset(16, 12), Wrap: giode.WrapNoWrap,
+		Background: "theme.raised", BorderRadii: giode.BottomCorners(12),
+	}
+	if a.IsGlobals() {
+		return <row style={st}>
+			       {icon("globe", 14, "theme.faint")}
+			       <text style={mutedText}>Pushed together with each app's own secrets</text>
+		       </row>
+	}
+
+	r := s.root
+	if pending := r.data.PendingProfileSecrets(a); len(pending) > 0 {
+		return <row style={st}>
+			       {icon("alert", 14, "theme.danger")}
+			       <text style={mutedText}>Push blocked until you confirm the required provisioning profiles above.</text>
+		       </row>
+	}
+
+	kids := []giode.Element{}
+	if a.GitHubRepo != "" {
+		kids = append(kids, destination("GitHub", a.GitHubRepo), s.pushGitHub.set(r.pushLabel(a, forgeGitHub), "cloud-upload").setDisabled(r.isPushing(a, forgeGitHub)))
+	}
+
+	if a.GitLabProject != "" {
+		kids = append(kids, destination("GitLab", a.GitLabProject), s.pushGitLab.set(r.pushLabel(a, forgeGitLab), "cloud-upload").setDisabled(r.isPushing(a, forgeGitLab)))
+	}
+
+	if len(kids) == 0 {
+		kids = append(kids, <box style={{FlexGrow: 1}}>
+			                    <text style={mutedText}>Link a GitHub repository or GitLab project to push these in one click</text>
+		                    </box>, s.link)
+	}
+
+	return <row style={st}>
+		       {...kids}
+	       </row>
+}

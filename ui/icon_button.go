@@ -1,6 +1,8 @@
 package ui
 
-import "github.com/xmhrnx/giode/v2"
+import (
+	"github.com/xmhrnx/giode/v2"
+)
 
 // iconButton is a square, borderless button holding one icon, with a
 // tooltip naming what it does.
@@ -37,23 +39,4 @@ func (b *iconButton) setIcon(name string) *iconButton {
 func (b *iconButton) dangerous() *iconButton {
 	b.danger = true
 	return b
-}
-
-func (b *iconButton) content(s giode.PressState) giode.Element {
-	color := "theme.muted"
-	bg := ""
-
-	if s.Hovered {
-		color = "theme.text"
-		bg = "theme.hover"
-
-		if b.danger {
-			color = "theme.danger"
-		}
-	}
-
-	return giode.Box(giode.Styles{
-		Width: 30, Height: 30, BorderRadius: 8, Background: bg, Cursor: giode.CursorPointer,
-		Align: giode.AlignCenter, Justify: giode.JustifyCenter,
-	}, icon(b.icon, 16, color))
 }

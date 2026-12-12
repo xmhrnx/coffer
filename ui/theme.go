@@ -4,7 +4,6 @@ import (
 	"embed"
 
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 //go:embed icons/*.svg
@@ -88,11 +87,6 @@ func setupTheme() error {
 	giode.SetMode(giode.ModeDark)
 
 	return giode.RegisterIconsFS(iconFS, "icons")
-}
-
-// icon draws a registered icon at size dp.
-func icon(name string, size int, color string) giode.Element {
-	return giode.Icon(name, giode.Styles{Width: properties.Width(size), Height: properties.Height(size), Color: color})
 }
 
 // Text styles shared across screens.

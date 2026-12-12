@@ -1,0 +1,14 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func tag(text, color string) giode.Element {
+	return <box style={{Padding: giode.SymmetricInset(6, 1), BorderRadius: 5, Background: giode.Mix(color, "theme.surface", 0.16)}}>
+		       <text style={{
+			       Color: color, FontSize: 10, FontWeight: giode.FontWeightSemiBold, LetterSpacing: 0.6,
+			       TextTransform: giode.TextTransformUppercase,
+		       }} props={text} />
+	       </box>
+}

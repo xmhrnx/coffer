@@ -1,0 +1,28 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (v *appView) view() giode.Element {
+	r := v.root
+
+	var body giode.Element
+	if r.selected() == nil {
+		body = v.welcome()
+	} else {
+		body = v.scroll
+	}
+
+	st := giode.Styles{FlexGrow: 1, Height: -1, Background: "theme.background", BorderWidth: 0}
+	if _, dragging := r.app.FileDrag(); dragging && r.selected() != nil {
+		return <box style={st}>
+			       {body}
+			       {v.dropOverlay()}
+		       </box>
+	}
+
+	return <box style={st}>
+		       {body}
+	       </box>
+}

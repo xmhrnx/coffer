@@ -3,7 +3,6 @@ package ui
 import (
 	"coffer/ui/platform"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -78,48 +77,4 @@ func (f *windowFrame) showSystemButtons() {
 
 		platform.ShowWindowButtons(view)
 	}
-}
-
-// unlockedOnly lays out el only while the vault is open.
-type unlockedOnly struct {
-	root *Root
-	el   giode.Element
-}
-
-func (u unlockedOnly) Layout(gtx layout.Context) layout.Dimensions {
-	if u.root.data == nil {
-		return layout.Dimensions{}
-	}
-
-	return u.el.Layout(gtx)
-}
-
-func (f *windowFrame) view() giode.Element {
-	r := f.root
-
-	var line *giode.LinearGradient
-
-	title := "Coffer"
-
-	switch a := r.selected(); {
-	case r.data == nil:
-		title = "Coffer — Locked"
-	case a != nil:
-		title = "Coffer — " + a.Name
-		line = giode.Linear(90, accentFor(a.Color).from, accentFor(a.Color).to)
-	}
-
-	f.bar.Title(title)
-
-	if platform.NativeWindowButtons {
-		f.bar.Styles(f.styles())
-		// ShowWindowButtons dispatches to the main queue itself. Registering
-		// AfterLayout here would request another frame even after setup.
-		f.showSystemButtons()
-	}
-
-	return giode.Stack(giode.Styles{Width: -1},
-		f.bar,
-		giode.Box(giode.Styles{Width: -1, Height: 2, BackgroundGradient: line, Background: "theme.border"}),
-	)
 }

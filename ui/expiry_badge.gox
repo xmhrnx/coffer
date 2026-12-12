@@ -1,0 +1,22 @@
+package ui
+
+import (
+	"time"
+
+	"coffer/internal/vault"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func expiryBadge(t time.Time) giode.Element {
+	now := time.Now()
+	color := expiryColor(t, now)
+
+	return <row style={{
+		       Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(10, 4), BorderRadius: 99,
+		       Background: giode.Mix(color, "theme.surface", 0.13),
+	       }}>
+		       <box style={{Width: 6, Height: 6, BorderRadius: 3, Background: color}} />
+		       <text style={{Color: color, FontSize: 11.5, FontWeight: giode.FontWeightMedium}} props={vault.ExpiryLabel(t, now)} />
+	       </row>
+}

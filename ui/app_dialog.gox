@@ -1,0 +1,47 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *appDialog) content() giode.Element {
+	title, sub := "New app", "Everything you add is kept together under it."
+	if d.editing != nil {
+		title, sub = "Edit app", d.editing.Name
+	}
+
+	kids := []giode.Element{
+		dialogHeader("package", accentFor(d.color).from, title, sub),
+		formField("Name", d.name),
+		<row style={{Width: "fill", Gap: 12, Wrap: giode.WrapNoWrap}}>
+			<box style={{FlexGrow: 3}}>
+				{formField("Bundle ID", d.bundleID)}
+			</box>
+			<box style={{FlexGrow: 2}}>
+				{formField("Team ID", d.teamID)}
+			</box>
+		</row>,
+		<row style={{Width: "fill", Gap: 12, Wrap: giode.WrapNoWrap}}>
+			<box style={{FlexGrow: 1}}>
+				{formField("GitHub repository", d.github)}
+			</box>
+			<box style={{FlexGrow: 1}}>
+				{formField("GitLab project", d.gitlab)}
+			</box>
+		</row>,
+		formField("Color", swatches(d, &d.color)),
+		formField("Notes", d.notes),
+	}
+	if d.err != "" {
+		kids = append(kids, <text style={{Color: "theme.danger", FontSize: 12.5}} props={d.err} />)
+	}
+
+	kids = append(kids, <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}}>
+		                    {d.cancel}
+		                    {d.save}
+	                    </row>)
+
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {...kids}
+	       </stack>
+}

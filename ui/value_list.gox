@@ -1,0 +1,46 @@
+package ui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (p *valuePicker) rows() giode.Element {
+	q := strings.ToLower(strings.TrimSpace(p.filter.Text()))
+
+	var kids []giode.Element
+
+	group := ""
+	for i, c := range p.choices {
+		if q != "" && !strings.Contains(strings.ToLower(c.group+" "+c.name+" "+c.field+" "+c.detail), q) {
+			continue
+		}
+
+		if c.group != group {
+			group = c.group
+			kids = append(kids, <box style={{Padding: giode.Inset{Left: 10, Top: 10, Bottom: 4}}}>
+				                    <text style={labelText} props={group} />
+			                    </box>)
+		}
+
+		row := giode.Keyed(p, fmt.Sprint(i, "/", c.key()), func() *giode.PressableElement {
+			idx := i
+
+			return giode.Pressable(func(s giode.PressState) giode.Element { return p.row(idx, s) }).
+				OnPrimaryClick(func(giode.ClickEvent) { p.pick(idx) })
+		})
+		kids = append(kids, row)
+	}
+
+	if len(kids) == 0 {
+		kids = append(kids, <box style={{Padding: giode.UniformInset(14)}}>
+			                    <text style={mutedText}>Nothing matches</text>
+		                    </box>)
+	}
+
+	return <stack style={{Width: "fill", Gap: 1, Padding: giode.Inset{Left: 4, Right: 10, Bottom: 6}}}>
+		       {...kids}
+	       </stack>
+}

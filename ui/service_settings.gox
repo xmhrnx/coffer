@@ -1,0 +1,34 @@
+package ui
+
+import (
+	"strings"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *settingsDialog) service(name, help, state string, fields giode.Element, test *pillButton) giode.Element {
+	color := "theme.muted"
+
+	switch {
+	case strings.HasPrefix(state, "✓"):
+		color = "theme.success"
+	case strings.HasPrefix(state, "✗"):
+		color = "theme.danger"
+	}
+
+	kids := []giode.Element{
+		<row style={{Width: "fill", Align: giode.AlignCenter, Justify: giode.JustifySpaceBetween}}>
+			<text style={settingsTitle} props={name} />
+			{test}
+		</row>,
+		<text style={{Color: "theme.muted", FontSize: 12}} props={help} />,
+		fields,
+	}
+	if state != "" {
+		kids = append(kids, <text style={{Color: color, FontSize: 12}} props={state} />)
+	}
+
+	return <stack style={settingsCard}>
+		       {...kids}
+	       </stack>
+}

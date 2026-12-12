@@ -1,0 +1,38 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *spaceDialog) content() giode.Element {
+	title, sub := "New profile", "Its own apps, globals and connections, kept apart from your other profiles."
+	if d.editing != nil {
+		title, sub = "Edit profile", d.editing.Name
+	}
+
+	kids := []giode.Element{
+		dialogHeader("users", accentFor(d.color).from, title, sub),
+		formField("Name", d.name),
+		formField("Color", swatches(d, &d.color)),
+	}
+	if d.err != "" {
+		kids = append(kids, <row style={{Gap: 6, Align: giode.AlignCenter}}>
+			                    {icon("alert", 14, "theme.danger")}
+			                    <text style={{Color: "theme.danger", FontSize: 12.5}} props={d.err} />
+		                    </row>)
+	}
+
+	buttons := []giode.Element{<box style={{FlexGrow: 1}} />}
+	if d.editing != nil && len(d.root.all.Spaces) > 1 {
+		buttons = []giode.Element{d.remove, <box style={{FlexGrow: 1}} />}
+	}
+
+	buttons = append(buttons, d.cancel, d.save)
+	kids = append(kids, <row style={{Width: "fill", Align: giode.AlignCenter, Gap: 8, Margin: giode.Inset{Top: 4}, Wrap: giode.WrapNoWrap}}>
+		                    {...buttons}
+	                    </row>)
+
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {...kids}
+	       </stack>
+}

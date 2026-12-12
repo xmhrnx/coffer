@@ -1,0 +1,42 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *exportDialog) content() giode.Element {
+	r := d.root
+	several := len(r.all.Spaces) > 1
+	sub := "All " + plural(len(r.all.Spaces), "profile")
+
+	switch {
+	case !several:
+		sub = r.data.Name
+	case d.scope.Selected() == 1:
+		sub = "Only " + r.data.Name
+	}
+
+	kids := []giode.Element{dialogHeader("download", "#34D399", "Export", sub)}
+	if several {
+		kids = append(kids, d.scope)
+	}
+
+	kids = append(kids,
+		<text style={{Color: "theme.muted", FontSize: 12.5, LineHeight: 18}} props={"Apps, items, passwords, CI secrets and GitHub and GitLab tokens go into one file, encrypted with a passphrase. " +
+			"Coffer asks for it when you import the file on another Mac, and can't recover it if it's forgotten."} />,
+		formField("Passphrase", d.pass),
+		formField("Confirm passphrase", d.confirm),
+	)
+	if d.err != "" {
+		kids = append(kids, errorLine(d.err))
+	}
+
+	kids = append(kids, <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}}>
+		                    {d.cancel}
+		                    {d.save}
+	                    </row>)
+
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {...kids}
+	       </stack>
+}

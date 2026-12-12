@@ -1,10 +1,11 @@
 package ui
 
 import (
-	"coffer/internal/keychain"
-	"coffer/internal/vault"
 	"context"
 	"time"
+
+	"coffer/internal/keychain"
+	"coffer/internal/vault"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -99,69 +100,4 @@ func (d *installDialog) start() {
 			}
 		})
 	}()
-}
-
-func (d *installDialog) content() giode.Element {
-	name := ""
-	if d.item != nil {
-		name = d.item.Name
-	}
-
-	kids := []giode.Element{dialogHeader("shield", "#F5B544", "Install on this Mac", name)}
-	if len(d.steps) == 0 && !d.running {
-		kids = append(kids, giode.Text(
-			"Certificates brought over from another Mac show as “not trusted” when this Mac lacks the Apple intermediate "+
-				"certificate that issued them, or when someone set a manual trust override. Coffer imports the certificate "+
-				"into your login keychain with access for codesign, adds the matching Apple intermediate (checked against the "+
-				"certificate's signature), clears manual overrides and confirms codesign accepts it.",
-			giode.Styles{Color: "theme.muted", FontSize: 13, LineHeight: 19}))
-	}
-
-	if len(d.steps) > 0 || d.running {
-		rows := make([]giode.Element, 0, len(d.steps)+1)
-		for _, s := range d.steps {
-			rows = append(rows, stepRow(s))
-		}
-
-		if d.running {
-			rows = append(rows, giode.Row(giode.Styles{Gap: 10, Align: giode.AlignCenter}, d.spin,
-				giode.Text("Working…", giode.Styles{Color: "theme.muted", FontSize: 13})))
-		}
-
-		kids = append(kids, giode.Stack(giode.Styles{
-			Width: -1, Gap: 12, Padding: giode.UniformInset(14), BorderRadius: 12,
-			Background: "theme.field", BorderWidth: 1, BorderColor: "theme.border",
-		}, rows...))
-	}
-
-	label := "Install & fix trust"
-	if d.done {
-		label = "Run again"
-	}
-
-	d.install.set(label, "shield").setDisabled(d.running)
-	d.close.setDisabled(d.running)
-	kids = append(kids, giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}, d.close, d.install))
-
-	return giode.Stack(giode.Styles{Gap: 16, Width: -1}, kids...)
-}
-
-func stepRow(s keychain.Step) giode.Element {
-	mark, color, detail := "check", "theme.success", s.Detail
-	if s.Err != nil {
-		mark, color, detail = "x", "theme.danger", s.Err.Error()
-	}
-
-	text := []giode.Element{giode.Text(s.Title, giode.Styles{Color: "theme.text", FontSize: 13, FontWeight: giode.FontWeightMedium})}
-	if detail != "" {
-		text = append(text, giode.Text(detail, giode.Styles{Color: "theme.muted", FontSize: 12}))
-	}
-
-	return giode.Row(giode.Styles{Gap: 10, Align: giode.AlignStart, Wrap: giode.WrapNoWrap, Width: -1},
-		giode.Box(giode.Styles{
-			Width: 20, Height: 20, BorderRadius: 10, Background: giode.Mix(color, "theme.field", 0.18),
-			Align: giode.AlignCenter, Justify: giode.JustifyCenter,
-		}, icon(mark, 12, color)),
-		giode.Stack(giode.Styles{Gap: 2, FlexGrow: 1}, text...),
-	)
 }

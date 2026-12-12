@@ -1,0 +1,47 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+// View builds the window's contents for the current frame.
+func (r *Root) View() giode.Element {
+	giode.Shortcuts(
+		giode.Shortcut("Mod+L", r.lockSoon),
+		giode.Shortcut("Mod+N", func() {
+			if r.data != nil {
+				r.appDlg.openNew()
+			}
+		}),
+	)
+
+	var body giode.Element
+	if r.data == nil {
+		body = <box style={{Width: "fill", FlexGrow: 1}}>
+			       {r.lock.screen()}
+		       </box>
+	} else {
+		body = <row style={{Width: "fill", FlexGrow: 1, Wrap: giode.WrapNoWrap, Align: giode.AlignStretch}}>
+			       {r.sidebar.view()}
+			       {r.detail.view()}
+		       </row>
+	}
+
+	return <stack style={{Width: "fill", Height: "fill", Background: "theme.background"}}>
+		       {r.frame.view()}
+		       {body}
+		       {r.appDlg}
+		       {r.itemDlg}
+		       {r.secretDlg}
+		       {r.profileDlg}
+		       {r.settingsDlg}
+		       {r.installDlg}
+		       {r.spaceDlg}
+		       {r.exportDlg}
+		       {r.importDlg}
+		       {r.repoDlg}
+		       {r.sidebar.spaces.menu}
+		       {r.confirm}
+		       {r.toasts}
+	       </stack>
+}

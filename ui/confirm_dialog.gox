@@ -1,0 +1,16 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (c *confirmDialog) content() giode.Element {
+	return <stack style={{Gap: 20, Width: "fill"}}>
+		       {dialogHeader(c.icon, c.color, c.title, "")}
+		       <text style={{Color: "theme.muted", FontSize: 13.5, LineHeight: 20}} props={c.message} />
+		       <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8}}>
+			       {c.cancel}
+			       {c.confirm}
+		       </row>
+	       </stack>
+}

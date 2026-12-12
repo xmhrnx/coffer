@@ -1,0 +1,34 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (v *appView) content() giode.Element {
+	a := v.root.selected()
+	if a == nil {
+		return <box />
+	}
+
+	kids := []giode.Element{v.header(a), v.stats(a), v.secrets.view(a)}
+	anyItems := false
+
+	for _, s := range sections {
+		items := a.ItemsOf(s.kinds...)
+		if len(items) == 0 {
+			continue
+		}
+
+		anyItems = true
+
+		kids = append(kids, v.section(a, s.title, items))
+	}
+
+	if !anyItems {
+		kids = append(kids, v.emptyApp(a))
+	}
+
+	return <stack style={{Width: "fill", MaxWidth: 980, Gap: 26, Padding: giode.Inset{Top: 28, Left: 36, Right: 36, Bottom: 48}}}>
+		       {...kids}
+	       </stack>
+}

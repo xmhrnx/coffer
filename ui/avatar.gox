@@ -1,0 +1,22 @@
+package ui
+
+import (
+	"gioui.org/unit"
+	"github.com/xmhrnx/giode/v2"
+	"github.com/xmhrnx/giode/v2/ui/styles/properties"
+)
+
+// avatar is an app's monogram on its accent gradient.
+func avatar(name string, color, size int) giode.Element {
+	return <box style={{
+		       Width: properties.Width(size), Height: properties.Height(size),
+		       BorderRadius:       properties.BorderRadius(size * 2 / 7),
+		       BackgroundGradient: accentFor(color).gradient(135),
+		       Align:              giode.AlignCenter,
+		       Justify:            giode.JustifyCenter,
+	       }}>
+		       <text style={{
+			       Color: "#FFFFFF", FontSize: unit.Sp(float32(size) * 0.38), FontWeight: giode.FontWeightBold,
+		       }} props={initials(name)} />
+	       </box>
+}

@@ -1,9 +1,10 @@
 package ui
 
 import (
-	"coffer/internal/vault"
 	"strings"
 	"time"
+
+	"coffer/internal/vault"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -114,35 +115,6 @@ func (d *appDialog) commit() {
 	if created && len(r.data.PendingProfileSecrets(a)) > 0 {
 		r.toasts.Show(giode.ToastInfo, "Add and confirm a provisioning profile under CI secrets before pushing")
 	}
-}
-
-func (d *appDialog) content() giode.Element {
-	title, sub := "New app", "Everything you add is kept together under it."
-	if d.editing != nil {
-		title, sub = "Edit app", d.editing.Name
-	}
-
-	kids := []giode.Element{
-		dialogHeader("package", accentFor(d.color).from, title, sub),
-		formField("Name", d.name),
-		giode.Row(giode.Styles{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap},
-			giode.Box(giode.Styles{FlexGrow: 3}, formField("Bundle ID", d.bundleID)),
-			giode.Box(giode.Styles{FlexGrow: 2}, formField("Team ID", d.teamID)),
-		),
-		giode.Row(giode.Styles{Width: -1, Gap: 12, Wrap: giode.WrapNoWrap},
-			giode.Box(giode.Styles{FlexGrow: 1}, formField("GitHub repository", d.github)),
-			giode.Box(giode.Styles{FlexGrow: 1}, formField("GitLab project", d.gitlab)),
-		),
-		formField("Color", swatches(d, &d.color)),
-		formField("Notes", d.notes),
-	}
-	if d.err != "" {
-		kids = append(kids, giode.Text(d.err, giode.Styles{Color: "theme.danger", FontSize: 12.5}))
-	}
-
-	kids = append(kids, giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}, d.cancel, d.save))
-
-	return giode.Stack(giode.Styles{Gap: 16, Width: -1}, kids...)
 }
 
 // repoPath trims a pasted repository URL down to "owner/name".

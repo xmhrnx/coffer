@@ -1,0 +1,15 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func chip(iconName, text string) giode.Element {
+	return <row style={{
+		       Gap: 6, Align: giode.AlignCenter, Padding: giode.SymmetricInset(9, 4), BorderRadius: 7,
+		       Background: "theme.raised", BorderWidth: 1, BorderColor: "theme.border",
+	       }}>
+		       {icon(iconName, 13, "theme.faint")}
+		       <text style={{Color: "theme.muted", FontSize: 12, FontFamily: monoFont}} props={text} />
+	       </row>
+}

@@ -1,0 +1,19 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (v *appView) dropOverlay() giode.Element {
+	a := v.root.selected()
+	ac := accentFor(a.Color)
+
+	return <box style={{
+		       Position: giode.PositionAbsolute, Top: 12, Left: 12, Right: 12, Bottom: 12, ZIndex: 10,
+		       BorderRadius: 16, BorderWidth: 2, BorderColor: ac.from, Background: giode.Mix(ac.from, "theme.background", 0.10),
+		       Align: giode.AlignCenter, Justify: giode.JustifyCenter, FlexDirection: giode.FlexDirectionColumn, Gap: 10,
+	       }}>
+		       {icon("upload", 34, ac.from)}
+		       <text style={{Color: "theme.text", FontSize: 16, FontWeight: giode.FontWeightSemiBold}} props={"Drop to add to " + a.Name} />
+	       </box>
+}

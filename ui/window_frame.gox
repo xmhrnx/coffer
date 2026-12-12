@@ -1,0 +1,37 @@
+package ui
+
+import (
+	"coffer/ui/platform"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (f *windowFrame) view() giode.Element {
+	r := f.root
+
+	var line *giode.LinearGradient
+
+	title := "Coffer"
+
+	switch a := r.selected(); {
+	case r.data == nil:
+		title = "Coffer — Locked"
+	case a != nil:
+		title = "Coffer — " + a.Name
+		line = giode.Linear(90, accentFor(a.Color).from, accentFor(a.Color).to)
+	}
+
+	f.bar.Title(title)
+
+	if platform.NativeWindowButtons {
+		f.bar.Styles(f.styles())
+		// ShowWindowButtons dispatches to the main queue itself. Registering
+		// AfterLayout here would request another frame even after setup.
+		f.showSystemButtons()
+	}
+
+	return <stack style={{Width: "fill"}}>
+		       {f.bar}
+		       <box style={{Width: "fill", Height: 2, BackgroundGradient: line, Background: "theme.border"}} />
+	       </stack>
+}

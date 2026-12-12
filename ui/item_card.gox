@@ -1,0 +1,42 @@
+package ui
+
+import (
+	"coffer/internal/vault"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+// with points the card at it, for this frame.
+func (c *itemCard) with(a *vault.App, it *vault.Item) giode.Element {
+	c.app, c.item = a, it
+	ks := kindStyles[it.Kind]
+
+	head := []giode.Element{
+		<box style={{
+			Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix(ks.color, "theme.surface", 0.16),
+			Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		}}>
+			{icon(ks.icon, 19, ks.color)}
+		</box>,
+		<stack style={{FlexGrow: 1, Gap: 3}}>
+			<text style={{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}} props={it.Name} />
+			<text style={{Color: "theme.muted", FontSize: 12}} props={c.subtitle()} />
+		</stack>,
+	}
+	if !it.Expires.IsZero() {
+		head = append(head, expiryBadge(it.Expires))
+	}
+
+	kids := []giode.Element{<row style={{Width: "fill", Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		                        {...head}
+	                        </row>}
+	if it.Password != "" {
+		kids = append(kids, c.passwordRow())
+	}
+
+	kids = append(kids, c.actions())
+
+	return <stack style={card.With(giode.Styles{Width: -1, Padding: giode.UniformInset(16), Gap: 14})}>
+		       {...kids}
+	       </stack>
+}

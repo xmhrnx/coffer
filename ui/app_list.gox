@@ -1,0 +1,33 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *sidebar) rows() giode.Element {
+	r := s.root
+	apps := r.data.SortedApps(s.search.Text())
+
+	rows := make([]giode.Element, 0, len(apps)+1)
+	for _, a := range apps {
+		row := r.rows.apps.Get(a.ID, func() *appRow { return newAppRow(r) })
+		rows = append(rows, row.with(a, a.ID == r.selectedID))
+	}
+
+	if len(apps) == 0 {
+		msg := "No apps yet"
+		if s.search.Text() != "" {
+			msg = "No apps match"
+		}
+
+		rows = append(rows, <stack style={{Width: "fill", Align: giode.AlignCenter, Gap: 12, Padding: giode.UniformInset(24)}}>
+			                    <text style={mutedText} props={msg} />
+			                    {s.newApp}
+			                    {s.fromReposWide}
+		                    </stack>)
+	}
+
+	return <stack style={{Width: "fill", Gap: 2, Padding: giode.SymmetricInset(10, 2)}}>
+		       {...rows}
+	       </stack>
+}

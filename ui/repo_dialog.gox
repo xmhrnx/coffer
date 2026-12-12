@@ -1,0 +1,35 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *repoDialog) content() giode.Element {
+	kids := []giode.Element{dialogHeader("git-branch", "#A78BFA", "Add apps from your repositories",
+		"Each repository picked becomes an app linked to it; its bundle and team IDs are read from its Xcode project.")}
+	if len(d.kinds) > 1 {
+		kids = append(kids, d.tabs)
+	}
+
+	kids = append(kids, searchableList(d.search, d.list, 340))
+	if d.err != "" {
+		kids = append(kids, errorLine(d.err))
+	}
+
+	n := d.count()
+
+	label := "Add apps"
+	if n > 0 {
+		label = "Add " + plural(n, "app")
+	}
+
+	d.add.set(label, "plus").setDisabled(n == 0)
+	kids = append(kids, <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}}>
+		                    {d.cancel}
+		                    {d.add}
+	                    </row>)
+
+	return <stack style={{Gap: 16, Width: "fill"}}>
+		       {...kids}
+	       </stack>
+}

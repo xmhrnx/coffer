@@ -56,11 +56,3 @@ func (c *confirmDialog) close() { c.isOpen = false }
 
 // Layout lays the dialog out; it paints over the window while open.
 func (c *confirmDialog) Layout(gtx layout.Context) layout.Dimensions { return c.dialog.Layout(gtx) }
-
-func (c *confirmDialog) content() giode.Element {
-	return giode.Stack(giode.Styles{Gap: 20, Width: -1},
-		dialogHeader(c.icon, c.color, c.title, ""),
-		giode.Text(c.message, giode.Styles{Color: "theme.muted", FontSize: 13.5, LineHeight: 20}),
-		giode.Row(giode.Styles{Width: -1, Justify: giode.JustifyEnd, Gap: 8}, c.cancel, c.confirm),
-	)
-}
