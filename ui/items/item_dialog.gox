@@ -1,6 +1,7 @@
 package items
 
 import (
+	"coffer/internal/keychain"
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/theme"
@@ -39,7 +40,7 @@ func (d Editor) View() giode.Element {
 			       {d.Pick}
 			       {controls.FormField("Name", d.Name.Placeholder("Taken from the file"))}
 			       <visible if={d.Kind == vault.KindP12}>{controls.FormField("Password", d.Password)}</visible>
-			       <visible if={d.Kind == vault.KindP12 || d.Kind == vault.KindCertificate}>{d.Install}</visible>
+			       <visible if={keychain.Supported() && (d.Kind == vault.KindP12 || d.Kind == vault.KindCertificate)}>{d.Install}</visible>
 			       <visible if={d.Kind == vault.KindAPIKey}>
 				       <row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
 					       <box style={{FlexGrow: 2}}>{controls.FormField("Key ID", d.KeyID)}</box>

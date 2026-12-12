@@ -7,8 +7,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-// lockScreen is shown while the vault is locked: one button that asks
-// macOS for Touch ID or the login password.
+// lockScreen asks the operating system to authenticate the vault owner.
 type lockScreen struct {
 	root   *Root
 	unlock *giode.PressableElement

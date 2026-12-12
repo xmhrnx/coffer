@@ -4,6 +4,7 @@ package platform
 
 import (
 	"context"
+	"runtime"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/biometric"
@@ -11,7 +12,10 @@ import (
 
 // UnlockMethod names how the owner proves who they are.
 func UnlockMethod() string {
-	if biometric.Available() != biometric.None {
+	if runtime.GOOS == "windows" {
+		return "Windows Hello"
+	}
+	if runtime.GOOS == "linux" {
 		return "your fingerprint"
 	}
 

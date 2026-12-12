@@ -17,7 +17,7 @@ type Import struct {
 
 func (d Import) View() giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {controls.DialogHeader("upload", "#7C83FF", "Import", "Profiles exported from Coffer on another Mac")}
+		       {controls.DialogHeader("upload", "#7C83FF", "Import", "Profiles exported from Coffer on another computer")}
 		       <visible if={d.Spaces == nil}>
 			       {d.Pick}
 			       <visible if={d.Picked}>{controls.FormField("Passphrase", d.Pass)}</visible>

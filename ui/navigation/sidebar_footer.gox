@@ -6,7 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func footer(conns giode.Element) giode.Element {
+func footer(settings, lock giode.Element) giode.Element {
 	return <row style={{
 		       Width: "fill", Align: "center", Gap: 8, Margin: giode.Inset{Left: 14, Right: 14, Top: 10},
 		       Padding: giode.SymmetricInset(12, 10), BorderRadius: 10, Background: "theme.raised",
@@ -15,8 +15,9 @@ func footer(conns giode.Element) giode.Element {
 		       {controls.Icon("shield", 16, "theme.success")}
 		       <stack style={{Gap: 1, FlexGrow: 1}}>
 			       <text style={{Color: "theme.text", FontSize: 12.5, FontWeight: giode.FontWeightSemiBold}}>Vault unlocked</text>
-			       <text style={{Color: "theme.faint", FontSize: 11}}>AES-256 · key in Keychain</text>
+			       <text style={{Color: "theme.faint", FontSize: 11}}>AES-256 encrypted</text>
 		       </stack>
-		       {conns}
+		       <visible if={lock != nil}>{lock}</visible>
+		       {settings}
 	       </row>
 }

@@ -1,6 +1,7 @@
 package items
 
 import (
+	"coffer/internal/keychain"
 	"coffer/internal/vault"
 
 	"github.com/xmhrnx/giode/v2"
@@ -12,7 +13,7 @@ func (c Card) actions() giode.Element {
 	return <row style={{Width: "fill", Align: "center", Justify: "space-between", Wrap: "nowrap"}}>
 		       <row style={{Gap: 8, Align: "center"}}>
 			       <visible if={len(it.Data) > 0}>{c.B64}</visible>
-			       <visible if={it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate}>{c.Install}</visible>
+			       <visible if={keychain.Supported() && (it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate)}>{c.Install}</visible>
 			       <visible if={it.KeyID != ""}>{c.KeyID.Set("Key ID  "+it.KeyID, "copy")}</visible>
 			       <visible if={it.IssuerID != ""}>{c.Issuer.Set("Issuer ID", "copy")}</visible>
 		       </row>

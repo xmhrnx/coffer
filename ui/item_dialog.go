@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"coffer/internal/apple"
+	"coffer/internal/keychain"
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/items"
@@ -59,7 +60,7 @@ func newItemDialog(r *Root) *itemDialog {
 	d.keyID = giode.Input.Text("ABCDE12345", mono)
 	d.issuerID = giode.Input.Text("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", mono)
 	d.install = giode.Input.Checkbox("Also install on this Mac and fix its trust", giode.Styles{Color: "theme.text", FontSize: 13})
-	d.install.SetChecked(true)
+	d.install.SetChecked(keychain.Supported())
 	d.secret = giode.Input.Text("Paste or type the secret", mono).Password(true).Submit(func(string) { d.commit() })
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.add = controls.NewPill("Add to vault", "lock", controls.Primary).Large().Handle(d.commit)
@@ -165,7 +166,7 @@ func (d *itemDialog) commit() {
 		r.promptForProfile(app)
 	}
 
-	if d.mode == modeFile && (it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate) && d.install.Checked() {
+	if keychain.Supported() && d.mode == modeFile && (it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate) && d.install.Checked() {
 		r.installDlg.open(it, true)
 	}
 }

@@ -2,15 +2,16 @@ package shell
 
 import (
 	"coffer/ui/controls"
+	"coffer/ui/platform"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
 func Lock(method, lockErr string, unlock giode.Element) giode.Element {
 	status := <text style={{Color: "theme.muted", FontSize: 13.5, TextAlign: giode.TextAlignCenter, MaxWidth: 380, LineHeight: 20}} props={"Your provisioning profiles, certificates and passwords are encrypted. " +
-		          "The key never leaves your Mac's Keychain."} />
+		          "Your operating system protects the vault key."} />
 
-	var note giode.Element = <text style={{Color: "theme.faint", FontSize: 12}} props={"Use " + method + " or your Mac password"} />
+	var note giode.Element = <text style={{Color: "theme.faint", FontSize: 12}} props={platform.UnlockHint(method)} />
 	if lockErr != "" {
 		note = <row style={{Gap: 6, Align: "center"}}>
 			       {controls.Icon("alert", 14, "theme.danger")}

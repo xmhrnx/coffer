@@ -142,7 +142,7 @@ func (d *exportDialog) commit() {
 				d.err = "Couldn't export: " + err.Error()
 			default:
 				d.close()
-				r.toasts.Show(giode.ToastSuccess, "Exported "+what+". Import the file in Coffer on the other Mac.")
+				r.toasts.Show(giode.ToastSuccess, "Exported "+what+". Import the file in Coffer on the other computer.")
 			}
 		})
 	}()

@@ -1,6 +1,6 @@
 // Command coffer keeps the provisioning profiles, certificates,
-// passwords and API keys Apple development needs, per app, in a vault
-// unlocked with Touch ID or the Mac's password.
+// passwords and API keys Apple development needs, per app, in an
+// encrypted vault protected by system authentication.
 package main
 
 import (
@@ -25,14 +25,15 @@ func main() {
 	var root *ui.Root
 
 	app := giode.New(giode.Config{
-		Title:      "Coffer",
-		Size:       image.Pt(1180, 780),
-		MinSize:    image.Pt(920, 600),
-		Resizable:  true,
-		Frameless:  true,
-		Center:     true,
-		Background: "theme.background",
-		Icon:       icon,
+		Title:       "Coffer",
+		Size:        image.Pt(1180, 780),
+		MinSize:     image.Pt(920, 600),
+		Resizable:   true,
+		Frameless:   platform.OverlayTitleBar,
+		NativeFrame: platform.NativeFrame(),
+		Center:      true,
+		Background:  "theme.background",
+		Icon:        icon,
 		SingleInstanceLock: &giode.SingleInstanceLock{
 			UniqueID: platform.ServiceID,
 		},

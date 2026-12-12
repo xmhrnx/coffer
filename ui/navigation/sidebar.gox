@@ -10,8 +10,9 @@ import (
 )
 
 type Sidebar struct {
-	Count                                                   int
-	Spaces, Search, Globals, FromRepos, Add, List, Settings giode.Element
+	Count                              int
+	Spaces, Search, Globals, FromRepos giode.Element
+	Add, List, Settings, Lock          giode.Element
 }
 
 func (s Sidebar) View() giode.Element {
@@ -50,6 +51,6 @@ func (s Sidebar) View() giode.Element {
 		       <box style={{Width: "fill", FlexGrow: 1}}>
 			       {s.List}
 		       </box>
-		       {footer(s.Settings)}
+		       {footer(s.Settings, s.Lock)}
 	       </stack>
 }

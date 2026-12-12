@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"coffer/ui/platform"
 	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
@@ -22,9 +21,14 @@ func (f *windowFrame) view() giode.Element {
 		line = giode.Linear(90, theme.AccentFor(a.Color).From, theme.AccentFor(a.Color).To)
 	}
 
-	f.bar.Title(title)
-
-	if platform.NativeWindowButtons {
+	if f.bar == nil {
+		// Changing the native title triggers a window update. Leave it
+		// alone on normal frames, especially while the vault is idle.
+		if r.app.Title() != title {
+			r.app.SetTitle(title)
+		}
+	} else {
+		f.bar.Title(title)
 		f.bar.Styles(f.styles())
 		// ShowWindowButtons dispatches to the main queue itself. Registering
 		// AfterLayout here would request another frame even after setup.
@@ -32,7 +36,7 @@ func (f *windowFrame) view() giode.Element {
 	}
 
 	return <stack style={{Width: "fill"}}>
-		       {f.bar}
+		       <visible if={f.bar != nil}>{f.bar}</visible>
 		       <box style={{Width: "fill", Height: 2, BackgroundGradient: line, Background: "theme.border"}} />
 	       </stack>
 }

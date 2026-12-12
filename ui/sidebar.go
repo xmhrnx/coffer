@@ -4,6 +4,7 @@ import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/navigation"
+	"coffer/ui/platform"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -30,7 +31,7 @@ func newSidebar(r *Root) *sidebar {
 		Background: "transparent", BorderColor: "transparent", Color: "theme.text", FontSize: 13,
 		Padding: giode.SymmetricInset(4, 7),
 	})
-	s.add = controls.NewIconButton("plus", "New app (⌘N)").Handle(func() { r.appDlg.openNew() })
+	s.add = controls.NewIconButton("plus", "New app ("+platform.Shortcut("N")+")").Handle(func() { r.appDlg.openNew() })
 	s.newApp = controls.NewPill("New app", "plus", controls.Quiet).Handle(func() { r.appDlg.openNew() })
 	s.fromRepos = controls.NewIconButton("git-branch", "Add apps from GitHub or GitLab").Handle(func() { r.repoDlg.open() })
 	s.fromReposWide = controls.NewPill("From GitHub or GitLab", "git-branch", controls.Quiet).Handle(func() { r.repoDlg.open() })
@@ -48,8 +49,13 @@ func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
 }
 
 func (s *sidebar) view() giode.Element {
+	var lock giode.Element
+	if !platform.OverlayTitleBar {
+		lock = s.root.frame.lock
+	}
 
 	return navigation.Sidebar{
+		Lock:      lock,
 		Count:     len(s.root.data.Apps),
 		Spaces:    s.spaces.view(),
 		Search:    s.search,

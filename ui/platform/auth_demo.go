@@ -10,7 +10,7 @@ import (
 )
 
 // UnlockMethod names how the owner proves who they are.
-func UnlockMethod() string { return "Touch ID" }
+func UnlockMethod() string { return "demo access" }
 
 // Authenticate always passes: demo builds show the UI with sample data
 // and never touch a real vault.
