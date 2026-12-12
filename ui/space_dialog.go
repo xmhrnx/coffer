@@ -10,15 +10,13 @@ import (
 	"coffer/ui/navigation"
 	"coffer/ui/theme"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
 // spaceDialog creates a profile or renames, recolors or deletes one.
 type spaceDialog struct {
-	root    *Root
-	isOpen  bool
-	dialog  *giode.DialogElement
+	root *Root
+	controls.Dialog
 	editing *vault.Space // nil when creating
 	color   int
 	err     string
@@ -35,7 +33,7 @@ func newSpaceDialog(r *Root) *spaceDialog {
 	d.remove = controls.NewPill("Delete profile", "trash", controls.Danger).Large().Handle(d.askRemove)
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.save = controls.NewPill("Create profile", "check", controls.Primary).Large().Handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 440})).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 440}), d.close).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -45,7 +43,7 @@ func (d *spaceDialog) openNew() {
 	d.color = len(d.root.all.Spaces) % len(theme.Accents)
 	d.name.SetText("")
 	d.save.Set("Create profile", "check")
-	d.isOpen = true
+	d.Show()
 	d.name.Focus()
 }
 
@@ -54,14 +52,14 @@ func (d *spaceDialog) openEdit(sp *vault.Space) {
 	d.color = sp.Color
 	d.name.SetText(sp.Name)
 	d.save.Set("Save changes", "check")
-	d.isOpen = true
+	d.Show()
 	d.name.Focus()
 }
 
-func (d *spaceDialog) close() { d.isOpen = false }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *spaceDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
+func (d *spaceDialog) close() {
+	d.Hide()
+	d.editing = nil
+}
 
 func (d *spaceDialog) commit() {
 	r := d.root
@@ -121,7 +119,6 @@ func (d *spaceDialog) askRemove() {
 }
 
 func (d *spaceDialog) content() giode.Element {
-
 	return navigation.ProfileEditor{
 		Editing:   d.editing,
 		CanDelete: d.editing != nil && len(d.root.all.Spaces) > 1,

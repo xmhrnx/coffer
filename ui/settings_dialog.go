@@ -11,16 +11,14 @@ import (
 	"coffer/ui/settings"
 	"coffer/ui/theme"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
 // settingsDialog edits the current profile's accounts and the vault's
 // password defaults together. Orchard manages its own live connection.
 type settingsDialog struct {
-	root   *Root
-	isOpen bool
-	dialog *giode.DialogElement
+	root *Root
+	controls.Dialog
 	reason string
 
 	githubToken *giode.InputElement
@@ -58,7 +56,7 @@ func newSettingsDialog(r *Root) *settingsDialog {
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.save = controls.NewPill("Save", "check", controls.Primary).Large().Handle(d.commit)
 	d.scroll = giode.Scroll(d.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}}).FitContent(true)
-	d.dialog = giode.Dialog(&d.isOpen, func() giode.Element { return d.scroll }, theme.DialogPanel.With(giode.Styles{Width: 856})).Padding(giode.Inset{}).Label("Settings")
+	d.Bind(func() giode.Element { return d.scroll }, theme.DialogPanel.With(giode.Styles{Width: 856}), d.close).Padding(giode.Inset{}).Label("Settings")
 
 	return d
 }
@@ -77,19 +75,16 @@ func (d *settingsDialog) open(reason string) {
 	d.githubState, d.gitlabState = "", ""
 	d.githubRun.stop()
 	d.gitlabRun.stop()
-	d.isOpen = true
+	d.Show()
 }
 
 func (d *settingsDialog) close() {
-	d.isOpen = false
+	d.Hide()
 	d.githubRun.stop()
 	d.gitlabRun.stop()
 	d.githubToken.SetText("")
 	d.gitlabToken.SetText("")
 }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *settingsDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
 
 // test checks a token, showing the result in state; run drops the
 // result of an earlier test of the same field.
@@ -120,7 +115,7 @@ func (d *settingsDialog) test(state *string, run *runGuard, p forge.Pusher) {
 
 func (d *settingsDialog) commit() {
 	r := d.root
-	if !d.isOpen || r.all == nil || r.data == nil {
+	if !d.Opened() || r.all == nil || r.data == nil {
 		return
 	}
 	options := d.generator.options()
@@ -156,7 +151,6 @@ func (d *settingsDialog) commit() {
 func (d *settingsDialog) resetDefaults() { d.generator.reset(vault.DefaultPasswordOptions()) }
 
 func (d *settingsDialog) content() giode.Element {
-
 	return settings.Page{
 		Reason:      d.reason,
 		GitHubState: d.githubState,

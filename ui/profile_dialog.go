@@ -11,16 +11,14 @@ import (
 	"coffer/ui/secrets"
 	"coffer/ui/theme"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
 type profileDialog struct {
-	root         *Root
-	app          *vault.App
-	secret       *vault.CISecret
-	isOpen       bool
-	dialog       *giode.DialogElement
+	root   *Root
+	app    *vault.App
+	secret *vault.CISecret
+	controls.Dialog
 	picker       *valuePicker
 	cancel, save *controls.Pill
 }
@@ -29,7 +27,7 @@ func newProfileDialog(r *Root) *profileDialog {
 	d := &profileDialog{root: r, picker: newValuePicker(nil)}
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Handle(d.close)
 	d.save = controls.NewPill("Save", "check", controls.Primary).Handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel, d.close).Padding(giode.UniformInset(24))
 	return d
 }
 
@@ -65,20 +63,20 @@ func (d *profileDialog) open(a *vault.App, s *vault.CISecret) {
 	if len(choices) == 1 {
 		selected = 0 // one suggested option, never persisted without Save
 	}
-	d.app, d.secret, d.isOpen = a, s, true
+	d.app, d.secret = a, s
+	d.Show()
 	d.picker.set(choices, selected)
 }
 
 func (d *profileDialog) close() {
-	d.isOpen = false
+	d.Hide()
 	d.app, d.secret = nil, nil
+	d.picker.set(nil, -1)
 }
-
-func (d *profileDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
 
 func (d *profileDialog) commit() {
 	i := d.picker.selected
-	if !d.isOpen || i < 0 || i >= len(d.picker.choices) {
+	if !d.Opened() || i < 0 || i >= len(d.picker.choices) {
 		return
 	}
 	a, id := d.app, d.secret.ID

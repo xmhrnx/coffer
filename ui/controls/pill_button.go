@@ -4,7 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-// tone is a pill button's color role.
+// Tone is a pill button's color role.
 type Tone int
 
 const (
@@ -37,7 +37,7 @@ func NewPill(label, iconName string, t Tone) *Pill {
 	return b
 }
 
-// set updates the label and icon, returning b for laying out.
+// Set updates the label and icon, returning b for laying out.
 func (b *Pill) Set(label, iconName string) *Pill {
 	b.label, b.icon = label, iconName
 	b.Label(label)

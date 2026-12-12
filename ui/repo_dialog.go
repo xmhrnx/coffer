@@ -11,7 +11,6 @@ import (
 	"coffer/ui/repository"
 	"coffer/ui/theme"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -19,9 +18,8 @@ import (
 // account can see and adds the ones picked as apps, linked to their
 // repository, then reads each one's bundle and team IDs from its files.
 type repoDialog struct {
-	root   *Root
-	isOpen bool
-	dialog *giode.DialogElement
+	root *Root
+	controls.Dialog
 
 	kinds   []forgeKind // the connected services
 	tabs    *giode.SegmentedElement
@@ -49,7 +47,7 @@ func newRepoDialog(r *Root) *repoDialog {
 	d.list = giode.Scroll(d.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}})
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.add = controls.NewPill("Add apps", "plus", controls.Primary).Large().Handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 600})).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 600}), d.close).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -85,15 +83,16 @@ func (d *repoDialog) open() {
 	d.loading = map[forgeKind]bool{}
 	d.picked = map[string]bool{}
 	d.search.SetText("")
-	d.isOpen = true
+	d.Show()
 	d.show(d.kinds[0])
 	d.search.Focus()
 }
 
-func (d *repoDialog) close() { d.isOpen = false; d.loadGen++; d.repos = nil; d.picked = nil }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *repoDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
+func (d *repoDialog) close() {
+	d.Hide()
+	d.loadGen++
+	d.repos, d.picked = nil, nil
+}
 
 // demoLister stands in for GitHub and GitLab in demo builds.
 var demoLister func(forgeKind) forge.Lister
@@ -198,7 +197,6 @@ func (d *repoDialog) find(path string) (forge.Repo, bool) {
 }
 
 func (d *repoDialog) content() giode.Element {
-
 	return repository.Picker{
 		ShowTabs: len(d.kinds) > 1,
 		Count:    d.count(),

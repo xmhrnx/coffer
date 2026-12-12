@@ -11,7 +11,6 @@ import (
 	"coffer/ui/theme"
 	"coffer/ui/transfer"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
 )
@@ -22,11 +21,10 @@ const maxExportSize = 256 << 20
 // importDialog reads an export file: choose it, enter its passphrase,
 // see what it adds and replaces, then import.
 type importDialog struct {
-	root   *Root
-	isOpen bool
-	dialog *giode.DialogElement
-	busy   bool
-	err    string
+	root *Root
+	controls.Dialog
+	busy bool
+	err  string
 
 	fileName string
 	file     []byte
@@ -45,14 +43,14 @@ func newImportDialog(r *Root) *importDialog {
 	d.pass = giode.Input.Text("The passphrase it was exported with", theme.Field).Password(true).Submit(func(string) { d.commit() })
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.next = controls.NewPill("Open", "lock", controls.Primary).Large().Handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 480})).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 480}), d.close).Padding(giode.UniformInset(24))
 
 	return d
 }
 
 func (d *importDialog) open() {
 	d.reset()
-	d.isOpen = true
+	d.Show()
 }
 
 // openPath opens the dialog with a dropped file.
@@ -80,12 +78,9 @@ func (d *importDialog) reset() {
 }
 
 func (d *importDialog) close() {
-	d.isOpen = false
+	d.Hide()
 	d.reset()
 }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *importDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
 
 func (d *importDialog) chooseFile() {
 	if d.busy {
@@ -185,7 +180,6 @@ func (d *importDialog) fileZone(s giode.PressState) giode.Element {
 }
 
 func (d *importDialog) content() giode.Element {
-
 	return transfer.Import{
 		Vault:  d.root.all,
 		Spaces: d.spaces,

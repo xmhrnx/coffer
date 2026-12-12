@@ -9,5 +9,8 @@ func Count(n int, word string) string {
 		return "1 " + word
 	}
 
+	if word == "repository" {
+		return fmt.Sprintf("%d repositories", n)
+	}
 	return fmt.Sprintf("%d %ss", n, word)
 }

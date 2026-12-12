@@ -11,7 +11,6 @@ import (
 	"coffer/ui/items"
 	"coffer/ui/theme"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -23,12 +22,11 @@ const (
 // itemDialog adds a file (profile, certificate, key) or a typed-in
 // password to an app.
 type itemDialog struct {
-	root   *Root
-	isOpen bool
-	dialog *giode.DialogElement
-	app    *vault.App
-	mode   int
-	err    string
+	root *Root
+	controls.Dialog
+	app  *vault.App
+	mode int
+	err  string
 
 	fileName string
 	data     []byte
@@ -65,7 +63,7 @@ func newItemDialog(r *Root) *itemDialog {
 	d.secret = giode.Input.Text("Paste or type the secret", mono).Password(true).Submit(func(string) { d.commit() })
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.add = controls.NewPill("Add to vault", "lock", controls.Primary).Large().Handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 520})).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 520}), d.close).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -73,7 +71,7 @@ func newItemDialog(r *Root) *itemDialog {
 // open shows the dialog empty, for adding to a.
 func (d *itemDialog) open(a *vault.App) {
 	d.reset(a)
-	d.isOpen = true
+	d.Show()
 }
 
 func (d *itemDialog) reset(a *vault.App) {
@@ -94,15 +92,13 @@ func (d *itemDialog) clearFile() {
 }
 
 func (d *itemDialog) close() {
-	d.isOpen = false
+	d.Hide()
+	d.app = nil
 	d.fileRun.stop()
 	d.clearFile()
 	d.password.SetText("")
 	d.secret.SetText("")
 }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *itemDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
 
 func (d *itemDialog) commit() {
 	r := d.root
@@ -161,11 +157,12 @@ func (d *itemDialog) commit() {
 
 	r.toasts.Show(giode.ToastSuccess, "Added "+it.Name)
 
+	app := d.app
 	d.data = nil // now owned by the vault
 	d.close()
 
 	if it.Kind == vault.KindProfile {
-		r.promptForProfile(d.app)
+		r.promptForProfile(app)
 	}
 
 	if d.mode == modeFile && (it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate) && d.install.Checked() {
@@ -174,7 +171,6 @@ func (d *itemDialog) commit() {
 }
 
 func (d *itemDialog) dropZone(s giode.PressState) giode.Element {
-
 	return items.FilePicker{
 		Hovered:  s.Hovered,
 		Picked:   d.data != nil,
@@ -186,7 +182,6 @@ func (d *itemDialog) dropZone(s giode.PressState) giode.Element {
 }
 
 func (d *itemDialog) content() giode.Element {
-
 	return items.Editor{
 		App:      d.app,
 		Kind:     d.kind,

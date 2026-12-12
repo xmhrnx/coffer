@@ -9,6 +9,7 @@ import (
 	"coffer/internal/vault"
 
 	"gioui.org/io/input"
+	"gioui.org/io/key"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -70,7 +71,8 @@ func TestWindowDialogs(t *testing.T) {
 		{"export", r.exportDlg.open, r.exportDlg.close, []string{"Export…"}},
 		{"repositories", func() {
 			d := r.repoDlg
-			d.isOpen, d.kind = true, forgeGitHub
+			d.Show()
+			d.kind = forgeGitHub
 			d.repos = map[forgeKind][]forge.Repo{forgeGitHub: {{Path: "owner/new"}}}
 			d.picked = map[string]bool{"owner/new": true}
 		}, r.repoDlg.close, []string{"Add 1 app"}},
@@ -102,16 +104,31 @@ func TestProfileActionOrder(t *testing.T) {
 	if _, ok := labels["Confirm profile"]; !ok {
 		t.Fatal("a single profile needs confirmation")
 	}
-	if _, ok := labels["Push"]; ok {
+	if _, ok := labels["Push only this to owner/app"]; ok {
 		t.Fatal("push exposed before confirmation")
 	}
 	r.profileDlg.open(a, s)
 	renderWindow(r, &router)
 	r.profileDlg.commit()
 	labels = renderWindow(r, &router)
-	copyValue, change, push := labels["Copy value"], labels["Change profile"], labels["Push"]
+	copyValue, change, push := labels["Copy value"], labels["Change profile"], labels["Push only this to owner/app"]
 	if copyValue.Bounds.Empty() || change.Bounds.Empty() || push.Bounds.Empty() ||
 		copyValue.Bounds.Max.X > change.Bounds.Min.X || change.Bounds.Max.X > push.Bounds.Min.X {
 		t.Fatalf("unexpected profile actions: copy %v, change %v, push %v", copyValue.Bounds, change.Bounds, push.Bounds)
+	}
+}
+
+func TestDismissClearsSettings(t *testing.T) {
+	r, _ := testWindow(t)
+	var router input.Router
+	d := r.settingsDlg
+	d.open("")
+	d.githubToken.SetText("sample-token")
+	ctx, _ := d.githubRun.begin(r.session)
+	renderWindow(r, &router)
+	router.Queue(key.Event{Name: key.NameEscape, State: key.Press})
+	renderWindow(r, &router)
+	if d.Opened() || d.githubToken.Text() != "" || ctx.Err() == nil {
+		t.Fatalf("Escape must close Settings, clear credentials and cancel token checks (open %v)", d.Opened())
 	}
 }

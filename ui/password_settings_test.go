@@ -61,24 +61,24 @@ func TestSettingsSaveAccountsAndDefaultsTogether(t *testing.T) {
 	d.gitlabURL.SetText("http://example.com")
 	d.generator.length.SetValue(24)
 	d.commit()
-	if !d.isOpen || d.gitlabState == "" || space.Accounts != old || data.PasswordDefaults != nil || store.saves != 0 {
+	if !d.Opened() || d.gitlabState == "" || space.Accounts != old || data.PasswordDefaults != nil || store.saves != 0 {
 		t.Fatal("invalid URL should leave both sections unsaved")
 	}
 	d.gitlabURL.SetText("https://example.com/")
 	d.generator.length.SetValue(1)
 	d.commit()
-	if !d.isOpen || d.generator.err == "" || space.Accounts != old || data.PasswordDefaults != nil || store.saves != 0 {
+	if !d.Opened() || d.generator.err == "" || space.Accounts != old || data.PasswordDefaults != nil || store.saves != 0 {
 		t.Fatal("invalid password options should leave both sections unsaved")
 	}
 	d.generator.length.SetValue(24)
 	store.err = errors.New("save failed")
 	d.commit()
-	if !d.isOpen || space.Accounts != old || data.PasswordDefaults != nil || store.saves != 1 {
+	if !d.Opened() || space.Accounts != old || data.PasswordDefaults != nil || store.saves != 1 {
 		t.Fatal("failed save should restore both sections and keep edits open")
 	}
 	store.err = nil
 	d.commit()
-	if d.isOpen || space.Accounts.GitHubToken != "new" || space.Accounts.GitLabURL != "https://example.com" || data.PasswordOptions().Length != 24 || store.saves != 2 {
+	if d.Opened() || space.Accounts.GitHubToken != "new" || space.Accounts.GitLabURL != "https://example.com" || data.PasswordOptions().Length != 24 || store.saves != 2 {
 		t.Fatal("retry should save both sections in a single write")
 	}
 	d.open("")

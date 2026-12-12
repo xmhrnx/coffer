@@ -42,6 +42,9 @@ func (p *valuePicker) choice() secretChoice {
 		return p.choices[p.selected]
 	}
 
+	if len(p.choices) == 0 {
+		return secretChoice{}
+	}
 	return p.choices[0]
 }
 

@@ -13,7 +13,6 @@ import (
 	"coffer/ui/theme"
 	"coffer/ui/transfer"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
 )
@@ -21,11 +20,10 @@ import (
 // exportDialog writes profiles to a passphrase-sealed file another
 // Coffer can import.
 type exportDialog struct {
-	root   *Root
-	isOpen bool
-	dialog *giode.DialogElement
-	busy   bool
-	err    string
+	root *Root
+	controls.Dialog
+	busy bool
+	err  string
 
 	scope   *giode.SegmentedElement
 	pass    *giode.InputElement
@@ -43,7 +41,7 @@ func newExportDialog(r *Root) *exportDialog {
 	d.confirm = giode.Input.Text("The same again", theme.Field).Password(true).Submit(func(string) { d.commit() })
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.save = controls.NewPill("Export…", "download", controls.Primary).Large().Handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 470})).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 470}), d.close).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -55,20 +53,17 @@ func (d *exportDialog) open() {
 	d.pass.SetText("")
 	d.confirm.SetText("")
 	d.save.Set("Export…", "download").SetDisabled(false)
-	d.isOpen = true
+	d.Show()
 	d.pass.Focus()
 }
 
 func (d *exportDialog) close() {
-	d.isOpen = false
+	d.Hide()
 	d.run.stop()
 	d.busy = false
 	d.pass.SetText("")
 	d.confirm.SetText("")
 }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *exportDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
 
 func (d *exportDialog) spaces() []*vault.Space {
 	if d.scope.Selected() == 1 {
@@ -154,7 +149,6 @@ func (d *exportDialog) commit() {
 }
 
 func (d *exportDialog) content() giode.Element {
-
 	return transfer.Export{
 		Count:   len(d.root.all.Spaces),
 		Profile: d.root.data.Name,

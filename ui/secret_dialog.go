@@ -6,16 +6,14 @@ import (
 	"coffer/ui/secrets"
 	"coffer/ui/theme"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
 // secretDialog adds or edits a CI secret: a name and where its value
 // comes from.
 type secretDialog struct {
-	root     *Root
-	isOpen   bool
-	dialog   *giode.DialogElement
+	root *Root
+	controls.Dialog
 	app      *vault.App
 	editing  *vault.CISecret
 	override *vault.CISecret
@@ -39,7 +37,7 @@ func newSecretDialog(r *Root) *secretDialog {
 	d.password.init(d.value)
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.save = controls.NewPill("Add secret", "check", controls.Primary).Large().Handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 560})).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 560}), d.close).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -81,7 +79,7 @@ func (d *secretDialog) open(a *vault.App, s *vault.CISecret) {
 	d.choices = d.buildChoices(a)
 	d.picker.set(d.choices, 0)
 	d.password.reset(d.root.all.PasswordOptions())
-	d.isOpen = true
+	d.Show()
 	d.name.Focus()
 }
 
@@ -92,18 +90,17 @@ func (d *secretDialog) chose(i int) {
 }
 
 func (d *secretDialog) close() {
-	d.isOpen = false
+	d.Hide()
 	d.value.SetText("")
 	d.app, d.editing, d.override = nil, nil, nil
+	d.choices = nil
+	d.picker.set(nil, -1)
 }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *secretDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
 
 func (d *secretDialog) choice() secretChoice { return d.picker.choice() }
 
 func (d *secretDialog) commit() {
-	if !d.isOpen || d.app == nil {
+	if !d.Opened() || d.app == nil {
 		return
 	}
 	r := d.root

@@ -10,16 +10,14 @@ import (
 	"coffer/ui/items"
 	"coffer/ui/theme"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
 // installDialog installs a certificate into this Mac's login keychain
 // and fixes its trust, showing each step as it runs.
 type installDialog struct {
-	root    *Root
-	isOpen  bool
-	dialog  *giode.DialogElement
+	root *Root
+	controls.Dialog
 	item    *vault.Item
 	steps   []keychain.Step
 	running bool
@@ -37,17 +35,17 @@ func newInstallDialog(r *Root) *installDialog {
 	d.spin = giode.Spinner(giode.Styles{Width: 16, Height: 16, Color: "theme.primary"})
 	d.close = controls.NewPill("Close", "", controls.Quiet).Large().Handle(d.hide)
 	d.install = controls.NewPill("Install & fix trust", "shield", controls.Primary).Large().Handle(d.start)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 540})).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 540}), d.hide).Padding(giode.UniformInset(24))
 
 	return d
 }
 
 // open shows the dialog for it; with run set the install starts at once.
 func (d *installDialog) open(it *vault.Item, run bool) {
-	d.run.stop()
+	d.stop()
 	d.item, d.steps, d.running, d.failed, d.done = it, nil, false, false, false
 
-	d.isOpen = true
+	d.Show()
 	if run {
 		d.start()
 	}
@@ -57,17 +55,17 @@ func (d *installDialog) open(it *vault.Item, run bool) {
 // vault calls it.
 func (d *installDialog) stop() {
 	d.run.stop()
-	d.running, d.isOpen = false, false
+	d.running = false
+	d.SetDismissible(true)
+	d.hide()
 }
 
 func (d *installDialog) hide() {
 	if !d.running {
-		d.isOpen = false
+		d.item, d.steps = nil, nil
+		d.Hide()
 	}
 }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *installDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
 
 func (d *installDialog) start() {
 	if d.running || d.item == nil {
@@ -77,6 +75,7 @@ func (d *installDialog) start() {
 	it := d.item
 	req := keychain.Request{FileName: it.FileName, Data: it.Data, Password: it.Password, IsP12: it.Kind == vault.KindP12}
 	d.steps, d.running, d.failed, d.done = nil, true, false, false
+	d.SetDismissible(false)
 	app := d.root.app
 
 	ctx, run := d.run.begin(d.root.session)
@@ -97,6 +96,7 @@ func (d *installDialog) start() {
 				return
 			}
 
+			d.SetDismissible(true)
 			d.running, d.done, d.failed = false, true, err != nil
 			if err == nil {
 				d.root.toasts.Show(giode.ToastSuccess, it.Name+" is installed and trusted")
@@ -106,7 +106,6 @@ func (d *installDialog) start() {
 }
 
 func (d *installDialog) content() giode.Element {
-
 	return items.Installer{
 		Item:    d.item,
 		Steps:   d.steps,

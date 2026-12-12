@@ -23,7 +23,7 @@ func TestFailedSaveKeepsPreviousAppAndProfile(t *testing.T) {
 	r.appDlg.openEdit(a)
 	r.appDlg.name.SetText("Changed")
 	r.appDlg.commit()
-	if a.Name != "Existing" || !r.appDlg.isOpen {
+	if a.Name != "Existing" || !r.appDlg.Opened() {
 		t.Fatal("failed edit should not rename the app")
 	}
 	r.appDlg.openNew()

@@ -31,6 +31,12 @@ func (b *IconButton) Handle(fn func()) *IconButton {
 	return b
 }
 
+// SetContent keeps the accessible label in sync with the tooltip.
+func (b *IconButton) SetContent(label string) {
+	b.press.Label(label)
+	b.TooltipElement.SetContent(label)
+}
+
 func (b *IconButton) SetIcon(name string) *IconButton {
 	b.icon = name
 	return b

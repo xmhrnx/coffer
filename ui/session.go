@@ -109,12 +109,6 @@ func (r *Root) lockNow() {
 	r.repoDlg.close()
 	r.sidebar.spaces.menu.Close()
 
-	// Hidden dialogs can still own apps or closures over a whole profile.
-	r.appDlg.editing = nil
-	r.itemDlg.app = nil
-
-	r.installDlg.item = nil
-	r.spaceDlg.editing = nil
 	r.rows.detach()
 	r.rows, r.all, r.data = nil, nil, nil
 	r.endSession()

@@ -18,7 +18,7 @@ import (
 // openWithPath shows the dialog with a dropped file already read.
 func (d *itemDialog) openWithPath(a *vault.App, path string) {
 	d.reset(a)
-	d.isOpen = true
+	d.Show()
 	_, run := d.fileRun.begin(d.root.session)
 
 	go func() {
@@ -66,7 +66,7 @@ func (d *itemDialog) chooseFile() {
 
 // setFile takes a chosen file and reads what it can from it.
 func (d *itemDialog) setFile(name string, data []byte, err error) {
-	if !d.isOpen {
+	if !d.Opened() {
 		return
 	}
 

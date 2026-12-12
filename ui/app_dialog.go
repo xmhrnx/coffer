@@ -9,15 +9,13 @@ import (
 	"coffer/ui/detail"
 	"coffer/ui/theme"
 
-	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
 )
 
 // appDialog creates an app or edits one's name, IDs, color and notes.
 type appDialog struct {
-	root    *Root
-	isOpen  bool
-	dialog  *giode.DialogElement
+	root *Root
+	controls.Dialog
 	editing *vault.App // nil when creating
 	color   int
 	err     string
@@ -42,7 +40,7 @@ func newAppDialog(r *Root) *appDialog {
 	d.notes = giode.Input.Text("Anything worth remembering — who owns the account, where CI reads these…", theme.Field).Lines(2, 5)
 	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
 	d.save = controls.NewPill("Create app", "check", controls.Primary).Large().Handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 480})).Padding(giode.UniformInset(24))
+	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 480}), d.close).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -52,7 +50,7 @@ func (d *appDialog) openNew() {
 	d.color = len(d.root.data.Apps) % len(theme.Accents)
 	d.fill("", "", d.root.data.UsualTeamID(), "", "", "")
 	d.save.Set("Create app", "check")
-	d.isOpen = true
+	d.Show()
 	d.name.Focus()
 }
 
@@ -61,7 +59,7 @@ func (d *appDialog) openEdit(a *vault.App) {
 	d.color = a.Color
 	d.fill(a.Name, a.BundleID, a.TeamID, a.Notes, a.GitHubRepo, a.GitLabProject)
 	d.save.Set("Save changes", "check")
-	d.isOpen = true
+	d.Show()
 	d.name.Focus()
 }
 
@@ -75,10 +73,11 @@ func (d *appDialog) fill(name, bundle, team, notes, github, gitlab string) {
 	d.notes.SetText(notes)
 }
 
-func (d *appDialog) close() { d.isOpen = false }
-
-// Layout lays the dialog out; it paints over the window while open.
-func (d *appDialog) Layout(gtx layout.Context) layout.Dimensions { return d.dialog.Layout(gtx) }
+func (d *appDialog) close() {
+	d.Hide()
+	d.editing = nil
+	d.notes.SetText("")
+}
 
 func (d *appDialog) commit() {
 	r := d.root
@@ -131,7 +130,6 @@ func repoPath(s, host string) string {
 }
 
 func (d *appDialog) content() giode.Element {
-
 	return detail.Editor{
 		Editing:  d.editing,
 		Color:    d.color,
