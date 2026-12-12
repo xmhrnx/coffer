@@ -13,7 +13,6 @@ import (
 )
 
 func AppRow(s giode.PressState, a *vault.App, sp *vault.Space, selected bool, tip *giode.TooltipElement) giode.Element {
-
 	bg := ""
 
 	switch {

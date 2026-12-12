@@ -9,36 +9,16 @@ import (
 func (c Card) actions() giode.Element {
 	it := c.Item
 
-	var left []giode.Element
-	if len(it.Data) > 0 {
-		left = append(left, c.B64)
-	}
-
-	if it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate {
-		left = append(left, c.Install)
-	}
-
-	if it.KeyID != "" {
-		left = append(left, c.KeyID.Set("Key ID  "+it.KeyID, "copy"))
-	}
-
-	if it.IssuerID != "" {
-		left = append(left, c.Issuer.Set("Issuer ID", "copy"))
-	}
-
-	right := []giode.Element{}
-	if len(it.Data) > 0 {
-		right = append(right, c.SaveFile)
-	}
-
-	right = append(right, c.Remove)
-
 	return <row style={{Width: "fill", Align: "center", Justify: "space-between", Wrap: "nowrap"}}>
 		       <row style={{Gap: 8, Align: "center"}}>
-			       {...left}
+			       <visible if={len(it.Data) > 0}>{c.B64}</visible>
+			       <visible if={it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate}>{c.Install}</visible>
+			       <visible if={it.KeyID != ""}>{c.KeyID.Set("Key ID  "+it.KeyID, "copy")}</visible>
+			       <visible if={it.IssuerID != ""}>{c.Issuer.Set("Issuer ID", "copy")}</visible>
 		       </row>
 		       <row style={{Gap: 2, Align: "center"}}>
-			       {...right}
+			       <visible if={len(it.Data) > 0}>{c.SaveFile}</visible>
+			       {c.Remove}
 		       </row>
 	       </row>
 }

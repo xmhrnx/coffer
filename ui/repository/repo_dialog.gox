@@ -16,31 +16,17 @@ type Picker struct {
 }
 
 func (d Picker) View() giode.Element {
-	kids := []giode.Element{controls.DialogHeader("git-branch", "#A78BFA", "Add apps from your repositories",
-		"Each repository picked becomes an app linked to it; its bundle and team IDs are read from its Xcode project.")}
-	if d.ShowTabs {
-		kids = append(kids, d.Tabs)
-	}
-
-	kids = append(kids, controls.SearchableList(d.Search, d.List, 340))
-	if d.Err != "" {
-		kids = append(kids, controls.ErrorLine(d.Err))
-	}
-
-	n := d.Count
-
 	label := "Add apps"
-	if n > 0 {
-		label = "Add " + format.Count(n, "app")
+	if d.Count > 0 {
+		label = "Add " + format.Count(d.Count, "app")
 	}
-
-	d.Add.Set(label, "plus").SetDisabled(n == 0)
-	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
-		                    {d.Cancel}
-		                    {d.Add}
-	                    </row>)
+	d.Add.Set(label, "plus").SetDisabled(d.Count == 0)
 
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {...kids}
+		       {controls.DialogHeader("git-branch", "#A78BFA", "Add apps from your repositories", "Each selected repository becomes an app. Coffer reads bundle and team IDs from its Xcode project.")}
+		       <visible if={d.ShowTabs}>{d.Tabs}</visible>
+		       {controls.SearchableList(d.Search, d.List, 340)}
+		       <visible if={d.Err != ""}>{controls.ErrorLine(d.Err)}</visible>
+		       {controls.DialogActions(d.Cancel, d.Add)}
 	       </stack>
 }

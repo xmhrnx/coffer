@@ -12,7 +12,6 @@ import (
 )
 
 func GlobalsRow(p giode.PressState, sp *vault.Space, selected bool, tip *giode.TooltipElement) giode.Element {
-
 	bg := ""
 
 	switch {

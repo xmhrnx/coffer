@@ -1,0 +1,13 @@
+package repository
+
+import (
+	"coffer/ui/theme"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func Notice(msg string) giode.Element {
+	return <box style={{Width: "fill", Padding: giode.UniformInset(20)}}>
+		       <text style={theme.MutedText} props={msg} />
+	       </box>
+}

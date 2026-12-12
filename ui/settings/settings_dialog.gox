@@ -2,14 +2,16 @@ package settings
 
 import (
 	"coffer/ui/controls"
-	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
 type Page struct {
-	Reason, GitHubState, GitLabState                                                                          string
-	GitHubToken, GitLabToken, GitLabURL, CheckGitHub, CheckGitLab, Orchard, Generator, Defaults, Cancel, Save giode.Element
+	Reason, GitHubState, GitLabState    string
+	GitHubToken, CheckGitHub            giode.Element
+	GitLabToken, GitLabURL, CheckGitLab giode.Element
+	Orchard, Generator, Defaults        giode.Element
+	Cancel, Save                        giode.Element
 }
 
 func (d Page) View() giode.Element {
@@ -30,14 +32,7 @@ func (d Page) View() giode.Element {
 		       </row>
 		       <row style={settingsRow}>
 			       {service("GitLab", "Use a Maintainer token with the api scope. Leave the server blank for gitlab.com.", d.GitLabState, gitlabFields, d.CheckGitLab)}
-			       <stack style={settingsCard}>
-				       <text style={settingsTitle}>Password generator</text>
-				       <text style={theme.MutedText}>Defaults for new passwords, including CI keychains and Orchard keystores. Existing passwords stay unchanged.</text>
-				       {d.Generator}
-				       <row style={{Width: "fill", Justify: "end"}}>
-					       {d.Defaults}
-				       </row>
-			       </stack>
+			       {passwordDefaults(d.Generator, d.Defaults)}
 		       </row>
 		       <row style={{Width: "fill", Gap: 8, Justify: "end"}}>
 			       {d.Cancel}

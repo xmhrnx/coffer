@@ -11,7 +11,6 @@ import (
 )
 
 func Switcher(p giode.PressState, sp *vault.Space, count int, open bool) giode.Element {
-
 	bg := "theme.raised"
 	if p.Hovered || open {
 		bg = "theme.hover"

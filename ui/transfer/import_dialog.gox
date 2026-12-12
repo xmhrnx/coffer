@@ -16,26 +16,14 @@ type Import struct {
 }
 
 func (d Import) View() giode.Element {
-	kids := []giode.Element{controls.DialogHeader("upload", "#7C83FF", "Import", "Profiles exported from Coffer on another Mac")}
-	if d.Spaces == nil {
-		kids = append(kids, d.Pick)
-		if d.Picked {
-			kids = append(kids, controls.FormField("Passphrase", d.Pass))
-		}
-	} else {
-		kids = append(kids, plan(d.Vault, d.Spaces))
-	}
-
-	if d.Err != "" {
-		kids = append(kids, controls.ErrorLine(d.Err))
-	}
-
-	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
-		                    {d.Cancel}
-		                    {d.Next}
-	                    </row>)
-
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {...kids}
+		       {controls.DialogHeader("upload", "#7C83FF", "Import", "Profiles exported from Coffer on another Mac")}
+		       <visible if={d.Spaces == nil}>
+			       {d.Pick}
+			       <visible if={d.Picked}>{controls.FormField("Passphrase", d.Pass)}</visible>
+		       </visible>
+		       <visible if={d.Spaces != nil}>{plan(d.Vault, d.Spaces)}</visible>
+		       <visible if={d.Err != ""}>{controls.ErrorLine(d.Err)}</visible>
+		       {controls.DialogActions(d.Cancel, d.Next)}
 	       </stack>
 }

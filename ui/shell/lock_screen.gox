@@ -7,7 +7,6 @@ import (
 )
 
 func Lock(method, lockErr string, unlock giode.Element) giode.Element {
-
 	status := <text style={{Color: "theme.muted", FontSize: 13.5, TextAlign: giode.TextAlignCenter, MaxWidth: 380, LineHeight: 20}} props={"Your provisioning profiles, certificates and passwords are encrypted. " +
 		          "The key never leaves your Mac's Keychain."} />
 

@@ -1,0 +1,20 @@
+package controls
+
+import (
+	"coffer/ui/theme"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func swatch(i int, selected, hovered bool) giode.Element {
+	ring := "transparent"
+	if selected {
+		ring = "theme.text"
+	} else if hovered {
+		ring = "theme.border"
+	}
+
+	return <box style={{Padding: giode.UniformInset(3), BorderRadius: 99, BorderWidth: 2, BorderColor: ring, Cursor: "pointer"}}>
+		       <box style={{Width: 24, Height: 24, BorderRadius: 12, BackgroundGradient: theme.Accents[i].Gradient(135)}} />
+	       </box>
+}

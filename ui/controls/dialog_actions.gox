@@ -1,0 +1,12 @@
+package controls
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func DialogActions(cancel, submit giode.Element) giode.Element {
+	return <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
+		       {cancel}
+		       {submit}
+	       </row>
+}

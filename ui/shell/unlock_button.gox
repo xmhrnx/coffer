@@ -7,7 +7,6 @@ import (
 )
 
 func UnlockButton(s giode.PressState, method string, waiting bool) giode.Element {
-
 	bg := "theme.primary"
 	if s.Hovered {
 		bg = giode.Mix("#ffffff", "theme.primary", 0.12)

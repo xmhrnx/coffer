@@ -15,7 +15,6 @@ type Sidebar struct {
 }
 
 func (s Sidebar) View() giode.Element {
-
 	return <stack style={{
 		       Width: 272, Background: "theme.sidebar", Padding: giode.Inset{Top: 14, Bottom: 14},
 		       BorderColor: "theme.border",

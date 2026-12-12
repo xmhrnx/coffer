@@ -21,38 +21,28 @@ func (d Editor) View() giode.Element {
 		title, sub = "Edit app", d.Editing.Name
 	}
 
-	kids := []giode.Element{
-		controls.DialogHeader("package", theme.AccentFor(d.Color).From, title, sub),
-		controls.FormField("Name", d.Name),
-		<row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
-			<box style={{FlexGrow: 3}}>
-				{controls.FormField("Bundle ID", d.BundleID)}
-			</box>
-			<box style={{FlexGrow: 2}}>
-				{controls.FormField("Team ID", d.TeamID)}
-			</box>
-		</row>,
-		<row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
-			<box style={{FlexGrow: 1}}>
-				{controls.FormField("GitHub repository", d.GitHub)}
-			</box>
-			<box style={{FlexGrow: 1}}>
-				{controls.FormField("GitLab project", d.GitLab)}
-			</box>
-		</row>,
-		controls.FormField("Color", d.Swatches),
-		controls.FormField("Notes", d.Notes),
-	}
-	if d.Err != "" {
-		kids = append(kids, <text style={{Color: "theme.danger", FontSize: 12.5}} props={d.Err} />)
-	}
-
-	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
-		                    {d.Cancel}
-		                    {d.Save}
-	                    </row>)
-
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {...kids}
+		       {controls.DialogHeader("package", theme.AccentFor(d.Color).From, title, sub)}
+		       {controls.FormField("Name", d.Name)}
+		       <row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
+			       <box style={{FlexGrow: 3}}>
+				       {controls.FormField("Bundle ID", d.BundleID)}
+			       </box>
+			       <box style={{FlexGrow: 2}}>
+				       {controls.FormField("Team ID", d.TeamID)}
+			       </box>
+		       </row>
+		       <row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
+			       <box style={{FlexGrow: 1}}>
+				       {controls.FormField("GitHub repository", d.GitHub)}
+			       </box>
+			       <box style={{FlexGrow: 1}}>
+				       {controls.FormField("GitLab project", d.GitLab)}
+			       </box>
+		       </row>
+		       {controls.FormField("Color", d.Swatches)}
+		       {controls.FormField("Notes", d.Notes)}
+		       <visible if={d.Err != ""}>{controls.ErrorLine(d.Err)}</visible>
+		       {controls.DialogActions(d.Cancel, d.Save)}
 	       </stack>
 }

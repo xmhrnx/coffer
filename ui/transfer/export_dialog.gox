@@ -16,7 +16,6 @@ type Export struct {
 }
 
 func (d Export) View() giode.Element {
-
 	several := d.Count > 1
 	sub := "All " + format.Count(d.Count, "profile")
 
@@ -27,27 +26,13 @@ func (d Export) View() giode.Element {
 		sub = "Only " + d.Profile
 	}
 
-	kids := []giode.Element{controls.DialogHeader("download", "#34D399", "Export", sub)}
-	if several {
-		kids = append(kids, d.Scope)
-	}
-
-	kids = append(kids,
-		<text style={{Color: "theme.muted", FontSize: 12.5, LineHeight: 18}} props={"Apps, items, passwords, CI secrets and GitHub and GitLab tokens go into one file, encrypted with a passphrase. " +
-			"Coffer asks for it when you import the file on another Mac, and can't recover it if it's forgotten."} />,
-		controls.FormField("Passphrase", d.Pass),
-		controls.FormField("Confirm passphrase", d.Confirm),
-	)
-	if d.Err != "" {
-		kids = append(kids, controls.ErrorLine(d.Err))
-	}
-
-	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
-		                    {d.Cancel}
-		                    {d.Save}
-	                    </row>)
-
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {...kids}
+		       {controls.DialogHeader("download", "#34D399", "Export", sub)}
+		       <visible if={several}>{d.Scope}</visible>
+		       <text style={{Color: "theme.muted", FontSize: 12.5, LineHeight: 18}}>Apps, items, passwords, CI secrets and GitHub and GitLab tokens go into one file, encrypted with a passphrase. Coffer asks for it when you import the file on another Mac, and can't recover it if it's forgotten.</text>
+		       {controls.FormField("Passphrase", d.Pass)}
+		       {controls.FormField("Confirm passphrase", d.Confirm)}
+		       <visible if={d.Err != ""}>{controls.ErrorLine(d.Err)}</visible>
+		       {controls.DialogActions(d.Cancel, d.Save)}
 	       </stack>
 }

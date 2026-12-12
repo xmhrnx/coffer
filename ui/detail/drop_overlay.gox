@@ -9,7 +9,6 @@ import (
 )
 
 func DropOverlay(a *vault.App) giode.Element {
-
 	ac := theme.AccentFor(a.Color)
 
 	return <box style={{
