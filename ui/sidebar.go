@@ -36,7 +36,7 @@ func newSidebar(r *Root) *sidebar {
 	s.fromRepos = newIconButton("git-branch", "Add apps from GitHub or GitLab").handle(func() { r.repoDlg.open() })
 	s.fromReposWide = newPillButton("From GitHub or GitLab", "git-branch", toneQuiet).handle(func() { r.repoDlg.open() })
 	s.globals = giode.Pressable(s.globalsRow).Label("Globals").OnPrimaryClick(func(giode.ClickEvent) { r.selectApp(vault.GlobalsID) })
-	s.conns = newIconButton("settings", "Settings").handle(func() { r.connDlg.open("") })
+	s.conns = newIconButton("settings", "Settings").handle(func() { r.settingsDlg.open("") })
 	s.spaces = newSpaceSwitcher(r)
 	s.gIssues = giode.Tooltip(issueDot(), "", giode.Styles{FontSize: 12})
 	s.list = giode.Scroll(s.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}})

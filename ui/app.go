@@ -44,20 +44,18 @@ type Root struct {
 	itemDlg *itemDialog
 	confirm *confirmDialog
 
-	spaceDlg         *spaceDialog
-	exportDlg        *exportDialog
-	importDlg        *importDialog
-	repoDlg          *repoDialog
-	secretDlg        *secretDialog
-	profileDlg       *profileDialog
-	connDlg          *connectionsDialog
-	orchard          orchardLink
-	orchardDlg       *orchardDialog
-	passwordSettings *passwordSettingsDialog
-	installDlg       *installDialog
-	pushing          map[pushTarget]bool
-	pushProgress     map[pushTarget]string
-	pushingSecret    map[string]bool // single secrets being pushed, by secretKey
+	spaceDlg      *spaceDialog
+	exportDlg     *exportDialog
+	importDlg     *importDialog
+	repoDlg       *repoDialog
+	secretDlg     *secretDialog
+	profileDlg    *profileDialog
+	settingsDlg   *settingsDialog
+	orchard       orchardLink
+	installDlg    *installDialog
+	pushing       map[pushTarget]bool
+	pushProgress  map[pushTarget]string
+	pushingSecret map[string]bool // single secrets being pushed, by secretKey
 }
 
 // New creates the interface for app, reading and writing store.
@@ -79,10 +77,8 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	r.confirm = newConfirmDialog()
 	r.secretDlg = newSecretDialog(r)
 	r.profileDlg = newProfileDialog(r)
-	r.connDlg = newConnectionsDialog(r)
+	r.settingsDlg = newSettingsDialog(r)
 	r.orchard.root = r
-	r.orchardDlg = newOrchardDialog(r)
-	r.passwordSettings = newPasswordSettingsDialog(r)
 	r.installDlg = newInstallDialog(r)
 	r.spaceDlg = newSpaceDialog(r)
 	r.exportDlg = newExportDialog(r)
@@ -120,9 +116,7 @@ func (r *Root) View() giode.Element {
 		r.itemDlg,
 		r.secretDlg,
 		r.profileDlg,
-		r.connDlg,
-		r.orchardDlg,
-		r.passwordSettings,
+		r.settingsDlg,
 		r.installDlg,
 		r.spaceDlg,
 		r.exportDlg,
@@ -205,9 +199,7 @@ func (r *Root) lockNow() {
 	r.confirm.close()
 	r.secretDlg.close()
 	r.profileDlg.close()
-	r.connDlg.close()
-	r.orchardDlg.close()
-	r.passwordSettings.close()
+	r.settingsDlg.close()
 	r.orchard.stop()
 	r.installDlg.stop()
 	r.spaceDlg.close()

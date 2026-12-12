@@ -66,7 +66,7 @@ func (d *repoDialog) open() {
 	}
 
 	if len(d.kinds) == 0 {
-		d.root.connDlg.open("Connect GitHub or GitLab to add apps from your repositories")
+		d.root.settingsDlg.open("Connect GitHub or GitLab to add apps from your repositories")
 		return
 	}
 

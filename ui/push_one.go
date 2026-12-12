@@ -22,7 +22,7 @@ type secretTarget struct {
 }
 
 // errNoToken is returned when an app is linked to a service with no
-// token in Connections.
+// token in Settings.
 var errNoToken = errors.New("no token")
 
 // pusherFor returns the pusher and repository for a's link to k, nil
@@ -138,7 +138,7 @@ func (r *Root) pushSecret(owner *vault.App, s *vault.CISecret) {
 	if len(targets) == 0 {
 		switch {
 		case len(missing) > 0:
-			r.connDlg.open("Add a " + string(missing[0]) + " token to push secrets")
+			r.settingsDlg.open("Add a " + string(missing[0]) + " token to push secrets")
 		case owner.IsGlobals():
 			r.toasts.Show(giode.ToastInfo, "No app that gets "+s.Name+" is linked to a repository with a value for it")
 		default:

@@ -121,7 +121,6 @@ func (o *orchardLink) Pair(ctx context.Context, code string) (orchard.PairRespon
 			if o.root.clip.last == invite {
 				o.root.clip.clear()
 			}
-			o.root.orchardDlg.message = "Orchard is connected and can find your apps automatically."
 			o.root.toasts.Show(giode.ToastSuccess, "Orchard connected")
 		}
 		return result, err

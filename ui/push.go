@@ -52,7 +52,7 @@ func (r *Root) push(k forgeKind) {
 
 	p, repo, err := r.pusherFor(a, k)
 	if errors.Is(err, errNoToken) {
-		r.connDlg.open("Add a " + string(k) + " token to push secrets")
+		r.settingsDlg.open("Add a " + string(k) + " token to push secrets")
 		return
 	}
 

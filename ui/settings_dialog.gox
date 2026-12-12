@@ -1,0 +1,90 @@
+package ui
+
+import "github.com/xmhrnx/giode/v2"
+
+func (d *settingsDialog) content() giode.Element {
+	sub := "GitHub and GitLab tokens apply to this profile. Orchard and password defaults apply to the whole vault."
+	if d.reason != "" {
+		sub = d.reason
+	}
+	gitlabFields := <stack style={{Gap: 10, Width: "fill"}}>
+		                {formField("Server", d.gitlabURL)}
+		                {formField("Token", d.gitlabToken)}
+	                </stack>
+
+	return <stack style={{Gap: 16, Width: "fill", Padding: giode.UniformInset(22)}}>
+		       {dialogHeader("settings", "#7C83FF", "Settings", sub)}
+		       <row style={settingsRow}>
+			       {d.service("GitHub", "Use a fine-grained token with read and write access to Secrets or a classic token with the repo scope.", d.githubState, formField("Token", d.githubToken), d.checkGitHub)}
+			       {d.orchard.view()}
+		       </row>
+		       <row style={settingsRow}>
+			       {d.service("GitLab", "Use a Maintainer token with the api scope. Leave the server blank for gitlab.com.", d.gitlabState, gitlabFields, d.checkGitLab)}
+			       <stack style={settingsCard}>
+				       <text style={settingsTitle}>Password generator</text>
+				       <text style={mutedText}>Defaults for new passwords, including CI keychains and Orchard keystores. Existing passwords stay unchanged.</text>
+				       {d.generator.view()}
+				       <row style={{Width: "fill", Justify: "end"}}>
+					       {d.defaults}
+				       </row>
+			       </stack>
+		       </row>
+		       <row style={{Width: "fill", Gap: 8, Justify: "end"}}>
+			       {d.cancel}
+			       {d.save}
+		       </row>
+	       </stack>
+}
+
+func (d *orchardSettings) view() giode.Element {
+	link := &d.root.orchard
+	paired := link.paired()
+	pending := link.activeInvite() != ""
+	label := "Connect Orchard"
+	status := "Not connected"
+	color := "theme.muted"
+	help := "Only connect a trusted copy of Orchard. While Coffer is unlocked, Orchard can find apps and read or add signing credentials."
+	if paired {
+		label = "Pair again"
+		status, color = "Connected", "theme.success"
+		help = "While Coffer is unlocked, Orchard automatically finds apps in this vault and can read or add signing credentials."
+		if !d.root.all.Orchard.Writes {
+			status, color = "Read only", "theme.warning"
+			help = "Pair again to let Orchard add signing credentials to apps in this vault."
+		}
+		if link.err != nil {
+			status, color = "Offline", "theme.danger"
+			help = link.err.Error()
+		}
+	}
+	if pending {
+		status, color = "Pairing", "theme.warning"
+		help = "Paste the code into Orchard. It works once and expires after three minutes."
+	} else if d.confirming {
+		help = "Disconnect Orchard now? This stops access to the vault. Credentials already sent to builds stay with them."
+	}
+	return <stack style={settingsCard}>
+		       <row style={{Width: "fill", Align: "center", Justify: "space-between"}}>
+			       <text style={settingsTitle}>Orchard</text>
+			       <text style={{Color: color, FontSize: 12.5}}>{status}</text>
+		       </row>
+		       <text style={mutedText}>{help}</text>
+		       <visible if={d.err != ""}>
+			       <text style={{Color: "theme.danger", FontSize: 12.5}}>{d.err}</text>
+		       </visible>
+		       <row style={{Gap: 8, Width: "fill", Justify: "end", Wrap: "wrap"}}>
+			       <visible if={pending}>
+				       {d.cancel}
+				       {d.copy}
+			       </visible>
+			       <visible if={d.confirming}>
+				       {d.keep}
+				       {d.revoke}
+			       </visible>
+			       <visible if={!pending && !d.confirming}>
+				       <visible if={paired}>{d.disconnect}</visible>
+				       {d.connect.set(label, "link")}
+			       </visible>
+		       </row>
+	       </stack>
+}

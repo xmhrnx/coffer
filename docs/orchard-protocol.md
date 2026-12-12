@@ -6,7 +6,7 @@ for every build, and Coffer finds the app from existing vault data.
 
 ## Pair once
 
-1. In Coffer, open **Settings → Connect Orchard → Pair Orchard**. Coffer copies
+1. In Coffer, open **Settings** and click **Connect Orchard**. Coffer copies
    a one-time code. Paste it into Orchard once. The code expires in three
    minutes and Coffer clears its clipboard copy after one minute.
 2. Store the returned token in Orchard's OS credential store as **one Coffer
