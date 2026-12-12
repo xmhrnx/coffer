@@ -13,12 +13,15 @@ import (
 	"time"
 )
 
+// Normal provisioning profiles nest only a few containers. Bound recursive
+// descent before processing files dropped into the app.
+const maxPlistDepth = 64
+
 // decodePlist parses an XML property list into Go values: map[string]any,
 // []any, string, int64, float64, bool, time.Time and []byte.
 func decodePlist(data []byte) (any, error) {
 	dec := xml.NewDecoder(bytes.NewReader(data))
 
-	dec.Strict = false
 	for {
 		tok, err := dec.Token()
 		if err != nil {
@@ -26,7 +29,7 @@ func decodePlist(data []byte) (any, error) {
 		}
 
 		if se, ok := tok.(xml.StartElement); ok && se.Name.Local == "plist" {
-			v, err := nextPlistValue(dec)
+			v, err := nextPlistValue(dec, 0)
 			if errors.Is(err, errEndOfContainer) {
 				err = errors.New("empty")
 			}
@@ -35,7 +38,20 @@ func decodePlist(data []byte) (any, error) {
 				return nil, fmt.Errorf("plist: %w", err)
 			}
 
-			return v, nil
+			// A plist has exactly one value. Inspect the next element rather
+			// than decoding an unexpected second subtree.
+			for {
+				tok, err := dec.Token()
+				if err != nil {
+					return nil, fmt.Errorf("plist: %w", err)
+				}
+				switch tok.(type) {
+				case xml.EndElement:
+					return v, nil
+				case xml.StartElement:
+					return nil, errors.New("plist: multiple root values")
+				}
+			}
 		}
 	}
 }
@@ -44,7 +60,7 @@ func decodePlist(data []byte) (any, error) {
 // dict it was reading in, instead of a value.
 var errEndOfContainer = errors.New("end of container")
 
-func nextPlistValue(dec *xml.Decoder) (any, error) {
+func nextPlistValue(dec *xml.Decoder, depth int) (any, error) {
 	for {
 		tok, err := dec.Token()
 		if err != nil {
@@ -53,22 +69,26 @@ func nextPlistValue(dec *xml.Decoder) (any, error) {
 
 		switch t := tok.(type) {
 		case xml.StartElement:
-			return readPlistValue(dec, t)
+			if depth >= maxPlistDepth {
+				return nil, errors.New("too many nested property list values")
+			}
+
+			return readPlistValue(dec, t, depth+1)
 		case xml.EndElement:
 			return nil, errEndOfContainer
 		}
 	}
 }
 
-func readPlistValue(dec *xml.Decoder, se xml.StartElement) (any, error) {
+func readPlistValue(dec *xml.Decoder, se xml.StartElement, depth int) (any, error) {
 	switch se.Name.Local {
 	case "dict":
-		return readPlistDict(dec)
+		return readPlistDict(dec, depth)
 	case "array":
 		var out []any
 
 		for {
-			v, err := nextPlistValue(dec)
+			v, err := nextPlistValue(dec, depth)
 			if errors.Is(err, errEndOfContainer) {
 				return out, nil
 			}
@@ -108,7 +128,7 @@ func readPlistValue(dec *xml.Decoder, se xml.StartElement) (any, error) {
 	return text, nil
 }
 
-func readPlistDict(dec *xml.Decoder) (map[string]any, error) {
+func readPlistDict(dec *xml.Decoder, depth int) (map[string]any, error) {
 	out := map[string]any{}
 
 	for {
@@ -130,7 +150,7 @@ func readPlistDict(dec *xml.Decoder) (map[string]any, error) {
 				return nil, err
 			}
 
-			v, err := nextPlistValue(dec)
+			v, err := nextPlistValue(dec, depth)
 			if errors.Is(err, errEndOfContainer) {
 				return nil, fmt.Errorf("key %q has no value", key)
 			}

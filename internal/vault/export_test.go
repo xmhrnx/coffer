@@ -159,3 +159,27 @@ func TestOpenExportRejectsDamage(t *testing.T) {
 		t.Fatalf("bad magic: err = %v", err)
 	}
 }
+
+func TestExportMinimumPassphraseCharacters(t *testing.T) {
+	t.Parallel()
+
+	if _, err := SealExport([]byte("sample"), "éééé"); err == nil {
+		t.Fatal("accepted four characters as an eight-character passphrase")
+	}
+	if _, err := SealExport([]byte("sample"), "éééééééé"); err != nil {
+		t.Fatalf("rejected eight characters: %v", err)
+	}
+}
+
+func TestExportRejectsRepeatedProfileIDs(t *testing.T) {
+	t.Parallel()
+
+	plain := []byte(`{"version":2,"profiles":[{"id":"p","name":"First"},{"id":"p","name":"Second"}]}`)
+	file, err := SealExport(plain, "long enough")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenExport(file, "long enough"); err == nil {
+		t.Fatal("accepted two profiles that would overwrite one another on import")
+	}
+}

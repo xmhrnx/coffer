@@ -149,7 +149,7 @@ func (d *Data) RemoveSpace(id string) bool {
 
 	for i, sp := range d.Spaces {
 		if sp.ID == id {
-			d.Spaces = append(d.Spaces[:i], d.Spaces[i+1:]...)
+			d.Spaces = slices.Delete(d.Spaces, i, i+1)
 			if d.Current == id {
 				d.Current = d.Spaces[0].ID
 			}
@@ -243,7 +243,7 @@ func (sp *Space) FindApp(id string) *App {
 func (sp *Space) RemoveApp(id string) {
 	for i, a := range sp.Apps {
 		if a.ID == id {
-			sp.Apps = append(sp.Apps[:i], sp.Apps[i+1:]...)
+			sp.Apps = slices.Delete(sp.Apps, i, i+1)
 			return
 		}
 	}
@@ -272,7 +272,7 @@ func (sp *Space) SortedApps(query string) []*App {
 func (a *App) RemoveItem(id string) {
 	for i, it := range a.Items {
 		if it.ID == id {
-			a.Items = append(a.Items[:i], a.Items[i+1:]...)
+			a.Items = slices.Delete(a.Items, i, i+1)
 			return
 		}
 	}

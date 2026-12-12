@@ -65,7 +65,7 @@ func ParseProfile(data []byte) (Profile, error) {
 	}
 
 	root, ok := v.(map[string]any)
-	if !ok || root["UUID"] == nil {
+	if !ok || str(root["UUID"]) == "" {
 		return Profile{}, ErrNotProfile
 	}
 

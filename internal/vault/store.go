@@ -51,7 +51,15 @@ var ErrKeyCorrupt = errors.New("the vault's key in the Keychain is damaged")
 // Load decrypts the vault, or returns an empty one the first time,
 // creating its key. A vault file that went missing while its backup is
 // still there is read from the backup.
-func (s *Store) Load() (*Data, error) {
+func (s *Store) Load() (_ *Data, err error) {
+	// Only cache a key for an unlocked vault. A retry must be able to pick
+	// up a corrected key even when authentication itself succeeded.
+	defer func() {
+		if err != nil {
+			s.Lock()
+		}
+	}()
+
 	sealed, err := os.ReadFile(s.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		sealed, err = os.ReadFile(s.BackupPath())
@@ -62,7 +70,7 @@ func (s *Store) Load() (*Data, error) {
 		return nil, fmt.Errorf("read vault: %w", err)
 	}
 
-	key, err := s.key(fresh)
+	key, err := s.key()
 	if err != nil {
 		return nil, err
 	}
@@ -79,19 +87,41 @@ func (s *Store) Load() (*Data, error) {
 		return nil, err
 	}
 
-	var d Data
+	defer clear(plain)
+
+	var d *Data
 	if err := json.Unmarshal(plain, &d); err != nil {
 		return nil, fmt.Errorf("decode vault: %w", err)
 	}
 
+	if err := checkVault(d); err != nil {
+		return nil, err
+	}
 	d.Normalize()
 
-	return &d, nil
+	return d, nil
+}
+
+// Check before Normalize replaces the version and before Save can discard
+// fields written by a newer release.
+func checkVault(d *Data) error {
+	switch {
+	case d == nil:
+		return errors.New("vault data is missing")
+	case d.Version > DataVersion:
+		return errors.New("this vault comes from a newer Coffer; update Coffer to open it")
+	default:
+		return nil
+	}
 }
 
 // Save encrypts d and replaces the vault file atomically.
 func (s *Store) Save(d *Data) error {
-	key, err := s.key(false)
+	if err := checkVault(d); err != nil {
+		return err
+	}
+
+	key, err := s.key()
 	if err != nil {
 		return err
 	}
@@ -100,6 +130,8 @@ func (s *Store) Save(d *Data) error {
 	if err != nil {
 		return fmt.Errorf("encode vault: %w", err)
 	}
+
+	defer clear(plain)
 
 	sealed, err := seal(key, plain)
 	if err != nil {
@@ -154,14 +186,17 @@ func syncDir(dir string) {
 }
 
 // exists reports whether there is a vault file or a backup of one.
-func (s *Store) exists() bool {
+func (s *Store) exists() (bool, error) {
 	for _, p := range []string{s.path, s.BackupPath()} {
-		if _, err := os.Stat(p); err == nil {
-			return true
+		_, err := os.Lstat(p)
+		if err == nil {
+			return true, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return false, fmt.Errorf("check vault file: %w", err)
 		}
 	}
-
-	return false
+	return false, nil
 }
 
 // BackupPath is where Save keeps the vault as it was before its last
@@ -216,7 +251,7 @@ func (s *Store) Lock() {
 // key returns the vault key, creating it only when there's no vault
 // file yet: a missing key next to an existing file is an error, never
 // a reason to start over.
-func (s *Store) key(create bool) ([]byte, error) {
+func (s *Store) key() ([]byte, error) {
 	if s.held != nil {
 		return s.held, nil
 	}
@@ -226,11 +261,18 @@ func (s *Store) key(create bool) ([]byte, error) {
 	case err == nil && len(key) == 32:
 		s.held = bytes.Clone(key) // Lock clears it, and the caller may own key
 		return s.held, nil
-	case err == nil && !create && s.exists():
-		return nil, ErrKeyCorrupt
 	case err != nil && !errors.Is(err, s.notFound):
 		return nil, fmt.Errorf("read the vault key: %w", err)
-	case err != nil && !create && s.exists():
+	}
+
+	exists, statErr := s.exists()
+	if statErr != nil {
+		return nil, statErr
+	}
+	if exists {
+		if err == nil {
+			return nil, ErrKeyCorrupt
+		}
 		return nil, ErrKeyMissing
 	}
 

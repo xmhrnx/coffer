@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/scrypt"
 )
@@ -60,7 +61,7 @@ func EncodeExport(spaces []*Space) ([]byte, error) {
 
 // SealExport encrypts plain, from EncodeExport, with passphrase.
 func SealExport(plain []byte, passphrase string) ([]byte, error) {
-	if len(passphrase) < MinPassphrase {
+	if utf8.RuneCountInString(passphrase) < MinPassphrase {
 		return nil, fmt.Errorf("use a passphrase of at least %d characters", MinPassphrase)
 	}
 
@@ -148,8 +149,13 @@ func OpenExport(file []byte, passphrase string) ([]*Space, error) {
 		return nil, errors.New("the export holds no profiles")
 	}
 
+	seen := make(map[string]bool, len(spaces))
 	for _, sp := range spaces {
 		sp.Normalize()
+		if seen[sp.ID] {
+			return nil, errors.New("the export contains duplicate profile IDs")
+		}
+		seen[sp.ID] = true
 	}
 
 	return spaces, nil

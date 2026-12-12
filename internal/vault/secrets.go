@@ -116,19 +116,25 @@ func (a *App) ProvisioningProfiles() []*Item {
 	return out
 }
 
+// SecretProfile looks up a confirmed profile without sorting or copying
+// the app's items. Previewing a row and checking push status both call it.
 func (a *App) SecretProfile(secretID string) (*Item, error) {
-	profiles := a.ProvisioningProfiles()
-	if len(profiles) == 0 {
+	id := a.SecretProfiles[secretID]
+	hasProfile := false
+	for _, item := range a.Items {
+		if item.Kind != KindProfile || len(item.Data) == 0 {
+			continue
+		}
+		hasProfile = true
+		if id != "" && item.ID == id {
+			return item, nil
+		}
+	}
+	if !hasProfile {
 		return nil, ErrNoProfile
 	}
-	id := a.SecretProfiles[secretID]
 	if id == "" {
 		return nil, ErrConfirmProfile
-	}
-	for _, p := range profiles {
-		if p.ID == id {
-			return p, nil
-		}
 	}
 	return nil, ErrProfileRemoved
 }
@@ -163,47 +169,64 @@ func (sp *Space) PendingProfileSecrets(a *App) []Effective {
 // Resolve returns the value s takes for app a: a global secret reading
 // the bundle or team ID reads a's.
 func (sp *Space) Resolve(a *App, s *CISecret) (string, error) {
-	var v string
+	value, data, err := sp.resolve(a, s)
+	if err != nil {
+		return "", err
+	}
+	if len(data) > 0 {
+		return base64.StdEncoding.EncodeToString(data), nil
+	}
+	return value, nil
+}
 
+// ResolvePreview returns the text value or, for files and provisioning
+// profiles, only the Base64 length. Displaying a row never encodes a file.
+func (sp *Space) ResolvePreview(a *App, s *CISecret) (value string, encodedSize int, err error) {
+	value, data, err := sp.resolve(a, s)
+	if err != nil {
+		return "", 0, err
+	}
+	return value, base64.StdEncoding.EncodedLen(len(data)), nil
+}
+
+// resolve returns either a nonempty text value or a borrowed file buffer.
+func (sp *Space) resolve(a *App, s *CISecret) (string, []byte, error) {
+	var value string
 	switch s.Source {
 	case SourceText:
-		v = s.Value
+		value = s.Value
 	case SourceBundleID:
-		v = a.BundleID
+		value = a.BundleID
 	case SourceTeamID:
-		v = a.TeamID
+		value = a.TeamID
 	case SourceProfile:
 		p, err := a.SecretProfile(s.ID)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
-
-		v = base64.StdEncoding.EncodeToString(p.Data)
+		return "", p.Data, nil
 	default:
 		it, _ := sp.FindItem(a, s.ItemID)
 		if it == nil {
-			return "", ErrNoItem
+			return "", nil, ErrNoItem
 		}
-
 		switch s.Source {
 		case SourceBase64:
 			if len(it.Data) > 0 {
-				v = base64.StdEncoding.EncodeToString(it.Data)
+				return "", it.Data, nil
 			}
 		case SourcePassword:
-			v = it.Password
+			value = it.Password
 		case SourceKeyID:
-			v = it.KeyID
+			value = it.KeyID
 		case SourceIssuerID:
-			v = it.IssuerID
+			value = it.IssuerID
 		}
 	}
-
-	if v == "" {
-		return "", ErrNoValue
+	if value == "" {
+		return "", nil, ErrNoValue
 	}
-
-	return v, nil
+	return value, nil, nil
 }
 
 // DescribeSource says in a few words where s's value comes from, for app a.
@@ -436,52 +459,12 @@ func (sp *Space) Issues(a *App, now time.Time) []string {
 			continue
 		}
 
-		if err := sp.check(a, e.CISecret); err != nil {
+		if _, _, err := sp.resolve(a, e.CISecret); err != nil {
 			out = append(out, e.Name+": "+err.Error())
 		}
 	}
 
 	return out
-}
-
-// check reports whether s has a value for a, as Resolve would, without
-// encoding it.
-func (sp *Space) check(a *App, s *CISecret) error {
-	var ok bool
-
-	switch s.Source {
-	case SourceText:
-		ok = s.Value != ""
-	case SourceBundleID:
-		ok = a.BundleID != ""
-	case SourceTeamID:
-		ok = a.TeamID != ""
-	case SourceProfile:
-		_, err := a.SecretProfile(s.ID)
-		return err
-	default:
-		it, _ := sp.FindItem(a, s.ItemID)
-		if it == nil {
-			return ErrNoItem
-		}
-
-		switch s.Source {
-		case SourceBase64:
-			ok = len(it.Data) > 0
-		case SourcePassword:
-			ok = it.Password != ""
-		case SourceKeyID:
-			ok = it.KeyID != ""
-		case SourceIssuerID:
-			ok = it.IssuerID != ""
-		}
-	}
-
-	if !ok {
-		return ErrNoValue
-	}
-
-	return nil
 }
 
 func plural(n int, word string) string {
