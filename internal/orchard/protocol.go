@@ -149,6 +149,7 @@ type Server struct {
 	cert        string
 	http        *http.Server
 	stopContext func() bool
+	done        chan struct{}
 }
 
 func Start(ctx context.Context, settings *vault.OrchardSettings, backend Backend) (*Server, error) {
@@ -156,9 +157,19 @@ func Start(ctx context.Context, settings *vault.OrchardSettings, backend Backend
 }
 
 func start(ctx context.Context, addr string, settings *vault.OrchardSettings, backend Backend) (*Server, error) {
+	if ctx.Err() != nil || settings == nil || backend == nil {
+		return nil, ErrBusy
+	}
 	identity, err := tls.X509KeyPair(settings.CertPEM, settings.KeyPEM)
 	if err != nil {
 		return nil, errors.New("could not load the Orchard TLS identity")
+	}
+	// GODEBUG=x509keypairleaf=0 disables automatic leaf parsing.
+	if identity.Leaf == nil {
+		identity.Leaf, err = x509.ParseCertificate(identity.Certificate[0])
+		if err != nil {
+			return nil, errors.New("could not parse the Orchard TLS certificate")
+		}
 	}
 	if time.Now().After(identity.Leaf.NotAfter) {
 		return nil, errors.New("the Orchard TLS identity has expired")
@@ -177,8 +188,15 @@ func start(ctx context.Context, addr string, settings *vault.OrchardSettings, ba
 		Protocols:   new(http.Protocols),
 	}
 	s.http.Protocols.SetHTTP1(true)
-	s.stopContext = context.AfterFunc(ctx, func() { _ = s.http.Close() })
-	go func() { _ = s.http.ServeTLS(l, "", "") }()
+	s.done = make(chan struct{})
+	s.stopContext = context.AfterFunc(ctx, s.close)
+	go func() {
+		defer close(s.done)
+		if err := s.http.ServeTLS(l, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			// ServeTLS may return before Serve takes ownership of l.
+			_ = l.Close()
+		}
+	}()
 	return s, nil
 }
 
@@ -188,7 +206,14 @@ func (s *Server) Invitation(code string) Invitation {
 
 func (s *Server) Close() {
 	s.stopContext()
+	s.close()
+}
+
+func (s *Server) close() {
+	// Close may run before ServeTLS has registered the listener. Wait for
+	// ServeTLS to release the port so the next unlock can bind immediately.
 	_ = s.http.Close()
+	<-s.done
 }
 
 func handler(addr string, backend Backend) http.Handler {
@@ -196,7 +221,7 @@ func handler(addr string, backend Backend) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if r.TLS == nil || r.Host != addr || r.Header.Get("Origin") != "" || r.URL.RawQuery != "" {
+		if r.TLS == nil || r.Host != addr || len(r.Header.Values("Origin")) != 0 || r.URL.RawQuery != "" {
 			http.Error(w, "invalid request", http.StatusForbidden)
 			return
 		}
@@ -225,6 +250,10 @@ func handler(addr string, backend Backend) http.Handler {
 		defer body.Close()
 		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 		defer cancel()
+		if ctx.Err() != nil {
+			http.Error(w, "Coffer unavailable", http.StatusServiceUnavailable)
+			return
+		}
 
 		var result any
 		var err error
@@ -302,6 +331,7 @@ func handler(addr string, backend Backend) http.Handler {
 			return
 		}
 		if ctx.Err() != nil {
+			http.Error(w, "Coffer unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

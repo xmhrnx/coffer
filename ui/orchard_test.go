@@ -7,6 +7,8 @@ import (
 
 	"coffer/internal/orchard"
 	"coffer/internal/vault"
+
+	"github.com/xmhrnx/giode/v2"
 )
 
 func TestOneOrchardPairingWorksAcrossApps(t *testing.T) {
@@ -51,5 +53,42 @@ func TestOneOrchardPairingWorksAcrossApps(t *testing.T) {
 	}
 	if !link.revoke() || data.Orchard.Authorized(replacement.Token) {
 		t.Fatal("revoked token remained usable")
+	}
+}
+
+func TestOrchardExpiryDropsOnlyStaleState(t *testing.T) {
+	now := time.Now()
+	settings := &vault.OrchardSettings{Digest: &[32]byte{}, Writes: true}
+	root := &Root{all: &vault.Data{Orchard: settings}, app: giode.New(giode.Config{})}
+	link := orchardLink{
+		root:    root,
+		pending: &orchardPending{code: orchard.NewToken(), expires: now},
+		imports: map[string]keystoreImport{
+			"old": {expires: now, password: "fixture"},
+			"new": {expires: now.Add(time.Minute), password: "fixture"},
+		},
+	}
+	t.Cleanup(link.stop)
+	link.expire(now)
+	if link.expiry == nil {
+		t.Fatal("no expiry timer for remaining import")
+	}
+	if link.pending != nil || !link.paired() || len(link.imports) != 1 || link.imports["new"].password == "" {
+		t.Fatal("expired re-pairing must leave the existing pairing and current imports intact")
+	}
+	link.expire(now.Add(time.Minute))
+	if len(link.imports) != 0 || link.expiry != nil {
+		t.Fatal("expiry retained stale imports or a timer")
+	}
+
+	settings.Digest = nil
+	link.pending = &orchardPending{code: orchard.NewToken(), expires: now.Add(time.Minute)}
+	link.expire(now)
+	if link.pending == nil {
+		t.Fatal("a delayed callback discarded the newer pairing code")
+	}
+	link.expire(now.Add(time.Minute))
+	if link.pending != nil || link.expiry != nil {
+		t.Fatal("unpaired invitation did not expire")
 	}
 }

@@ -10,6 +10,8 @@ import (
 
 	"coffer/internal/orchard"
 	"coffer/internal/vault"
+
+	"github.com/xmhrnx/giode/v2"
 )
 
 func TestOrchardKeystoreUsesVaultPasswordDefaults(t *testing.T) {
@@ -96,5 +98,43 @@ func TestOrchardKeystoreCannotStoreIntoAReplacedApp(t *testing.T) {
 	req.ImportID = prep.ImportID
 	if _, err := link.storeKeystore(token, req); !errors.Is(err, vault.ErrOrchardImportExpired) {
 		t.Fatal("expired import was accepted")
+	}
+}
+
+func TestOrchardFailedWritesDiscardBackingReferences(t *testing.T) {
+	app := &vault.App{ID: "app", GitHubRepo: "example/app", Items: make([]*vault.Item, 0, 2), Secrets: make([]*vault.CISecret, 0, 2)}
+	token := orchard.NewToken()
+	digest := sha256.Sum256([]byte(token))
+	data := &vault.Data{
+		Spaces:  []*vault.Space{{Apps: []*vault.App{app}}},
+		Orchard: &vault.OrchardSettings{Writes: true, Digest: &digest},
+	}
+	store := &settingsTestVault{err: errors.New("save failed")}
+	root := &Root{all: data, store: store, toasts: giode.Toaster()}
+	link := orchardLink{root: root}
+	project := vault.OrchardProject{Repository: "github.com/example/app"}
+
+	secret := orchard.AddSecretRequest{OrchardProject: project, Name: "PASSWORD", Generate: true}
+	if _, err := link.addSecret(token, secret); !errors.Is(err, orchard.ErrBusy) {
+		t.Fatalf("unexpected save error: %v", err)
+	}
+	if len(app.Secrets) != 0 || app.Secrets[:1][0] != nil {
+		t.Fatal("failed secret write retained the generated password")
+	}
+
+	prep, err := link.prepareKeystore(token, orchard.PrepareKeystoreRequest{OrchardProject: project, Filename: "keystore.release"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := orchard.StoreKeystoreRequest{ImportID: prep.ImportID, Data: []byte("fixture keystore")}
+	if _, err := link.storeKeystore(token, req); !errors.Is(err, orchard.ErrBusy) {
+		t.Fatalf("unexpected save error: %v", err)
+	}
+	if len(app.Items) != 0 || len(app.Secrets) != 0 || app.Items[:1][0] != nil || app.Secrets[:2][0] != nil || app.Secrets[:2][1] != nil {
+		t.Fatal("failed keystore write retained the file or its mappings")
+	}
+	store.err = nil
+	if _, err := link.storeKeystore(token, req); err != nil {
+		t.Fatalf("could not retry the failed import: %v", err)
 	}
 }

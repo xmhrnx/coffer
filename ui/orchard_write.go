@@ -56,6 +56,7 @@ func (o *orchardLink) addSecret(token string, req orchard.AddSecretRequest) (orc
 	old := app.Secrets
 	app.Secrets = append(app.Secrets, &vault.CISecret{ID: vault.NewID(), Name: req.Name, Source: vault.SourceText, Value: value})
 	if !o.root.save() {
+		clear(app.Secrets[len(old):])
 		app.Secrets = old
 		return orchard.SecretAdded{}, orchard.ErrBusy
 	}
@@ -71,6 +72,14 @@ func (o *orchardLink) PrepareKeystore(ctx context.Context, token string, req orc
 	})
 }
 
+func (o *orchardLink) dropExpiredImports(now time.Time) {
+	for id, importEntry := range o.imports {
+		if !now.Before(importEntry.expires) {
+			delete(o.imports, id)
+		}
+	}
+}
+
 func (o *orchardLink) prepareKeystore(token string, req orchard.PrepareKeystoreRequest) (orchard.KeystorePreparation, error) {
 	sp, app, err := o.root.all.OrchardWriteApp(token, req.OrchardProject)
 	if err != nil {
@@ -80,11 +89,7 @@ func (o *orchardLink) prepareKeystore(token string, req orchard.PrepareKeystoreR
 		return orchard.KeystorePreparation{}, vault.ErrOrchardImportConflict
 	}
 	now := time.Now()
-	for id, importEntry := range o.imports {
-		if !now.Before(importEntry.expires) {
-			delete(o.imports, id)
-		}
-	}
+	o.dropExpiredImports(now)
 	if len(o.imports) >= maxKeystoreImports {
 		return orchard.KeystorePreparation{}, orchard.ErrBusy
 	}
@@ -98,6 +103,7 @@ func (o *orchardLink) prepareKeystore(token string, req orchard.PrepareKeystoreR
 	}
 	o.imports[id] = keystoreImport{project: req.OrchardProject, space: sp, app: app,
 		filename: req.Filename, password: password, expires: now.Add(keystoreImportTTL)}
+	o.scheduleExpiry()
 	return orchard.KeystorePreparation{ImportID: id, Password: password}, nil
 }
 
@@ -111,6 +117,7 @@ func (o *orchardLink) storeKeystore(token string, req orchard.StoreKeystoreReque
 	if err := o.root.all.Orchard.CheckOrchardWrite(token); err != nil {
 		return orchard.KeystoreStored{}, err
 	}
+	defer o.scheduleExpiry()
 	prepared, ok := o.imports[req.ImportID]
 	if !ok || !time.Now().Before(prepared.expires) {
 		delete(o.imports, req.ImportID)
@@ -134,6 +141,8 @@ func (o *orchardLink) storeKeystore(token string, req orchard.StoreKeystoreReque
 		&vault.CISecret{ID: vault.NewID(), Name: orchard.KeystoreDataName, Source: vault.SourceBase64, ItemID: item.ID},
 		&vault.CISecret{ID: vault.NewID(), Name: orchard.KeystorePasswordName, Source: vault.SourcePassword, ItemID: item.ID})
 	if !o.root.save() {
+		clear(app.Items[len(oldItems):])
+		clear(app.Secrets[len(oldSecrets):])
 		app.Items, app.Secrets = oldItems, oldSecrets
 		return orchard.KeystoreStored{}, orchard.ErrBusy
 	}

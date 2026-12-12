@@ -24,6 +24,7 @@ type orchardLink struct {
 	server  *orchard.Server
 	pending *orchardPending
 	imports map[string]keystoreImport
+	expiry  *time.Timer
 	err     error
 }
 
@@ -45,6 +46,7 @@ func (o *orchardLink) start() error {
 func (o *orchardLink) stop() {
 	o.pending = nil
 	o.imports = nil
+	o.scheduleExpiry()
 	if o.server != nil {
 		o.server.Close()
 		o.server = nil
@@ -73,6 +75,7 @@ func (o *orchardLink) begin() (orchard.Invitation, error) {
 	}
 	code := orchard.NewToken()
 	o.pending = &orchardPending{code: code, expires: time.Now().Add(orchard.InviteTTL)}
+	o.scheduleExpiry()
 	return o.server.Invitation(code), nil
 }
 
@@ -88,6 +91,45 @@ func (o *orchardLink) cancelInvite() {
 		o.root.clip.clear()
 	}
 	o.pending = nil
+	o.scheduleExpiry()
+}
+
+// scheduleExpiry wakes the UI once at the earliest deadline. Without a timer
+// an abandoned pairing listener or prepared password survives until lock.
+func (o *orchardLink) scheduleExpiry() {
+	if o.expiry != nil {
+		o.expiry.Stop()
+		o.expiry = nil
+	}
+	var next time.Time
+	if o.pending != nil {
+		next = o.pending.expires
+	}
+	for _, entry := range o.imports {
+		if next.IsZero() || entry.expires.Before(next) {
+			next = entry.expires
+		}
+	}
+	if next.IsZero() || o.root.app == nil {
+		return
+	}
+	o.expiry = time.AfterFunc(time.Until(next), func() {
+		o.root.app.Post(func() { o.expire(time.Now()) })
+	})
+}
+
+// Recheck deadlines because a timer callback may already be in the UI queue
+// when an invitation is replaced, redeemed, or canceled.
+func (o *orchardLink) expire(now time.Time) {
+	o.dropExpiredImports(now)
+	if p := o.pending; p == nil || now.Before(p.expires) {
+		o.scheduleExpiry()
+		return
+	}
+	o.cancelInvite()
+	if !o.paired() {
+		o.stop()
+	}
 }
 
 func onOrchardUI[T any](ctx context.Context, o *orchardLink, fn func() (T, error)) (T, error) {
@@ -143,6 +185,7 @@ func (o *orchardLink) completePair(code string) (orchard.PairResponse, error) {
 	}
 	o.pending = nil
 	o.imports = nil
+	o.scheduleExpiry()
 	return orchard.PairResponse{Token: token}, nil
 }
 
