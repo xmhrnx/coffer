@@ -3,6 +3,7 @@ package forge
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -17,7 +18,20 @@ func (g GitHub) Repos(ctx context.Context) ([]Repo, error) {
 	var out []Repo
 
 	next := g.url("/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member")
-	for next != "" && len(out) < maxRepos {
+	origin, err := url.Parse(next)
+	if err != nil {
+		return nil, errors.New("invalid GitHub API address")
+	}
+
+	// Archived repositories do not count towards maxRepos. Check for
+	// pagination cycles even if a page contains only archived repositories.
+	seen := make(map[string]bool)
+	for next != "" {
+		if seen[next] {
+			return nil, errors.New("GitHub returned a repeated repository page")
+		}
+
+		seen[next] = true
 		data, h, err := send(ctx, http.MethodGet, next, g.header(), nil, 8<<20)
 		if err != nil {
 			return nil, err
@@ -45,9 +59,15 @@ func (g GitHub) Repos(ctx context.Context) ([]Repo, error) {
 				Path: r.FullName, Name: r.Name, Description: r.Description, Private: r.Private,
 				DefaultBranch: r.DefaultBranch, Updated: r.PushedAt,
 			})
+			if len(out) == maxRepos {
+				return out, nil
+			}
 		}
 
-		next = nextLink(h.Get("Link"))
+		next, err = nextLink(origin, h.Get("Link"))
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	return out, nil
@@ -55,12 +75,23 @@ func (g GitHub) Repos(ctx context.Context) ([]Repo, error) {
 
 var linkNext = regexp.MustCompile(`<([^>]+)>;\s*rel="next"`)
 
-func nextLink(h string) string {
-	if m := linkNext.FindStringSubmatch(h); m != nil {
-		return m[1]
+func nextLink(origin *url.URL, h string) (string, error) {
+	m := linkNext.FindStringSubmatch(h)
+	if m == nil {
+		return "", nil
 	}
 
-	return ""
+	next, err := origin.Parse(m[1])
+	if err != nil {
+		return "", errors.New("invalid GitHub pagination link")
+	}
+
+	// Following a Link starts a new request, bypassing CheckRedirect.
+	if err := checkOrigin(origin, next); err != nil {
+		return "", err
+	}
+
+	return next.String(), nil
 }
 
 // Detect reads the app's IDs from the repository's Xcode project or

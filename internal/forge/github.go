@@ -47,6 +47,10 @@ func (g GitHub) User(ctx context.Context) (string, error) {
 		return "", err
 	}
 
+	if strings.TrimSpace(u.Login) == "" {
+		return "", errors.New("GitHub did not return a username")
+	}
+
 	return u.Login, nil
 }
 
@@ -58,6 +62,11 @@ func (g GitHub) Push(ctx context.Context, repo string, secrets map[string]string
 		return errors.New(`the GitHub repository should look like "owner/name"`)
 	}
 
+	names, err := secretNames(secrets)
+	if err != nil {
+		return err
+	}
+
 	var key struct {
 		KeyID string `json:"key_id"`
 		Key   string `json:"key"`
@@ -67,14 +76,13 @@ func (g GitHub) Push(ctx context.Context, repo string, secrets map[string]string
 	}
 
 	raw, err := base64.StdEncoding.DecodeString(key.Key)
-	if err != nil || len(raw) != 32 {
+	if err != nil || len(raw) != 32 || key.KeyID == "" {
 		return errors.New("GitHub sent an unexpected public key")
 	}
 
 	var pub [32]byte
 	copy(pub[:], raw)
 
-	names := sortedNames(secrets)
 	for i, name := range names {
 		sealed, err := box.SealAnonymous(nil, []byte(secrets[name]), &pub, rand.Reader)
 		if err != nil {
@@ -82,10 +90,6 @@ func (g GitHub) Push(ctx context.Context, repo string, secrets map[string]string
 		}
 
 		body := map[string]string{"encrypted_value": base64.StdEncoding.EncodeToString(sealed), "key_id": key.KeyID}
-
-		if err := checkName(name); err != nil {
-			return err
-		}
 
 		if err := call(ctx, http.MethodPut, g.url("/repos/"+repo+"/actions/secrets/"+url.PathEscape(name)), g.header(), body, nil); err != nil {
 			return fmt.Errorf("%s: %w", name, err)

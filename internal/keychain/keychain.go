@@ -134,6 +134,10 @@ func findIssuer(ctx context.Context, p parsed, get func(context.Context, string)
 	lastErr := errors.New("the certificate names no issuer to download")
 
 	for _, u := range issuerURLs(p.leaf) {
+		if err := ctx.Err(); err != nil {
+			return nil, "", err
+		}
+
 		data, err := get(ctx, u)
 		if err != nil {
 			lastErr = err

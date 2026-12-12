@@ -120,12 +120,14 @@ func TestCheckURL(t *testing.T) {
 	t.Parallel()
 
 	for raw, ok := range map[string]bool{
-		"https://gitlab.example.com": true,
-		"http://127.0.0.1:8080":      true,
-		"http://localhost":           true,
-		"http://gitlab.example.com":  false,
-		"ftp://gitlab.example.com":   false,
-		"gitlab.example.com":         false,
+		"https://gitlab.example.com":           true,
+		"https://user:pass@gitlab.example.com": false,
+		"https://:443":                         false,
+		"http://127.0.0.1:8080":                true,
+		"http://localhost":                     true,
+		"http://gitlab.example.com":            false,
+		"ftp://gitlab.example.com":             false,
+		"gitlab.example.com":                   false,
 	} {
 		if err := CheckURL(raw); (err == nil) != ok {
 			t.Errorf("CheckURL(%q) = %v", raw, err)

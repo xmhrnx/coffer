@@ -7,13 +7,10 @@ import (
 	"context"
 	"crypto/x509"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 // Install puts the request's identity and its Apple intermediate into
@@ -36,7 +33,10 @@ func Install(ctx context.Context, req Request, report func(Step)) error {
 		return fail(err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
-	kc := loginKeychain(ctx)
+	kc, err := loginKeychain(ctx)
+	if err != nil {
+		return fail(err)
+	}
 
 	step = "Find Apple's intermediate certificate"
 	issuer, how, err := findIssuer(ctx, p, download)
@@ -72,7 +72,7 @@ func Install(ctx context.Context, req Request, report func(Step)) error {
 		if err := os.WriteFile(f, c.Raw, 0o600); err != nil {
 			return fail(err)
 		}
-		if _, err := run(ctx, "security", "remove-trusted-cert", f); err == nil {
+		if _, err := runSecurity(ctx, "remove-trusted-cert", f); err == nil {
 			cleared++
 		}
 	}
@@ -97,17 +97,22 @@ func Install(ctx context.Context, req Request, report func(Step)) error {
 // Supported reports whether Install can run here.
 func Supported() bool { return true }
 
-func loginKeychain(ctx context.Context) string {
-	out, err := run(ctx, "security", "login-keychain")
+func loginKeychain(ctx context.Context) (string, error) {
+	out, err := runSecurity(ctx, "login-keychain")
 	if p := strings.Trim(strings.TrimSpace(out), `"`); err == nil && p != "" {
-		return p
+		return p, nil
 	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, "Library", "Keychains", "login.keychain-db")
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("locate the login keychain: %w", err)
+	}
+
+	return filepath.Join(home, "Library", "Keychains", "login.keychain-db"), nil
 }
 
 func importInto(ctx context.Context, kc, file string) error {
-	out, err := run(ctx, "security", "import", file, "-k", kc)
+	out, err := runSecurity(ctx, "import", file, "-k", kc)
 	if err != nil && !strings.Contains(out, "already exists") {
 		return commandError(out, err)
 	}
@@ -126,11 +131,12 @@ func importIdentity(ctx context.Context, kc, dir string, req Request, p parsed) 
 	if err != nil {
 		return err
 	}
+	defer clear(data)
 	f := filepath.Join(dir, "identity.p12")
 	if err := os.WriteFile(f, data, 0o600); err != nil {
 		return err
 	}
-	out, err := run(ctx, "security", "import", f, "-k", kc, "-f", "pkcs12", "-P", password,
+	out, err := runSecurity(ctx, "import", f, "-k", kc, "-f", "pkcs12", "-P", password,
 		"-T", "/usr/bin/codesign", "-T", "/usr/bin/productsign", "-T", "/usr/bin/productbuild", "-T", "/usr/bin/security")
 	if err != nil && !strings.Contains(out, "already exists") {
 		return commandError(out, err)
@@ -142,14 +148,14 @@ func importIdentity(ctx context.Context, kc, dir string, req Request, p parsed) 
 // says why macOS rejects it if it isn't.
 func checkIdentity(ctx context.Context, kc string, leaf *x509.Certificate) error {
 	fp := Fingerprint(leaf)
-	valid, err := run(ctx, "security", "find-identity", "-v", "-p", "codesigning")
+	valid, err := runSecurity(ctx, "find-identity", "-v", "-p", "codesigning")
 	if err != nil {
 		return commandError(valid, err)
 	}
 	if strings.Contains(valid, fp) {
 		return nil
 	}
-	all, err := run(ctx, "security", "find-identity", "-p", "codesigning")
+	all, err := runSecurity(ctx, "find-identity", "-p", "codesigning")
 	if err != nil {
 		return commandError(all, err)
 	}
@@ -173,9 +179,9 @@ func reason(line string) string {
 	return strings.TrimSpace(line)
 }
 
-func run(ctx context.Context, name string, args ...string) (string, error) {
+func runSecurity(ctx context.Context, args ...string) (string, error) {
 	var buf bytes.Buffer
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := exec.CommandContext(ctx, "/usr/bin/security", args...)
 	cmd.Stdout, cmd.Stderr = &buf, &buf
 	err := cmd.Run()
 	return buf.String(), err
@@ -188,28 +194,6 @@ func commandError(out string, err error) error {
 		return fmt.Errorf("%s: %w", strings.SplitN(s, "\n", 2)[0], err)
 	}
 	return err
-}
-
-var httpClient = &http.Client{Timeout: 20 * time.Second}
-
-func download(ctx context.Context, url string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	res, err := httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { _ = res.Body.Close() }()
-
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: %s", url, res.Status)
-	}
-
-	return io.ReadAll(io.LimitReader(res.Body, 1<<20))
 }
 
 func name(c *x509.Certificate) string {

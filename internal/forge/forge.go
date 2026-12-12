@@ -3,6 +3,7 @@
 package forge
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -29,16 +30,24 @@ type Pusher interface {
 
 var httpClient = &http.Client{Timeout: 30 * time.Second, CheckRedirect: sameOrigin}
 
-// sameOrigin refuses a redirect to another host or to plain http, where
-// the token headers Go keeps on a redirect would follow it.
+// sameOrigin keeps tokens on the original server. Go can also rewrite a
+// redirected PUT or POST into a GET. A successful GET does not confirm a write.
 func sameOrigin(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return errors.New("stopped after 10 redirects")
 	}
 
-	from := via[0].URL
-	if req.URL.Host != from.Host || req.URL.Scheme != from.Scheme {
-		return fmt.Errorf("refused a redirect to %s", req.URL.Host)
+	if req.Method != via[0].Method {
+		return errors.New("refused a redirect that changed the request method")
+	}
+
+	return checkOrigin(via[0].URL, req.URL)
+}
+
+// checkOrigin applies the same rules to redirects and pagination links.
+func checkOrigin(from, to *url.URL) error {
+	if to.Scheme != from.Scheme || to.Host != from.Host || to.User != nil {
+		return errors.New("refused a link outside the configured API origin")
 	}
 
 	return nil
@@ -48,8 +57,8 @@ func sameOrigin(req *http.Request, via []*http.Request) error {
 // is allowed only to this Mac, where a token can't be overheard.
 func CheckURL(raw string) error {
 	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return fmt.Errorf("%q isn't a web address", raw)
+	if err != nil || u.Hostname() == "" || u.User != nil {
+		return errors.New("enter a server address without embedded credentials")
 	}
 
 	if u.Scheme == "https" {
@@ -70,12 +79,16 @@ var ErrTooLarge = errors.New("the reply is too large")
 // GitLab both allow only these.
 var validName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
-func checkName(name string) error {
-	if !validName.MatchString(name) {
-		return fmt.Errorf("%q isn't a valid secret name", name)
+// secretNames validates the entire batch before the first write.
+func secretNames(secrets map[string]string) ([]string, error) {
+	names := sortedNames(secrets)
+	for _, name := range names {
+		if !validName.MatchString(name) {
+			return nil, fmt.Errorf("%q isn't a valid secret name", name)
+		}
 	}
 
-	return nil
+	return names, nil
 }
 
 // apiError is a failed API call, with the service's own message.
@@ -87,7 +100,7 @@ type apiError struct {
 func (e *apiError) Error() string {
 	switch e.Status {
 	case http.StatusUnauthorized:
-		return "the token was refused — check it in Connections"
+		return "the token was refused — check it in Settings"
 	case http.StatusForbidden:
 		return "the token can't change this repository's secrets: " + e.Message
 	case http.StatusNotFound:
@@ -105,7 +118,7 @@ func call(ctx context.Context, method, url string, header http.Header, body, out
 		return err
 	}
 
-	if out != nil && len(data) > 0 {
+	if out != nil {
 		return json.Unmarshal(data, out)
 	}
 
@@ -124,7 +137,7 @@ func send(ctx context.Context, method, url string, header http.Header, body any,
 			return nil, nil, err
 		}
 
-		rd = strings.NewReader(string(b))
+		rd = bytes.NewReader(b)
 	}
 
 	if err := CheckURL(url); err != nil {

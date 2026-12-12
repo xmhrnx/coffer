@@ -39,6 +39,10 @@ func (g GitLab) User(ctx context.Context) (string, error) {
 		return "", err
 	}
 
+	if strings.TrimSpace(u.Username) == "" {
+		return "", errors.New("GitLab did not return a username")
+	}
+
 	return u.Username, nil
 }
 
@@ -53,20 +57,19 @@ func (g GitLab) Push(ctx context.Context, project string, secrets map[string]str
 		return errors.New("set the app's GitLab project first")
 	}
 
+	names, err := secretNames(secrets)
+	if err != nil {
+		return err
+	}
+
 	base := "/projects/" + url.PathEscape(project) + "/variables"
 
-	names := sortedNames(secrets)
 	for i, name := range names {
-		if err := checkName(name); err != nil {
-			return err
-		}
-
 		v := secrets[name]
 		body := map[string]any{"key": name, "value": v, "masked": maskable.MatchString(v), "raw": true}
 		err := call(ctx, http.MethodPut, g.url(base+"/"+url.PathEscape(name)), g.header(), body, nil)
 
-		var ae *apiError
-		if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
+		if ae, ok := errors.AsType[*apiError](err); ok && ae.Status == http.StatusNotFound {
 			err = call(ctx, http.MethodPost, g.url(base), g.header(), body, nil)
 		}
 
