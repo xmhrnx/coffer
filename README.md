@@ -1,6 +1,29 @@
 # Coffer
 
-A macOS vault for Apple signing assets: provisioning profiles, certificates and their passwords, App Store Connect keys and CI secrets, kept per app and unlocked with Touch ID or the Mac password.
+Coffer stores provisioning profiles, signing certificates, passwords,
+App Store Connect keys and CI secrets by project in an encrypted vault.
+
+## Desktop releases
+
+Publishing a [GitHub release](https://github.com/xmhrnx/coffer/releases)
+starts the [release workflow](.github/workflows/release.yml). It runs the Go
+tests and attaches the following packages and a `SHA256SUMS` file once every
+build succeeds. A tag push alone does not start a build.
+
+| Platform | Download | Unlock requirements |
+| --- | --- | --- |
+| macOS 12+ | Universal DMG for Apple silicon and Intel | Touch ID or Mac password and Keychain |
+| Windows x64 | Setup EXE | Windows Hello |
+| Linux x86-64 | DEB or RPM | Enrolled fingerprint with fprintd and a Secret Service keyring |
+
+Use a tag such as `v1.2.3` or `v1.2.3-rc.1`. Packages use the numeric version
+and the workflow run number. Other tag formats fall back to the version in
+`giode.toml`. The workflow does not sign with a Developer ID or Authenticode
+certificate or submit builds for notarization.
+
+Windows and Linux use the system title bar. Lock the vault beside Settings
+or press Ctrl+L. macOS keeps Lock in the title bar and uses ⌘L. Installing
+certificates into the login Keychain is available on macOS only.
 
 ## Development
 

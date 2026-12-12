@@ -1,3 +1,6 @@
 /dist/
 *.keystore
 *.jks
+
+# Giode generates Windows icon and manifest resources during packaging.
+/Coffer_windows_*.syso

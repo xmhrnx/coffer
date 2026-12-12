@@ -8,10 +8,10 @@ version = "1.1.0"
 build = 1                    # raise for every store upload (giode bump)
 icon = "assets/icon.png"     # replace the placeholder (see assets/README.md)
 package = "."
-platforms = ["macos"]   # what giode build builds with no target named
+platforms = ["macos", "windows", "linux"]
 publisher = ""          # TODO: your name or company, shown by installers
 description = "A vault for Apple signing assets and CI secrets"
-website = ""            # TODO: https://...
+website = "https://github.com/xmhrnx/coffer"
 
 [macos]
 min_os = 12
@@ -22,4 +22,10 @@ plist = { LSApplicationCategoryType = "public.app-category.developer-tools" }
 
 [linux]
 categories = ["Development"]     # freedesktop menu categories
-# license = "MIT"            # SPDX, for .deb, .rpm and AppStream
+license = "Apache-2.0"
+
+# Linux authentication uses the system fingerprint service over D-Bus.
+[native.linux]
+system = true
+deb_depends = ["fprintd"]
+rpm_requires = ["fprintd"]
