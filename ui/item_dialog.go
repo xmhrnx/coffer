@@ -7,6 +7,8 @@ import (
 
 	"coffer/internal/apple"
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -41,18 +43,18 @@ type itemDialog struct {
 	issuerID *giode.InputElement
 	secret   *giode.InputElement
 	install  *giode.CheckboxElement
-	cancel   *pillButton
-	add      *pillButton
+	cancel   *controls.Pill
+	add      *controls.Pill
 	fileRun  runGuard // reading a picked or dropped file
 }
 
 func newItemDialog(r *Root) *itemDialog {
 	d := &itemDialog{root: r}
-	mono := fieldStyles.With(giode.Styles{FontFamily: monoFont})
+	mono := theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})
 	d.tabs = giode.Input.Segmented("File", "Password").OnChange(func(i int) { d.mode = i; d.err = "" })
 	d.tabs.Styles(giode.Styles{Width: -1, FontSize: 13})
 	d.pick = giode.Pressable(d.dropZone).Label("Choose a file").OnPrimaryClick(func(giode.ClickEvent) { d.chooseFile() })
-	d.name = giode.Input.Text("Taken from the file", fieldStyles).Submit(func(string) { d.commit() })
+	d.name = giode.Input.Text("Taken from the file", theme.Field).Submit(func(string) { d.commit() })
 	d.password = giode.Input.Text("The password the .p12 was exported with", mono).Password(true).
 		OnChange(func(string) { d.checkPassword() }).Submit(func(string) { d.commit() })
 	d.keyID = giode.Input.Text("ABCDE12345", mono)
@@ -60,9 +62,9 @@ func newItemDialog(r *Root) *itemDialog {
 	d.install = giode.Input.Checkbox("Also install on this Mac and fix its trust", giode.Styles{Color: "theme.text", FontSize: 13})
 	d.install.SetChecked(true)
 	d.secret = giode.Input.Text("Paste or type the secret", mono).Password(true).Submit(func(string) { d.commit() })
-	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
-	d.add = newPillButton("Add to vault", "lock", tonePrimary).large().handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 520})).Padding(giode.UniformInset(24))
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
+	d.add = controls.NewPill("Add to vault", "lock", controls.Primary).Large().Handle(d.commit)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 520})).Padding(giode.UniformInset(24))
 
 	return d
 }

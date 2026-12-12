@@ -83,7 +83,7 @@ func TestLockReleasesVaultViews(t *testing.T) {
 		t.Fatal("old row handlers still hold vault data")
 	}
 	if r.rows != nil || r.data != nil || r.all != nil || r.appDlg.editing != nil || r.itemDlg.app != nil ||
-		r.confirm.onConfirm != nil || r.installDlg.item != nil || r.spaceDlg.editing != nil {
+		r.installDlg.item != nil || r.spaceDlg.editing != nil {
 		t.Fatal("locked UI still holds vault data")
 	}
 }

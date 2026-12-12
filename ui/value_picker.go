@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -43,7 +45,7 @@ func (p *valuePicker) choice() secretChoice {
 }
 
 func (p *valuePicker) view() giode.Element {
-	return searchableList(p.filter, p.list, 300)
+	return controls.SearchableList(p.filter, p.list, 300)
 }
 
 func (p *valuePicker) pick(i int) {

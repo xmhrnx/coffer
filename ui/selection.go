@@ -89,7 +89,7 @@ func (r *Root) selectFirst() {
 
 // deleteApp asks, then removes the app and everything it holds.
 func (r *Root) deleteApp(a *vault.App) {
-	r.confirm.ask("Delete "+a.Name+"?",
+	r.confirm.Ask("Delete "+a.Name+"?",
 		"Its profiles, certificates, keys and passwords are removed from the vault. This can't be undone.",
 		"Delete app", func() {
 			apps := slices.Clone(r.data.Apps)
@@ -106,7 +106,7 @@ func (r *Root) deleteApp(a *vault.App) {
 
 // deleteItem asks, then removes one item from an app.
 func (r *Root) deleteItem(a *vault.App, it *vault.Item) {
-	r.confirm.ask("Delete "+it.Name+"?", "It's removed from "+a.Name+". This can't be undone.", "Delete", func() {
+	r.confirm.Ask("Delete "+it.Name+"?", "It's removed from "+a.Name+". This can't be undone.", "Delete", func() {
 		giode.AfterLayout(func() {
 			items := slices.Clone(a.Items)
 			a.RemoveItem(it.ID)

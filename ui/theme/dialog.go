@@ -1,11 +1,11 @@
-package ui
+package theme
 
 import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-// dialogPanel is the shared look of Coffer's dialogs.
-var dialogPanel = giode.Styles{
+// DialogPanel is the shared look of Coffer's dialogs.
+var DialogPanel = giode.Styles{
 	Background:   "theme.surface",
 	BorderRadius: 16,
 	BorderWidth:  1,

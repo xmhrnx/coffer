@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -10,21 +12,21 @@ import (
 // buttons to add them and push them all to GitHub or GitLab.
 type secretsSection struct {
 	root       *Root
-	add        *pillButton
-	standard   *pillButton
-	pushGitHub *pillButton
-	pushGitLab *pillButton
-	link       *pillButton
+	add        *controls.Pill
+	standard   *controls.Pill
+	pushGitHub *controls.Pill
+	pushGitLab *controls.Pill
+	link       *controls.Pill
 }
 
 func newSecretsSection(r *Root) *secretsSection {
 	s := &secretsSection{root: r}
-	s.add = newPillButton("Add secret", "plus", toneQuiet).handle(func() {
+	s.add = controls.NewPill("Add secret", "plus", controls.Quiet).Handle(func() {
 		if a := r.selected(); a != nil {
 			r.secretDlg.openNew(a)
 		}
 	})
-	s.standard = newPillButton("Standard set", "sparkles", toneQuiet).handle(func() {
+	s.standard = controls.NewPill("Standard set", "sparkles", controls.Quiet).Handle(func() {
 		a := r.selected()
 		if a == nil {
 			return
@@ -41,9 +43,9 @@ func newSecretsSection(r *Root) *secretsSection {
 			a.Secrets = a.Secrets[:before]
 		}
 	})
-	s.pushGitHub = newPillButton("Push to GitHub", "cloud-upload", tonePrimary).handle(func() { r.push(forgeGitHub) })
-	s.pushGitLab = newPillButton("Push to GitLab", "cloud-upload", toneQuiet).handle(func() { r.push(forgeGitLab) })
-	s.link = newPillButton("Link repositories", "link", toneQuiet).handle(func() {
+	s.pushGitHub = controls.NewPill("Push to GitHub", "cloud-upload", controls.Primary).Handle(func() { r.push(forgeGitHub) })
+	s.pushGitLab = controls.NewPill("Push to GitLab", "cloud-upload", controls.Quiet).Handle(func() { r.push(forgeGitLab) })
+	s.link = controls.NewPill("Link repositories", "link", controls.Quiet).Handle(func() {
 		if a := r.selected(); a != nil {
 			r.appDlg.openEdit(a)
 		}

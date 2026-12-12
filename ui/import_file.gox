@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -16,22 +18,22 @@ func (d *importDialog) fileZone(s giode.PressState) giode.Element {
 
 	st := giode.Styles{
 		Width: -1, BorderRadius: 12, BorderWidth: 1, BorderColor: border, Background: "theme.field",
-		Cursor: giode.CursorPointer, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		Cursor: "pointer", Align: "center", Wrap: "nowrap",
 	}
 	if d.file == nil {
 		return <stack style={st.With(giode.Styles{Padding: giode.UniformInset(22), Gap: 8})}>
-			       {icon("upload", 24, "theme.primary")}
+			       {controls.Icon("upload", 24, "theme.primary")}
 			       <text style={{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}}>Choose an export file…</text>
-			       <text style={mutedText} props={vault.ExportExt + " — or drop it on the window"} />
+			       <text style={theme.MutedText} props={vault.ExportExt + " — or drop it on the window"} />
 		       </stack>
 	}
 
 	return <row style={st.With(giode.Styles{Padding: giode.UniformInset(14), Gap: 12})}>
 		       <box style={{
 			       Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix("#7C83FF", "theme.surface", 0.16),
-			       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+			       Align: "center", Justify: "center",
 		       }}>
-			       {icon("archive", 19, "#7C83FF")}
+			       {controls.Icon("archive", 19, "#7C83FF")}
 		       </box>
 		       <stack style={{FlexGrow: 1, Gap: 3}}>
 			       <text style={{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold, TextOverflow: giode.TextOverflowEllipsis}} props={d.fileName} />

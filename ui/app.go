@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"coffer/internal/vault"
+	"coffer/ui/controls"
 	"coffer/ui/platform"
 
 	"github.com/xmhrnx/giode/v2"
@@ -36,7 +37,7 @@ type Root struct {
 	detail  *appView
 	appDlg  *appDialog
 	itemDlg *itemDialog
-	confirm *confirmDialog
+	confirm *controls.Confirm
 
 	spaceDlg      *spaceDialog
 	exportDlg     *exportDialog
@@ -68,7 +69,7 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	r.detail = newAppView(r)
 	r.appDlg = newAppDialog(r)
 	r.itemDlg = newItemDialog(r)
-	r.confirm = newConfirmDialog()
+	r.confirm = controls.NewConfirm()
 	r.secretDlg = newSecretDialog(r)
 	r.profileDlg = newProfileDialog(r)
 	r.settingsDlg = newSettingsDialog(r)

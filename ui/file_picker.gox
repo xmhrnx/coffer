@@ -2,6 +2,8 @@ package ui
 
 import (
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -16,13 +18,13 @@ func (d *itemDialog) dropZone(s giode.PressState) giode.Element {
 
 	st := giode.Styles{
 		Width: -1, BorderRadius: 12, BorderWidth: 1, BorderColor: border, Background: "theme.field",
-		Cursor: giode.CursorPointer, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap,
+		Cursor: "pointer", Align: "center", Wrap: "nowrap",
 	}
 	if d.data == nil {
 		return <stack style={st.With(giode.Styles{Padding: giode.UniformInset(22), Gap: 8})}>
-			       {icon("upload", 24, "theme.primary")}
+			       {controls.Icon("upload", 24, "theme.primary")}
 			       <text style={{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}}>Choose a file…</text>
-			       <text style={mutedText}>.mobileprovision  .provisionprofile  .p12  .cer  .p8 — or drop it on the window</text>
+			       <text style={theme.MutedText}>.mobileprovision  .provisionprofile  .p12  .cer  .p8 — or drop it on the window</text>
 		       </stack>
 	}
 
@@ -37,13 +39,13 @@ func (d *itemDialog) dropZone(s giode.PressState) giode.Element {
 
 	if d.kind == vault.KindP12 {
 		if d.verified {
-			status = <row style={{Gap: 4, Align: giode.AlignCenter}}>
-				         {icon("check", 14, "theme.success")}
+			status = <row style={{Gap: 4, Align: "center"}}>
+				         {controls.Icon("check", 14, "theme.success")}
 				         <text style={{Color: "theme.success", FontSize: 12}}>Password verified</text>
 			         </row>
 		} else {
-			status = <row style={{Gap: 4, Align: giode.AlignCenter}}>
-				         {icon("lock", 13, "theme.warning")}
+			status = <row style={{Gap: 4, Align: "center"}}>
+				         {controls.Icon("lock", 13, "theme.warning")}
 				         <text style={{Color: "theme.warning", FontSize: 12}}>Needs password</text>
 			         </row>
 		}
@@ -52,9 +54,9 @@ func (d *itemDialog) dropZone(s giode.PressState) giode.Element {
 	return <row style={st.With(giode.Styles{Padding: giode.UniformInset(14), Gap: 12})}>
 		       <box style={{
 			       Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix(ks.color, "theme.surface", 0.16),
-			       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+			       Align: "center", Justify: "center",
 		       }}>
-			       {icon(ks.icon, 19, ks.color)}
+			       {controls.Icon(ks.icon, 19, ks.color)}
 		       </box>
 		       <stack style={{FlexGrow: 1, Gap: 3}}>
 			       <text style={{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold, TextOverflow: giode.TextOverflowEllipsis}} props={d.fileName} />

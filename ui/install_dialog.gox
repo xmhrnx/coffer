@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -10,7 +12,7 @@ func (d *installDialog) content() giode.Element {
 		name = d.item.Name
 	}
 
-	kids := []giode.Element{dialogHeader("shield", "#F5B544", "Install on this Mac", name)}
+	kids := []giode.Element{controls.DialogHeader("shield", "#F5B544", "Install on this Mac", name)}
 	if len(d.steps) == 0 && !d.running {
 		kids = append(kids, <text style={{Color: "theme.muted", FontSize: 13, LineHeight: 19}} props={"Certificates brought over from another Mac show as “not trusted” when this Mac lacks the Apple intermediate " +
 			                    "certificate that issued them, or when someone set a manual trust override. Coffer imports the certificate " +
@@ -25,7 +27,7 @@ func (d *installDialog) content() giode.Element {
 		}
 
 		if d.running {
-			rows = append(rows, <row style={{Gap: 10, Align: giode.AlignCenter}}>
+			rows = append(rows, <row style={{Gap: 10, Align: "center"}}>
 				                    {d.spin}
 				                    <text style={{Color: "theme.muted", FontSize: 13}}>Working…</text>
 			                    </row>)
@@ -44,9 +46,9 @@ func (d *installDialog) content() giode.Element {
 		label = "Run again"
 	}
 
-	d.install.set(label, "shield").setDisabled(d.running)
-	d.close.setDisabled(d.running)
-	kids = append(kids, <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}}>
+	d.install.Set(label, "shield").SetDisabled(d.running)
+	d.close.SetDisabled(d.running)
+	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
 		                    {d.close}
 		                    {d.install}
 	                    </row>)

@@ -1,9 +1,8 @@
 package ui
 
 import (
-	"fmt"
-
 	"coffer/internal/vault"
+	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -13,13 +12,13 @@ import (
 type sidebar struct {
 	root          *Root
 	search        *giode.InputElement
-	add           *iconButton
+	add           *controls.IconButton
 	list          *giode.ScrollElement
-	newApp        *pillButton
-	fromRepos     *iconButton
-	fromReposWide *pillButton
+	newApp        *controls.Pill
+	fromRepos     *controls.IconButton
+	fromReposWide *controls.Pill
 	globals       *giode.PressableElement
-	conns         *iconButton
+	conns         *controls.IconButton
 	spaces        *spaceSwitcher
 	gIssues       *giode.TooltipElement
 }
@@ -30,23 +29,15 @@ func newSidebar(r *Root) *sidebar {
 		Background: "transparent", BorderColor: "transparent", Color: "theme.text", FontSize: 13,
 		Padding: giode.SymmetricInset(4, 7),
 	})
-	s.add = newIconButton("plus", "New app (⌘N)").handle(func() { r.appDlg.openNew() })
-	s.newApp = newPillButton("New app", "plus", toneQuiet).handle(func() { r.appDlg.openNew() })
-	s.fromRepos = newIconButton("git-branch", "Add apps from GitHub or GitLab").handle(func() { r.repoDlg.open() })
-	s.fromReposWide = newPillButton("From GitHub or GitLab", "git-branch", toneQuiet).handle(func() { r.repoDlg.open() })
+	s.add = controls.NewIconButton("plus", "New app (⌘N)").Handle(func() { r.appDlg.openNew() })
+	s.newApp = controls.NewPill("New app", "plus", controls.Quiet).Handle(func() { r.appDlg.openNew() })
+	s.fromRepos = controls.NewIconButton("git-branch", "Add apps from GitHub or GitLab").Handle(func() { r.repoDlg.open() })
+	s.fromReposWide = controls.NewPill("From GitHub or GitLab", "git-branch", controls.Quiet).Handle(func() { r.repoDlg.open() })
 	s.globals = giode.Pressable(s.globalsRow).Label("Globals").OnPrimaryClick(func(giode.ClickEvent) { r.selectApp(vault.GlobalsID) })
-	s.conns = newIconButton("settings", "Settings").handle(func() { r.settingsDlg.open("") })
+	s.conns = controls.NewIconButton("settings", "Settings").Handle(func() { r.settingsDlg.open("") })
 	s.spaces = newSpaceSwitcher(r)
-	s.gIssues = giode.Tooltip(issueDot(), "", giode.Styles{FontSize: 12})
+	s.gIssues = giode.Tooltip(controls.IssueDot(), "", giode.Styles{FontSize: 12})
 	s.list = giode.Scroll(s.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}})
 
 	return s
-}
-
-func plural(n int, word string) string {
-	if n == 1 {
-		return "1 " + word
-	}
-
-	return fmt.Sprintf("%d %ss", n, word)
 }

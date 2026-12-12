@@ -5,6 +5,9 @@ import (
 	"strings"
 
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/format"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -20,27 +23,27 @@ type spaceDialog struct {
 	err     string
 
 	name   *giode.InputElement
-	remove *pillButton
-	cancel *pillButton
-	save   *pillButton
+	remove *controls.Pill
+	cancel *controls.Pill
+	save   *controls.Pill
 }
 
 func newSpaceDialog(r *Root) *spaceDialog {
 	d := &spaceDialog{root: r}
-	d.name = giode.Input.Text("Work, a client's name…", fieldStyles).Submit(func(string) { d.commit() })
-	d.remove = newPillButton("Delete profile", "trash", toneDanger).large().handle(d.askRemove)
-	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
-	d.save = newPillButton("Create profile", "check", tonePrimary).large().handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 440})).Padding(giode.UniformInset(24))
+	d.name = giode.Input.Text("Work, a client's name…", theme.Field).Submit(func(string) { d.commit() })
+	d.remove = controls.NewPill("Delete profile", "trash", controls.Danger).Large().Handle(d.askRemove)
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
+	d.save = controls.NewPill("Create profile", "check", controls.Primary).Large().Handle(d.commit)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 440})).Padding(giode.UniformInset(24))
 
 	return d
 }
 
 func (d *spaceDialog) openNew() {
 	d.editing, d.err = nil, ""
-	d.color = len(d.root.all.Spaces) % len(accents)
+	d.color = len(d.root.all.Spaces) % len(theme.Accents)
 	d.name.SetText("")
-	d.save.set("Create profile", "check")
+	d.save.Set("Create profile", "check")
 	d.isOpen = true
 	d.name.Focus()
 }
@@ -49,7 +52,7 @@ func (d *spaceDialog) openEdit(sp *vault.Space) {
 	d.editing, d.err = sp, ""
 	d.color = sp.Color
 	d.name.SetText(sp.Name)
-	d.save.set("Save changes", "check")
+	d.save.Set("Save changes", "check")
 	d.isOpen = true
 	d.name.Focus()
 }
@@ -104,9 +107,9 @@ func (d *spaceDialog) askRemove() {
 	}
 
 	d.close()
-	r.confirm.ask("Delete the "+sp.Name+" profile?",
+	r.confirm.Ask("Delete the "+sp.Name+" profile?",
 		fmt.Sprintf("Its %s, globals and GitHub and GitLab connections are removed from the vault. This can't be undone; export it first to keep a copy.",
-			plural(len(sp.Apps), "app")),
+			format.Count(len(sp.Apps), "app")),
 		"Delete profile", func() {
 			giode.AfterLayout(func() {
 				if len(r.all.Spaces) > 1 && r.updateProfiles(func(data *vault.Data) { data.RemoveSpace(sp.ID) }) {

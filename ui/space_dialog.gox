@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -11,13 +14,13 @@ func (d *spaceDialog) content() giode.Element {
 	}
 
 	kids := []giode.Element{
-		dialogHeader("users", accentFor(d.color).from, title, sub),
-		formField("Name", d.name),
-		formField("Color", swatches(d, &d.color)),
+		controls.DialogHeader("users", theme.AccentFor(d.color).From, title, sub),
+		controls.FormField("Name", d.name),
+		controls.FormField("Color", controls.Swatches(d, &d.color)),
 	}
 	if d.err != "" {
-		kids = append(kids, <row style={{Gap: 6, Align: giode.AlignCenter}}>
-			                    {icon("alert", 14, "theme.danger")}
+		kids = append(kids, <row style={{Gap: 6, Align: "center"}}>
+			                    {controls.Icon("alert", 14, "theme.danger")}
 			                    <text style={{Color: "theme.danger", FontSize: 12.5}} props={d.err} />
 		                    </row>)
 	}
@@ -28,7 +31,7 @@ func (d *spaceDialog) content() giode.Element {
 	}
 
 	buttons = append(buttons, d.cancel, d.save)
-	kids = append(kids, <row style={{Width: "fill", Align: giode.AlignCenter, Gap: 8, Margin: giode.Inset{Top: 4}, Wrap: giode.WrapNoWrap}}>
+	kids = append(kids, <row style={{Width: "fill", Align: "center", Gap: 8, Margin: giode.Inset{Top: 4}, Wrap: "nowrap"}}>
 		                    {...buttons}
 	                    </row>)
 

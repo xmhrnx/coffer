@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -11,32 +14,32 @@ func (d *appDialog) content() giode.Element {
 	}
 
 	kids := []giode.Element{
-		dialogHeader("package", accentFor(d.color).from, title, sub),
-		formField("Name", d.name),
-		<row style={{Width: "fill", Gap: 12, Wrap: giode.WrapNoWrap}}>
+		controls.DialogHeader("package", theme.AccentFor(d.color).From, title, sub),
+		controls.FormField("Name", d.name),
+		<row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
 			<box style={{FlexGrow: 3}}>
-				{formField("Bundle ID", d.bundleID)}
+				{controls.FormField("Bundle ID", d.bundleID)}
 			</box>
 			<box style={{FlexGrow: 2}}>
-				{formField("Team ID", d.teamID)}
+				{controls.FormField("Team ID", d.teamID)}
 			</box>
 		</row>,
-		<row style={{Width: "fill", Gap: 12, Wrap: giode.WrapNoWrap}}>
+		<row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
 			<box style={{FlexGrow: 1}}>
-				{formField("GitHub repository", d.github)}
+				{controls.FormField("GitHub repository", d.github)}
 			</box>
 			<box style={{FlexGrow: 1}}>
-				{formField("GitLab project", d.gitlab)}
+				{controls.FormField("GitLab project", d.gitlab)}
 			</box>
 		</row>,
-		formField("Color", swatches(d, &d.color)),
-		formField("Notes", d.notes),
+		controls.FormField("Color", controls.Swatches(d, &d.color)),
+		controls.FormField("Notes", d.notes),
 	}
 	if d.err != "" {
 		kids = append(kids, <text style={{Color: "theme.danger", FontSize: 12.5}} props={d.err} />)
 	}
 
-	kids = append(kids, <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}}>
+	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
 		                    {d.cancel}
 		                    {d.save}
 	                    </row>)

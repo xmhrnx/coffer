@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -17,13 +19,13 @@ func (d *importDialog) plan() giode.Element {
 			replacing++
 		}
 
-		rows = append(rows, <row style={{Width: "fill", Align: giode.AlignCenter, Gap: 11, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(12, 9)}}>
-			                    {avatar(sp.Name, sp.Color, 30)}
+		rows = append(rows, <row style={{Width: "fill", Align: "center", Gap: 11, Wrap: "nowrap", Padding: giode.SymmetricInset(12, 9)}}>
+			                    {controls.Avatar(sp.Name, sp.Color, 30)}
 			                    <stack style={{FlexGrow: 1, Gap: 2}}>
 				                    <text style={{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} props={sp.Name} />
 				                    <text style={{Color: "theme.muted", FontSize: 11.5}} props={spaceSummary(sp)} />
 			                    </stack>
-			                    {tag(tagText, tagColor)}
+			                    {controls.Tag(tagText, tagColor)}
 		                    </row>)
 	}
 

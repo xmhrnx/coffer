@@ -7,6 +7,8 @@ import (
 
 	"coffer/internal/forge"
 	"coffer/internal/vault"
+	"coffer/ui/format"
+	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -35,7 +37,7 @@ func (d *repoDialog) commit() {
 
 	d.close()
 	r.selectApp(news[0].app.ID)
-	r.toasts.Show(giode.ToastSuccess, "Added "+plural(len(news), "app")+" — reading their bundle IDs…")
+	r.toasts.Show(giode.ToastSuccess, "Added "+format.Count(len(news), "app")+" — reading their bundle IDs…")
 	r.detectApps(d.lister(d.kind), team, news)
 }
 
@@ -58,7 +60,7 @@ func (d *repoDialog) newApps(team string) []repoApp {
 
 		a := &vault.App{
 			ID: vault.NewID(), Name: repo.Name, TeamID: team, Created: time.Now(),
-			Color: (len(r.data.Apps) + len(news)) % len(accents),
+			Color: (len(r.data.Apps) + len(news)) % len(theme.Accents),
 		}
 		if d.kind == forgeGitHub {
 			a.GitHubRepo = repo.Path
@@ -121,7 +123,7 @@ func (r *Root) detectApps(l forge.Lister, team string, news []repoApp) {
 				return
 			}
 
-			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Found bundle IDs for %d of %s", ids, plural(len(news), "app")))
+			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Found bundle IDs for %d of %s", ids, format.Count(len(news), "app")))
 		})
 	}()
 }

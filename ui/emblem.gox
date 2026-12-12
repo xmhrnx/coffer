@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -9,15 +11,15 @@ func (l *lockScreen) emblem() giode.Element {
 	return <box style={{
 		       Width: 132, Height: 132, BorderRadius: 66,
 		       Background: giode.Mix("theme.primary", "theme.background", 0.10),
-		       Align:      giode.AlignCenter, Justify: giode.JustifyCenter,
+		       Align:      "center", Justify: "center",
 	       }}>
 		       <box style={{
 			       Width: 92, Height: 92, BorderRadius: 26,
 			       BackgroundGradient: giode.Linear(140, "#8B93FF", "#5B45E0"),
 			       BoxShadow:          giode.BoxShadow{Y: 14, Blur: 36, Color: "#5B45E066"},
-			       Align:              giode.AlignCenter, Justify: giode.JustifyCenter,
+			       Align:              "center", Justify: "center",
 		       }}>
-			       {icon("shield", 46, "#FFFFFF")}
+			       {controls.Icon("shield", 46, "#FFFFFF")}
 		       </box>
 	       </box>
 }

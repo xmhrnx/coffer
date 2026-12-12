@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"coffer/internal/vault"
+	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
@@ -35,30 +36,30 @@ type itemCard struct {
 	item     *vault.Item
 	revealed bool
 
-	b64      *pillButton
-	password *pillButton
-	keyID    *pillButton
-	issuer   *pillButton
-	install  *pillButton
-	saveFile *iconButton
-	reveal   *iconButton
-	remove   *iconButton
+	b64      *controls.Pill
+	password *controls.Pill
+	keyID    *controls.Pill
+	issuer   *controls.Pill
+	install  *controls.Pill
+	saveFile *controls.IconButton
+	reveal   *controls.IconButton
+	remove   *controls.IconButton
 }
 
 func newItemCard(r *Root) *itemCard {
 	c := &itemCard{root: r}
-	c.b64 = newPillButton("Copy base64", "braces", toneQuiet).handle(func() {
+	c.b64 = controls.NewPill("Copy base64", "braces", controls.Quiet).Handle(func() {
 		c.root.clip.copy(base64.StdEncoding.EncodeToString(c.item.Data), "base64 of "+c.fileLabel())
 	})
-	c.password = newPillButton("Copy password", "copy", toneQuiet).handle(func() {
+	c.password = controls.NewPill("Copy password", "copy", controls.Quiet).Handle(func() {
 		c.root.clip.copy(c.item.Password, "password")
 	})
-	c.keyID = newPillButton("Key ID", "copy", toneQuiet).handle(func() { c.root.clip.copy(c.item.KeyID, "key ID") })
-	c.issuer = newPillButton("Issuer ID", "copy", toneQuiet).handle(func() { c.root.clip.copy(c.item.IssuerID, "issuer ID") })
-	c.install = newPillButton("Install on this Mac", "shield", toneQuiet).handle(func() { r.installDlg.open(c.item, false) })
-	c.saveFile = newIconButton("download", "Save a copy…").handle(c.export)
-	c.reveal = newIconButton("eye", "Show password").handle(func() { c.revealed = !c.revealed })
-	c.remove = newIconButton("trash", "Delete").dangerous().handle(func() { r.deleteItem(c.app, c.item) })
+	c.keyID = controls.NewPill("Key ID", "copy", controls.Quiet).Handle(func() { c.root.clip.copy(c.item.KeyID, "key ID") })
+	c.issuer = controls.NewPill("Issuer ID", "copy", controls.Quiet).Handle(func() { c.root.clip.copy(c.item.IssuerID, "issuer ID") })
+	c.install = controls.NewPill("Install on this Mac", "shield", controls.Quiet).Handle(func() { r.installDlg.open(c.item, false) })
+	c.saveFile = controls.NewIconButton("download", "Save a copy…").Handle(c.export)
+	c.reveal = controls.NewIconButton("eye", "Show password").Handle(func() { c.revealed = !c.revealed })
+	c.remove = controls.NewIconButton("trash", "Delete").Dangerous().Handle(func() { r.deleteItem(c.app, c.item) })
 
 	return c
 }

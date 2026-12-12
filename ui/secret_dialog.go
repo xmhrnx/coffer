@@ -2,6 +2,8 @@ package ui
 
 import (
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -23,20 +25,20 @@ type secretDialog struct {
 	picker   *valuePicker
 	value    *giode.InputElement
 	password passwordGenerator
-	cancel   *pillButton
-	save     *pillButton
+	cancel   *controls.Pill
+	save     *controls.Pill
 }
 
 func newSecretDialog(r *Root) *secretDialog {
 	d := &secretDialog{root: r}
-	mono := fieldStyles.With(giode.Styles{FontFamily: monoFont})
+	mono := theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})
 	d.name = giode.Input.Text("BUILD_CERTIFICATE_BASE64", mono).Submit(func(string) { d.commit() })
 	d.picker = newValuePicker(d.chose)
 	d.value = giode.Input.Text("The value", mono).Password(true).Submit(func(string) { d.commit() })
 	d.password.init(d.value)
-	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
-	d.save = newPillButton("Add secret", "check", tonePrimary).large().handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 560})).Padding(giode.UniformInset(24))
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
+	d.save = controls.NewPill("Add secret", "check", controls.Primary).Large().Handle(d.commit)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 560})).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -45,20 +47,20 @@ func (d *secretDialog) openNew(a *vault.App) {
 	d.open(a, nil)
 	d.name.SetText("")
 	d.value.SetText("")
-	d.save.set("Add secret", "check")
+	d.save.Set("Add secret", "check")
 }
 
 func (d *secretDialog) openEdit(a *vault.App, s *vault.CISecret) {
 	d.open(a, s)
 	d.load(s)
-	d.save.set("Save secret", "check")
+	d.save.Set("Save secret", "check")
 }
 
 func (d *secretDialog) openOverride(a *vault.App, s *vault.CISecret) {
 	d.open(a, nil)
 	d.override = s
 	d.load(s)
-	d.save.set("Save for this app", "check")
+	d.save.Set("Save for this app", "check")
 }
 
 func (d *secretDialog) load(s *vault.CISecret) {

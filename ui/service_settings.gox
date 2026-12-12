@@ -3,10 +3,12 @@ package ui
 import (
 	"strings"
 
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d *settingsDialog) service(name, help, state string, fields giode.Element, test *pillButton) giode.Element {
+func (d *settingsDialog) service(name, help, state string, fields giode.Element, test *controls.Pill) giode.Element {
 	color := "theme.muted"
 
 	switch {
@@ -17,7 +19,7 @@ func (d *settingsDialog) service(name, help, state string, fields giode.Element,
 	}
 
 	kids := []giode.Element{
-		<row style={{Width: "fill", Align: giode.AlignCenter, Justify: giode.JustifySpaceBetween}}>
+		<row style={{Width: "fill", Align: "center", Justify: "space-between"}}>
 			<text style={settingsTitle} props={name} />
 			{test}
 		</row>,

@@ -19,11 +19,11 @@ func (c *itemCard) actions() giode.Element {
 	}
 
 	if it.KeyID != "" {
-		left = append(left, c.keyID.set("Key ID  "+it.KeyID, "copy"))
+		left = append(left, c.keyID.Set("Key ID  "+it.KeyID, "copy"))
 	}
 
 	if it.IssuerID != "" {
-		left = append(left, c.issuer.set("Issuer ID", "copy"))
+		left = append(left, c.issuer.Set("Issuer ID", "copy"))
 	}
 
 	right := []giode.Element{}
@@ -33,11 +33,11 @@ func (c *itemCard) actions() giode.Element {
 
 	right = append(right, c.remove)
 
-	return <row style={{Width: "fill", Align: giode.AlignCenter, Justify: giode.JustifySpaceBetween, Wrap: giode.WrapNoWrap}}>
-		       <row style={{Gap: 8, Align: giode.AlignCenter}}>
+	return <row style={{Width: "fill", Align: "center", Justify: "space-between", Wrap: "nowrap"}}>
+		       <row style={{Gap: 8, Align: "center"}}>
 			       {...left}
 		       </row>
-		       <row style={{Gap: 2, Align: giode.AlignCenter}}>
+		       <row style={{Gap: 2, Align: "center"}}>
 			       {...right}
 		       </row>
 	       </row>

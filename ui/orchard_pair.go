@@ -116,11 +116,11 @@ func (o *orchardLink) completePair(code string) (orchard.PairResponse, error) {
 	}
 	token := orchard.NewToken()
 	digest := sha256.Sum256([]byte(token))
-	settings := o.root.all.Orchard
-	old, oldWrites := settings.Digest, settings.Writes
-	settings.Digest, settings.Writes = &digest, true
+	identity := o.root.all.Orchard
+	old, oldWrites := identity.Digest, identity.Writes
+	identity.Digest, identity.Writes = &digest, true
 	if !o.root.save() {
-		settings.Digest, settings.Writes = old, oldWrites
+		identity.Digest, identity.Writes = old, oldWrites
 		return orchard.PairResponse{}, orchard.ErrBusy
 	}
 	o.pending = nil

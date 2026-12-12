@@ -1,20 +1,22 @@
 package ui
 
 import (
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
 func (d *repoDialog) rows() giode.Element {
 	note := func(msg string) giode.Element {
 		return <box style={{Width: "fill", Padding: giode.UniformInset(20)}}>
-			       <text style={mutedText} props={msg} />
+			       <text style={theme.MutedText} props={msg} />
 		       </box>
 	}
 
 	if d.loading[d.kind] {
-		return <row style={{Width: "fill", Gap: 10, Align: giode.AlignCenter, Padding: giode.UniformInset(20)}}>
+		return <row style={{Width: "fill", Gap: 10, Align: "center", Padding: giode.UniformInset(20)}}>
 			       {d.spin}
-			       <text style={mutedText}>Loading repositories…</text>
+			       <text style={theme.MutedText}>Loading repositories…</text>
 		       </row>
 	}
 

@@ -7,6 +7,8 @@ import (
 
 	"coffer/internal/forge"
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -26,38 +28,36 @@ type settingsDialog struct {
 	githubState string
 	gitlabState string
 
-	checkGitHub          *pillButton
-	checkGitLab          *pillButton
-	cancel               *pillButton
-	save                 *pillButton
+	checkGitHub          *controls.Pill
+	checkGitLab          *controls.Pill
+	cancel               *controls.Pill
+	save                 *controls.Pill
 	orchard              *orchardSettings
 	generator            passwordGenerator
-	defaults             *pillButton
+	defaults             *controls.Pill
 	scroll               *giode.ScrollElement
 	githubRun, gitlabRun runGuard
 }
 
 func newSettingsDialog(r *Root) *settingsDialog {
 	d := &settingsDialog{root: r}
-	mono := fieldStyles.With(giode.Styles{FontFamily: monoFont})
+	mono := theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})
 	d.githubToken = giode.Input.Text("github_pat_…", mono).Password(true)
 	d.gitlabURL = giode.Input.Text("https://gitlab.com", mono)
 	d.gitlabToken = giode.Input.Text("glpat-…", mono).Password(true)
-	d.checkGitHub = newPillButton("Test", "check", toneQuiet).handle(func() {
+	d.checkGitHub = controls.NewPill("Test", "check", controls.Quiet).Handle(func() {
 		d.test(&d.githubState, &d.githubRun, forge.GitHub{Token: strings.TrimSpace(d.githubToken.Text())})
 	})
-	d.checkGitLab = newPillButton("Test", "check", toneQuiet).handle(func() {
+	d.checkGitLab = controls.NewPill("Test", "check", controls.Quiet).Handle(func() {
 		d.test(&d.gitlabState, &d.gitlabRun, forge.GitLab{Token: strings.TrimSpace(d.gitlabToken.Text()), BaseURL: d.gitlabURL.Text()})
 	})
 	d.orchard = newOrchardSettings(r)
 	d.generator.init(nil)
-	d.defaults = newPillButton("Reset to default", "", toneQuiet).handle(func() {
-		d.generator.reset(vault.DefaultPasswordOptions())
-	})
-	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
-	d.save = newPillButton("Save", "check", tonePrimary).large().handle(d.commit)
+	d.defaults = controls.NewPill("Reset to default", "", controls.Quiet).Handle(d.resetDefaults)
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
+	d.save = controls.NewPill("Save", "check", controls.Primary).Large().Handle(d.commit)
 	d.scroll = giode.Scroll(d.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}}).FitContent(true)
-	d.dialog = giode.Dialog(&d.isOpen, func() giode.Element { return d.scroll }, dialogPanel.With(giode.Styles{Width: 856})).Padding(giode.Inset{}).Label("Settings")
+	d.dialog = giode.Dialog(&d.isOpen, func() giode.Element { return d.scroll }, theme.DialogPanel.With(giode.Styles{Width: 856})).Padding(giode.Inset{}).Label("Settings")
 
 	return d
 }
@@ -154,8 +154,10 @@ func (d *settingsDialog) commit() {
 
 var settingsRow = giode.Styles{Width: -1, Gap: 16, Wrap: giode.WrapNoWrap, Align: giode.AlignStretch}
 
-var settingsCard = card.With(giode.Styles{
+var settingsCard = theme.Card.With(giode.Styles{
 	FlexGrow: 1, Justify: giode.JustifySpaceBetween, Gap: 10, Padding: giode.UniformInset(14), Background: "theme.raised",
 })
 
 var settingsTitle = giode.Styles{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}
+
+func (d *settingsDialog) resetDefaults() { d.generator.reset(vault.DefaultPasswordOptions()) }

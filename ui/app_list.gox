@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -20,8 +22,8 @@ func (s *sidebar) rows() giode.Element {
 			msg = "No apps match"
 		}
 
-		rows = append(rows, <stack style={{Width: "fill", Align: giode.AlignCenter, Gap: 12, Padding: giode.UniformInset(24)}}>
-			                    <text style={mutedText} props={msg} />
+		rows = append(rows, <stack style={{Width: "fill", Align: "center", Gap: 12, Padding: giode.UniformInset(24)}}>
+			                    <text style={theme.MutedText} props={msg} />
 			                    {s.newApp}
 			                    {s.fromReposWide}
 		                    </stack>)

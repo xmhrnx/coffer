@@ -6,6 +6,8 @@ import (
 
 	"coffer/internal/keychain"
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -25,16 +27,16 @@ type installDialog struct {
 	done    bool
 
 	spin    giode.Element
-	close   *pillButton
-	install *pillButton
+	close   *controls.Pill
+	install *controls.Pill
 }
 
 func newInstallDialog(r *Root) *installDialog {
 	d := &installDialog{root: r}
 	d.spin = giode.Spinner(giode.Styles{Width: 16, Height: 16, Color: "theme.primary"})
-	d.close = newPillButton("Close", "", toneQuiet).large().handle(d.hide)
-	d.install = newPillButton("Install & fix trust", "shield", tonePrimary).large().handle(d.start)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 540})).Padding(giode.UniformInset(24))
+	d.close = controls.NewPill("Close", "", controls.Quiet).Large().Handle(d.hide)
+	d.install = controls.NewPill("Install & fix trust", "shield", controls.Primary).Large().Handle(d.start)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 540})).Padding(giode.UniformInset(24))
 
 	return d
 }

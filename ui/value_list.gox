@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -21,7 +23,7 @@ func (p *valuePicker) rows() giode.Element {
 		if c.group != group {
 			group = c.group
 			kids = append(kids, <box style={{Padding: giode.Inset{Left: 10, Top: 10, Bottom: 4}}}>
-				                    <text style={labelText} props={group} />
+				                    <text style={theme.LabelText} props={group} />
 			                    </box>)
 		}
 
@@ -36,7 +38,7 @@ func (p *valuePicker) rows() giode.Element {
 
 	if len(kids) == 0 {
 		kids = append(kids, <box style={{Padding: giode.UniformInset(14)}}>
-			                    <text style={mutedText}>Nothing matches</text>
+			                    <text style={theme.MutedText}>Nothing matches</text>
 		                    </box>)
 	}
 

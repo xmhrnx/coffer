@@ -8,6 +8,9 @@ import (
 	"unicode/utf8"
 
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/format"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -26,8 +29,8 @@ type exportDialog struct {
 	scope   *giode.SegmentedElement
 	pass    *giode.InputElement
 	confirm *giode.InputElement
-	cancel  *pillButton
-	save    *pillButton
+	cancel  *controls.Pill
+	save    *controls.Pill
 	run     runGuard // the export, decrypt or file read under way
 }
 
@@ -35,11 +38,11 @@ func newExportDialog(r *Root) *exportDialog {
 	d := &exportDialog{root: r}
 	d.scope = giode.Input.Segmented("Every profile", "Only this profile")
 	d.scope.Styles(giode.Styles{Width: -1, FontSize: 13})
-	d.pass = giode.Input.Text("At least 8 characters", fieldStyles).Password(true).Submit(func(string) { d.commit() })
-	d.confirm = giode.Input.Text("The same again", fieldStyles).Password(true).Submit(func(string) { d.commit() })
-	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
-	d.save = newPillButton("Export…", "download", tonePrimary).large().handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 470})).Padding(giode.UniformInset(24))
+	d.pass = giode.Input.Text("At least 8 characters", theme.Field).Password(true).Submit(func(string) { d.commit() })
+	d.confirm = giode.Input.Text("The same again", theme.Field).Password(true).Submit(func(string) { d.commit() })
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
+	d.save = controls.NewPill("Export…", "download", controls.Primary).Large().Handle(d.commit)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 470})).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -50,7 +53,7 @@ func (d *exportDialog) open() {
 	d.scope.SetSelected(0)
 	d.pass.SetText("")
 	d.confirm.SetText("")
-	d.save.set("Export…", "download").setDisabled(false)
+	d.save.Set("Export…", "download").SetDisabled(false)
 	d.isOpen = true
 	d.pass.Focus()
 }
@@ -103,9 +106,9 @@ func (d *exportDialog) commit() {
 		name = "Coffer " + spaces[0].Name + " " + time.Now().Format("2006-01-02") + vault.ExportExt
 	}
 
-	what := plural(len(spaces), "profile")
+	what := format.Count(len(spaces), "profile")
 	d.busy, d.err = true, ""
-	d.save.set("Encrypting…", "lock").setDisabled(true)
+	d.save.Set("Encrypting…", "lock").SetDisabled(true)
 	ctx, run := d.run.begin(r.session)
 
 	go func() {
@@ -135,7 +138,7 @@ func (d *exportDialog) commit() {
 			}
 
 			d.busy = false
-			d.save.set("Export…", "download").setDisabled(false)
+			d.save.Set("Export…", "download").SetDisabled(false)
 
 			switch {
 			case errors.Is(err, giode.ErrCanceled):

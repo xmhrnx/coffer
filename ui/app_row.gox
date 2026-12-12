@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -32,10 +34,10 @@ func (row *appRow) content(s giode.PressState) giode.Element {
 	}
 
 	return <row style={{
-		       Width: "fill", Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),
-		       BorderRadius: 9, Background: bg, Cursor: giode.CursorPointer, Wrap: giode.WrapNoWrap,
+		       Width: "fill", Align: "center", Gap: 11, Padding: giode.SymmetricInset(10, 8),
+		       BorderRadius: 9, Background: bg, Cursor: "pointer", Wrap: "nowrap",
 	       }}>
-		       {avatar(a.Name, a.Color, 32)}
+		       {controls.Avatar(a.Name, a.Color, 32)}
 		       <stack style={{FlexGrow: 1, Gap: 2}}>
 			       <text style={{
 				       Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
@@ -43,7 +45,7 @@ func (row *appRow) content(s giode.PressState) giode.Element {
 			       }} props={a.Name} />
 			       <text style={{Color: "theme.muted", FontSize: 11.5, TextOverflow: giode.TextOverflowEllipsis}} props={sub} />
 		       </stack>
-		       <row style={{Gap: 8, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+		       <row style={{Gap: 8, Align: "center", Wrap: "nowrap"}}>
 			       {...trail}
 		       </row>
 	       </row>

@@ -3,6 +3,9 @@ package ui
 import (
 	"fmt"
 
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -18,11 +21,11 @@ func (s *sidebar) view() giode.Element {
 		       </box>
 		       <box style={{Padding: giode.SymmetricInset(14, 0), Width: "fill"}}>
 			       <row style={{
-				       Width: "fill", Align: giode.AlignCenter, Gap: 6, Wrap: giode.WrapNoWrap,
+				       Width: "fill", Align: "center", Gap: 6, Wrap: "nowrap",
 				       Background: "theme.field", BorderRadius: 9, BorderWidth: 1, BorderColor: "theme.border",
 				       Padding: giode.Inset{Left: 10, Right: 4},
 			       }}>
-				       {icon("search", 15, "theme.faint")}
+				       {controls.Icon("search", 15, "theme.faint")}
 				       <box style={{FlexGrow: 1}}>
 					       {s.search}
 				       </box>
@@ -32,11 +35,11 @@ func (s *sidebar) view() giode.Element {
 			       {s.globals}
 		       </box>
 		       <row style={{
-			       Width: "fill", Align: giode.AlignCenter, Justify: giode.JustifySpaceBetween,
+			       Width: "fill", Align: "center", Justify: "space-between",
 			       Padding: giode.Inset{Left: 20, Right: 12, Top: 10, Bottom: 6},
 		       }}>
-			       <text style={labelText} props={fmt.Sprintf("Apps · %d", len(r.data.Apps))} />
-			       <row style={{Gap: 2, Align: giode.AlignCenter}}>
+			       <text style={theme.LabelText} props={fmt.Sprintf("Apps · %d", len(r.data.Apps))} />
+			       <row style={{Gap: 2, Align: "center"}}>
 				       {s.fromRepos}
 				       {s.add}
 			       </row>

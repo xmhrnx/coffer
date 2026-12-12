@@ -2,6 +2,7 @@ package ui
 
 import (
 	"coffer/internal/keychain"
+	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -17,12 +18,12 @@ func stepRow(s keychain.Step) giode.Element {
 		text = append(text, <text style={{Color: "theme.muted", FontSize: 12}} props={detail} />)
 	}
 
-	return <row style={{Gap: 10, Align: giode.AlignStart, Wrap: giode.WrapNoWrap, Width: "fill"}}>
+	return <row style={{Gap: 10, Align: "start", Wrap: "nowrap", Width: "fill"}}>
 		       <box style={{
 			       Width: 20, Height: 20, BorderRadius: 10, Background: giode.Mix(color, "theme.field", 0.18),
-			       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+			       Align: "center", Justify: "center",
 		       }}>
-			       {icon(mark, 12, color)}
+			       {controls.Icon(mark, 12, color)}
 		       </box>
 		       <stack style={{Gap: 2, FlexGrow: 1}}>
 			       {...text}

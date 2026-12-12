@@ -1,16 +1,19 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
 func (v *appView) welcome() giode.Element {
-	return <stack style={{Width: "fill", Height: "fill", Align: giode.AlignCenter, Justify: giode.JustifyCenter, Gap: 12}}>
+	return <stack style={{Width: "fill", Height: "fill", Align: "center", Justify: "center", Gap: 12}}>
 		       <box style={{
-			       Width: 72, Height: 72, BorderRadius: 20, BackgroundGradient: accents[0].gradient(135),
-			       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+			       Width: 72, Height: 72, BorderRadius: 20, BackgroundGradient: theme.Accents[0].Gradient(135),
+			       Align: "center", Justify: "center",
 		       }}>
-			       {icon("package", 34, "#FFFFFF")}
+			       {controls.Icon("package", 34, "#FFFFFF")}
 		       </box>
 		       <box style={{Height: 6}} />
 		       <text style={{Color: "theme.text", FontSize: 20, FontWeight: giode.FontWeightBold}}>Keep every app's signing kit in one place</text>

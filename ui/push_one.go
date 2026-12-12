@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"coffer/internal/vault"
+	"coffer/ui/format"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -50,7 +51,7 @@ func (r *Root) pushSecret(owner *vault.App, s *vault.CISecret) {
 	}
 
 	msg := fmt.Sprintf("Each app's value of %s replaces the one in %s.", s.Name, strings.Join(repos, ", "))
-	r.confirm.askAction("Push "+s.Name+" to "+plural(len(targets), "repository")+"?", msg, "Push", "cloud-upload", func() {
+	r.confirm.AskAction("Push "+s.Name+" to "+format.Count(len(targets), "repository")+"?", msg, "Push", "cloud-upload", func() {
 		r.runSecretPush(key, s.Name, targets)
 	})
 }
@@ -92,7 +93,7 @@ func (r *Root) runSecretPush(key, name string, targets []secretTarget) {
 			case len(targets) == 1:
 				r.toasts.Show(giode.ToastSuccess, "Pushed "+name+" to "+targets[0].repo)
 			default:
-				r.toasts.Show(giode.ToastSuccess, "Pushed "+name+" to "+plural(len(targets), "repository"))
+				r.toasts.Show(giode.ToastSuccess, "Pushed "+name+" to "+format.Count(len(targets), "repository"))
 			}
 		})
 	}()

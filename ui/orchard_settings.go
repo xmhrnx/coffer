@@ -1,21 +1,25 @@
 package ui
 
+import (
+	"coffer/ui/controls"
+)
+
 type orchardSettings struct {
 	root                     *Root
-	connect, copy, cancel    *pillButton
-	disconnect, keep, revoke *pillButton
+	connect, copy, cancel    *controls.Pill
+	disconnect, keep, revoke *controls.Pill
 	confirming               bool
 	err                      string
 }
 
 func newOrchardSettings(r *Root) *orchardSettings {
 	d := &orchardSettings{root: r}
-	d.connect = newPillButton("Connect Orchard", "link", toneQuiet).handle(d.create)
-	d.copy = newPillButton("Copy pairing code", "copy", toneQuiet).handle(d.copyInvitation)
-	d.cancel = newPillButton("Cancel pairing", "", toneQuiet).handle(d.cancelPairing)
-	d.disconnect = newPillButton("Disconnect", "", toneDanger).handle(func() { d.confirming = true })
-	d.keep = newPillButton("Keep connected", "", toneQuiet).handle(func() { d.confirming = false })
-	d.revoke = newPillButton("Disconnect Orchard", "", toneDanger).handle(func() {
+	d.connect = controls.NewPill("Connect Orchard", "link", controls.Quiet).Handle(d.create)
+	d.copy = controls.NewPill("Copy pairing code", "copy", controls.Quiet).Handle(d.copyInvitation)
+	d.cancel = controls.NewPill("Cancel pairing", "", controls.Quiet).Handle(d.cancelPairing)
+	d.disconnect = controls.NewPill("Disconnect", "", controls.Danger).Handle(func() { d.confirming = true })
+	d.keep = controls.NewPill("Keep connected", "", controls.Quiet).Handle(func() { d.confirming = false })
+	d.revoke = controls.NewPill("Disconnect Orchard", "", controls.Danger).Handle(func() {
 		if d.root.orchard.revoke() {
 			d.confirming = false
 			d.err = ""

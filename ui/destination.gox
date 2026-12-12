@@ -1,13 +1,16 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
 func destination(service, repo string) giode.Element {
-	return <row style={{Gap: 6, Align: giode.AlignCenter, FlexGrow: 1}}>
-		       {icon("git-branch", 14, "theme.faint")}
+	return <row style={{Gap: 6, Align: "center", FlexGrow: 1}}>
+		       {controls.Icon("git-branch", 14, "theme.faint")}
 		       <text style={{Color: "theme.muted", FontSize: 12}} props={service} />
-		       <text style={{Color: "theme.text", FontSize: 12.5, FontFamily: monoFont, TextOverflow: giode.TextOverflowEllipsis}} props={repo} />
+		       <text style={{Color: "theme.text", FontSize: 12.5, FontFamily: theme.MonoFont, TextOverflow: giode.TextOverflowEllipsis}} props={repo} />
 	       </row>
 }

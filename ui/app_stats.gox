@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"coffer/internal/vault"
+	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -18,7 +19,7 @@ func (v *appView) stats(a *vault.App) giode.Element {
 		days := int(next.Sub(now).Hours() / 24)
 		expiry = fmt.Sprintf("%d days", days)
 		sub = next.Format("Jan 2, 2006")
-		color = expiryColor(next, now)
+		color = theme.ExpiryColor(next, now)
 	}
 
 	if n := a.Expired(now); n > 0 {

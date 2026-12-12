@@ -86,7 +86,7 @@ func (r *Root) lockNow() {
 	r.clip.clear()
 	r.appDlg.close()
 	r.itemDlg.close()
-	r.confirm.close()
+	r.confirm.Close()
 	r.secretDlg.close()
 	r.profileDlg.close()
 	r.settingsDlg.close()
@@ -101,7 +101,7 @@ func (r *Root) lockNow() {
 	// Hidden dialogs can still own apps or closures over a whole profile.
 	r.appDlg.editing = nil
 	r.itemDlg.app = nil
-	r.confirm.onConfirm = nil
+
 	r.installDlg.item = nil
 	r.spaceDlg.editing = nil
 	r.rows.detach()
@@ -118,7 +118,7 @@ func (r *Root) lockNow() {
 	go releaseMemory()
 }
 
-// CloseRequested clears a secret copied less than a minute ago from the
+// CloseRequested clears a secret copied less than a minute format.Ago from the
 // clipboard before Coffer quits, since its timer won't outlive the app.
 func (r *Root) CloseRequested() bool {
 	r.orchard.stop()

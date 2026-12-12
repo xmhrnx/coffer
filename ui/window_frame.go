@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"coffer/ui/controls"
 	"coffer/ui/platform"
 
 	"github.com/xmhrnx/giode/v2"
@@ -14,7 +15,7 @@ import (
 type windowFrame struct {
 	root    *Root
 	bar     *giode.TitleBarElement
-	lock    *iconButton
+	lock    *controls.IconButton
 	started bool // the system's buttons were asked for
 }
 
@@ -28,7 +29,7 @@ const windowButtonsWidth = 78
 
 func newWindowFrame(r *Root) *windowFrame {
 	f := &windowFrame{root: r}
-	f.lock = newIconButton("lock", "Lock now (⌘L)").handle(r.lockSoon)
+	f.lock = controls.NewIconButton("lock", "Lock now (⌘L)").Handle(r.lockSoon)
 	f.bar = giode.TitleBar(r.app, "Coffer", f.styles()).
 		Variant(giode.TitleBarMac).
 		TitlePlacement(giode.TitleBarTitleCenter).
@@ -37,7 +38,7 @@ func newWindowFrame(r *Root) *windowFrame {
 	if platform.NativeWindowButtons {
 		f.bar.Hide(giode.TitleBarMinimize, giode.TitleBarMaximize, giode.TitleBarClose)
 	} else {
-		f.bar.Icon(icon("shield", 15, "theme.primary"))
+		f.bar.Icon(controls.Icon("shield", 15, "theme.primary"))
 	}
 
 	return f

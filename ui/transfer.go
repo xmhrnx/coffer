@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"coffer/internal/vault"
+	"coffer/ui/format"
 )
 
 func spaceSummary(sp *vault.Space) string {
@@ -17,7 +18,7 @@ func spaceSummary(sp *vault.Space) string {
 		secrets += len(a.Secrets)
 	}
 
-	return plural(len(sp.Apps), "app") + " · " + plural(items, "item") + " · " + plural(secrets, "secret")
+	return format.Count(len(sp.Apps), "app") + " · " + format.Count(items, "item") + " · " + format.Count(secrets, "secret")
 }
 
 // releaseMemory returns unused heap pages after locking the vault or

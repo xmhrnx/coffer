@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/format"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -23,10 +25,10 @@ func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
 	g := r.data.Globals
 
 	kids := []giode.Element{
-		globalsTile(32),
+		controls.GlobalsTile(32),
 		<stack style={{FlexGrow: 1, Gap: 2}}>
 			<text style={{Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold}}>Globals</text>
-			<text style={{Color: "theme.muted", FontSize: 11.5}} props={plural(len(g.Items), "item") + " · " + plural(len(g.Secrets), "secret")} />
+			<text style={{Color: "theme.muted", FontSize: 11.5}} props={format.Count(len(g.Items), "item") + " · " + format.Count(len(g.Secrets), "secret")} />
 		</stack>,
 	}
 	if issues := r.data.Issues(g, time.Now()); len(issues) > 0 {
@@ -35,8 +37,8 @@ func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
 	}
 
 	return <row style={{
-		       Width: "fill", Align: giode.AlignCenter, Gap: 11, Padding: giode.SymmetricInset(10, 8),
-		       BorderRadius: 9, Background: bg, Cursor: giode.CursorPointer, Wrap: giode.WrapNoWrap,
+		       Width: "fill", Align: "center", Gap: 11, Padding: giode.SymmetricInset(10, 8),
+		       BorderRadius: 9, Background: bg, Cursor: "pointer", Wrap: "nowrap",
 	       }}>
 		       {...kids}
 	       </row>

@@ -9,34 +9,6 @@ import (
 //go:embed icons/*.svg
 var iconFS embed.FS
 
-// accent is a pair of colors an app's monogram and the window frame are
-// painted with while the app is selected.
-type accent struct{ from, to string }
-
-// accents are the colors an app can pick; App.Color indexes them.
-var accents = []accent{
-	{"#6366F1", "#A855F7"}, // indigo
-	{"#0EA5E9", "#6366F1"}, // sky
-	{"#10B981", "#14B8A6"}, // emerald
-	{"#F59E0B", "#EF4444"}, // ember
-	{"#EC4899", "#8B5CF6"}, // orchid
-	{"#06B6D4", "#3B82F6"}, // lagoon
-	{"#F43F5E", "#F97316"}, // coral
-	{"#84CC16", "#10B981"}, // lime
-}
-
-func accentFor(i int) accent {
-	if i < 0 || i >= len(accents) {
-		return accents[0]
-	}
-
-	return accents[i]
-}
-
-func (a accent) gradient(angle float32) *giode.LinearGradient {
-	return giode.Linear(angle, a.from, a.to)
-}
-
 // setupTheme installs Coffer's palettes, fonts and icons.
 func setupTheme() error {
 	giode.UseGofont()
@@ -87,35 +59,4 @@ func setupTheme() error {
 	giode.SetMode(giode.ModeDark)
 
 	return giode.RegisterIconsFS(iconFS, "icons")
-}
-
-// Text styles shared across screens.
-// monoFont is the typeface for names and values a CI workflow reads.
-const monoFont = "Go Mono"
-
-var (
-	titleText = giode.Styles{Color: "theme.text", FontSize: 22, FontWeight: giode.FontWeightBold}
-	mutedText = giode.Styles{Color: "theme.muted", FontSize: 12.5}
-	labelText = giode.Styles{
-		Color: "theme.faint", FontSize: 11, FontWeight: giode.FontWeightSemiBold, LetterSpacing: 0.8,
-		TextTransform: giode.TextTransformUppercase,
-	}
-)
-
-// fieldStyles is how text fields look in forms.
-var fieldStyles = giode.Styles{
-	Background:   "theme.field",
-	BorderColor:  "theme.border",
-	BorderRadius: 8,
-	Color:        "theme.text",
-	FontSize:     13.5,
-	Padding:      giode.SymmetricInset(12, 9),
-}
-
-// card is the surface items and panels sit on.
-var card = giode.Styles{
-	Background:   "theme.surface",
-	BorderColor:  "theme.border",
-	BorderWidth:  1,
-	BorderRadius: 12,
 }

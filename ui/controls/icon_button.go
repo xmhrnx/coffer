@@ -1,12 +1,12 @@
-package ui
+package controls
 
 import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-// iconButton is a square, borderless button holding one icon, with a
+// IconButton is a square, borderless button holding one icon, with a
 // tooltip naming what it does.
-type iconButton struct {
+type IconButton struct {
 	*giode.TooltipElement
 	press   *giode.PressableElement
 	icon    string
@@ -14,8 +14,8 @@ type iconButton struct {
 	onClick func()
 }
 
-func newIconButton(iconName, tip string) *iconButton {
-	b := &iconButton{icon: iconName}
+func NewIconButton(iconName, tip string) *IconButton {
+	b := &IconButton{icon: iconName}
 	b.press = giode.Pressable(b.content).Label(tip).OnPrimaryClick(func(giode.ClickEvent) {
 		if b.onClick != nil {
 			b.onClick()
@@ -26,17 +26,17 @@ func newIconButton(iconName, tip string) *iconButton {
 	return b
 }
 
-func (b *iconButton) handle(fn func()) *iconButton {
+func (b *IconButton) Handle(fn func()) *IconButton {
 	b.onClick = fn
 	return b
 }
 
-func (b *iconButton) setIcon(name string) *iconButton {
+func (b *IconButton) SetIcon(name string) *IconButton {
 	b.icon = name
 	return b
 }
 
-func (b *iconButton) dangerous() *iconButton {
+func (b *IconButton) Dangerous() *IconButton {
 	b.danger = true
 	return b
 }

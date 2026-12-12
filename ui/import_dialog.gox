@@ -1,25 +1,27 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
 func (d *importDialog) content() giode.Element {
-	kids := []giode.Element{dialogHeader("upload", "#7C83FF", "Import", "Profiles exported from Coffer on another Mac")}
+	kids := []giode.Element{controls.DialogHeader("upload", "#7C83FF", "Import", "Profiles exported from Coffer on another Mac")}
 	if d.spaces == nil {
 		kids = append(kids, d.pick)
 		if d.file != nil {
-			kids = append(kids, formField("Passphrase", d.pass))
+			kids = append(kids, controls.FormField("Passphrase", d.pass))
 		}
 	} else {
 		kids = append(kids, d.plan())
 	}
 
 	if d.err != "" {
-		kids = append(kids, errorLine(d.err))
+		kids = append(kids, controls.ErrorLine(d.err))
 	}
 
-	kids = append(kids, <row style={{Width: "fill", Justify: giode.JustifyEnd, Gap: 8, Margin: giode.Inset{Top: 4}}}>
+	kids = append(kids, <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
 		                    {d.cancel}
 		                    {d.next}
 	                    </row>)

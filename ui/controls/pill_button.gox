@@ -1,18 +1,18 @@
-package ui
+package controls
 
 import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (b *pillButton) content(s giode.PressState) giode.Element {
+func (b *Pill) content(s giode.PressState) giode.Element {
 	st := giode.Styles{
-		Align:        giode.AlignCenter,
+		Align:        "center",
 		Gap:          6,
 		BorderRadius: 8,
 		Padding:      giode.SymmetricInset(10, 6),
 		FontSize:     12.5,
 		FontWeight:   giode.FontWeightMedium,
-		Cursor:       giode.CursorPointer,
+		Cursor:       "pointer",
 		Transition:   giode.StyleTransition{Duration: 120e6},
 	}
 	if b.big {
@@ -22,7 +22,7 @@ func (b *pillButton) content(s giode.PressState) giode.Element {
 	}
 
 	switch b.tone {
-	case tonePrimary:
+	case Primary:
 		st.Background = "theme.primary"
 
 		st.Color = "theme.onprimary"
@@ -33,7 +33,7 @@ func (b *pillButton) content(s giode.PressState) giode.Element {
 		if s.Pressed {
 			st.Background = giode.Mix("#000000", "theme.primary", 0.15)
 		}
-	case toneDanger:
+	case Danger:
 		st.Color = "theme.danger"
 		st.BorderWidth = 1
 
@@ -68,7 +68,7 @@ func (b *pillButton) content(s giode.PressState) giode.Element {
 
 	kids := []giode.Element{}
 	if b.icon != "" {
-		kids = append(kids, icon(b.icon, size, ""))
+		kids = append(kids, Icon(b.icon, size, ""))
 	}
 
 	if b.label != "" {

@@ -1,9 +1,8 @@
 package ui
 
 import (
-	"time"
-
 	"coffer/internal/vault"
+	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -25,56 +24,42 @@ var sections = []section{
 type appView struct {
 	root    *Root
 	scroll  *giode.ScrollElement
-	add     *pillButton
-	addMore *pillButton
-	edit    *iconButton
-	remove  *iconButton
-	first   *pillButton
+	add     *controls.Pill
+	addMore *controls.Pill
+	edit    *controls.IconButton
+	remove  *controls.IconButton
+	first   *controls.Pill
 	secrets *secretsSection
 }
 
 func newAppView(r *Root) *appView {
 	v := &appView{root: r}
 	v.scroll = giode.Scroll(v.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, ThumbColor: "theme.border"}})
-	v.add = newPillButton("Add item", "plus", tonePrimary).handle(func() {
+	v.add = controls.NewPill("Add item", "plus", controls.Primary).Handle(func() {
 		if a := r.selected(); a != nil {
 			r.itemDlg.open(a)
 		}
 	})
-	v.addMore = newPillButton("Choose files…", "upload", toneQuiet).handle(func() {
+	v.addMore = controls.NewPill("Choose files…", "upload", controls.Quiet).Handle(func() {
 		if a := r.selected(); a != nil {
 			r.itemDlg.open(a)
 		}
 	})
-	v.edit = newIconButton("pencil", "Edit app").handle(func() {
+	v.edit = controls.NewIconButton("pencil", "Edit app").Handle(func() {
 		if a := r.selected(); a != nil {
 			r.appDlg.openEdit(a)
 		}
 	})
-	v.remove = newIconButton("trash", "Delete app").dangerous().handle(func() {
+	v.remove = controls.NewIconButton("trash", "Delete app").Dangerous().Handle(func() {
 		if a := r.selected(); a != nil {
 			r.deleteApp(a)
 		}
 	})
 	v.secrets = newSecretsSection(r)
-	v.first = newPillButton("Add your first app", "plus", tonePrimary).large().handle(func() { r.appDlg.openNew() })
+	v.first = controls.NewPill("Add your first app", "plus", controls.Primary).Large().Handle(func() { r.appDlg.openNew() })
 
 	return v
 }
 
 // reset scrolls back to the top, for a newly selected app.
 func (v *appView) reset() { v.scroll.ScrollTo(0) }
-
-// expiryColor is the status color for an expiry date.
-func expiryColor(t, now time.Time) string {
-	switch {
-	case t.IsZero():
-		return "theme.muted"
-	case t.Before(now):
-		return "theme.danger"
-	case t.Sub(now) < 30*24*time.Hour:
-		return "theme.warning"
-	}
-
-	return "theme.success"
-}

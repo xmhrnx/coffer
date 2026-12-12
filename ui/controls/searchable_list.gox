@@ -1,17 +1,17 @@
-package ui
+package controls
 
 import (
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
-// searchableList is a list under a search field, in one bordered box.
-func searchableList(search, list giode.Element, height properties.Height) giode.Element {
+// SearchableList is a list under a search field, in one bordered box.
+func SearchableList(search, list giode.Element, height properties.Height) giode.Element {
 	return <stack style={{
 		       Width: "fill", BorderRadius: 10, BorderWidth: 1, BorderColor: "theme.border", Background: "theme.field", Overflow: giode.OverflowHidden,
 	       }}>
-		       <row style={{Width: "fill", Align: giode.AlignCenter, Gap: 6, Wrap: giode.WrapNoWrap, Padding: giode.Inset{Left: 10, Right: 4}}}>
-			       {icon("search", 14, "theme.faint")}
+		       <row style={{Width: "fill", Align: "center", Gap: 6, Wrap: "nowrap", Padding: giode.Inset{Left: 10, Right: 4}}}>
+			       {Icon("search", 14, "theme.faint")}
 			       <box style={{FlexGrow: 1}}>
 				       {search}
 			       </box>

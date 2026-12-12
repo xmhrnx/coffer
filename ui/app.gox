@@ -21,7 +21,7 @@ func (r *Root) View() giode.Element {
 			       {r.lock.screen()}
 		       </box>
 	} else {
-		body = <row style={{Width: "fill", FlexGrow: 1, Wrap: giode.WrapNoWrap, Align: giode.AlignStretch}}>
+		body = <row style={{Width: "fill", FlexGrow: 1, Wrap: "nowrap", Align: "stretch"}}>
 			       {r.sidebar.view()}
 			       {r.detail.view()}
 		       </row>

@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/format"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -30,18 +33,18 @@ type importDialog struct {
 
 	pick   *giode.PressableElement
 	pass   *giode.InputElement
-	cancel *pillButton
-	next   *pillButton
+	cancel *controls.Pill
+	next   *controls.Pill
 	run    runGuard // the export, decrypt or file read under way
 }
 
 func newImportDialog(r *Root) *importDialog {
 	d := &importDialog{root: r}
 	d.pick = giode.Pressable(d.fileZone).Label("Choose an export file").OnPrimaryClick(func(giode.ClickEvent) { d.chooseFile() })
-	d.pass = giode.Input.Text("The passphrase it was exported with", fieldStyles).Password(true).Submit(func(string) { d.commit() })
-	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
-	d.next = newPillButton("Open", "lock", tonePrimary).large().handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 480})).Padding(giode.UniformInset(24))
+	d.pass = giode.Input.Text("The passphrase it was exported with", theme.Field).Password(true).Submit(func(string) { d.commit() })
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
+	d.next = controls.NewPill("Open", "lock", controls.Primary).Large().Handle(d.commit)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 480})).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -72,7 +75,7 @@ func (d *importDialog) reset() {
 	d.err, d.busy = "", false
 	d.fileName, d.file, d.spaces = "", nil, nil
 	d.pass.SetText("")
-	d.next.set("Open", "lock").setDisabled(false)
+	d.next.Set("Open", "lock").SetDisabled(false)
 }
 
 func (d *importDialog) close() {
@@ -140,7 +143,7 @@ func (d *importDialog) commit() {
 	case d.spaces == nil:
 		file, pass := d.file, d.pass.Text()
 		d.busy, d.err = true, ""
-		d.next.set("Decrypting…", "lock").setDisabled(true)
+		d.next.Set("Decrypting…", "lock").SetDisabled(true)
 		_, run := d.run.begin(r.session)
 
 		go func() {
@@ -153,10 +156,10 @@ func (d *importDialog) commit() {
 				}
 
 				d.busy = false
-				d.next.setDisabled(false)
+				d.next.SetDisabled(false)
 
 				if err != nil {
-					d.next.set("Open", "lock")
+					d.next.Set("Open", "lock")
 					d.err = sentence(err.Error())
 
 					return
@@ -164,14 +167,14 @@ func (d *importDialog) commit() {
 
 				d.spaces = spaces
 				d.pass.SetText("")
-				d.next.set("Import "+plural(len(spaces), "profile"), "upload")
+				d.next.Set("Import "+format.Count(len(spaces), "profile"), "upload")
 			})
 		}()
 	default:
 		spaces := d.spaces
 		if r.updateProfiles(func(data *vault.Data) { data.Import(spaces) }) {
 			d.close()
-			r.toasts.Show(giode.ToastSuccess, "Imported "+plural(len(spaces), "profile"))
+			r.toasts.Show(giode.ToastSuccess, "Imported "+format.Count(len(spaces), "profile"))
 		}
 	}
 }

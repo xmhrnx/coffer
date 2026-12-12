@@ -1,32 +1,32 @@
-package ui
+package controls
 
 import (
 	"github.com/xmhrnx/giode/v2"
 )
 
 // tone is a pill button's color role.
-type tone int
+type Tone int
 
 const (
-	toneQuiet   tone = iota // outlined, for secondary actions
-	tonePrimary             // filled with the accent
-	toneDanger              // red text, for deleting
+	Quiet   Tone = iota // outlined, for secondary actions
+	Primary             // filled with the accent
+	Danger              // red text, for deleting
 )
 
-// pillButton is a compact rounded button with an optional icon. Its
+// Pill is a compact rounded button with an optional icon. Its
 // label, icon and handler may change from frame to frame.
-type pillButton struct {
+type Pill struct {
 	*giode.PressableElement
 	label    string
 	icon     string
-	tone     tone
+	tone     Tone
 	big      bool
 	disabled bool
 	onClick  func()
 }
 
-func newPillButton(label, iconName string, t tone) *pillButton {
-	b := &pillButton{label: label, icon: iconName, tone: t}
+func NewPill(label, iconName string, t Tone) *Pill {
+	b := &Pill{label: label, icon: iconName, tone: t}
 	b.PressableElement = giode.Pressable(b.content).OnPrimaryClick(func(giode.ClickEvent) {
 		if b.onClick != nil && !b.disabled {
 			b.onClick()
@@ -38,22 +38,23 @@ func newPillButton(label, iconName string, t tone) *pillButton {
 }
 
 // set updates the label and icon, returning b for laying out.
-func (b *pillButton) set(label, iconName string) *pillButton {
+func (b *Pill) Set(label, iconName string) *Pill {
 	b.label, b.icon = label, iconName
+	b.Label(label)
 	return b
 }
 
-func (b *pillButton) handle(fn func()) *pillButton {
+func (b *Pill) Handle(fn func()) *Pill {
 	b.onClick = fn
 	return b
 }
 
-func (b *pillButton) large() *pillButton {
+func (b *Pill) Large() *Pill {
 	b.big = true
 	return b
 }
 
-func (b *pillButton) setDisabled(v bool) *pillButton {
+func (b *Pill) SetDisabled(v bool) *Pill {
 	b.disabled = v
 	b.Disabled(v)
 

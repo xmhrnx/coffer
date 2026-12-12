@@ -2,6 +2,7 @@ package ui
 
 import (
 	"coffer/internal/vault"
+	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -17,7 +18,7 @@ type appRow struct {
 
 func newAppRow(r *Root) *appRow {
 	row := &appRow{root: r}
-	row.issues = giode.Tooltip(issueDot(), "", giode.Styles{FontSize: 12})
+	row.issues = giode.Tooltip(controls.IssueDot(), "", giode.Styles{FontSize: 12})
 	row.PressableElement = giode.Pressable(row.content).OnPrimaryClick(func(giode.ClickEvent) {
 		if row.app != nil {
 			r.selectApp(row.app.ID)

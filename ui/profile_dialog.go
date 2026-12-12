@@ -6,6 +6,8 @@ import (
 
 	"coffer/internal/apple"
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -18,14 +20,14 @@ type profileDialog struct {
 	isOpen       bool
 	dialog       *giode.DialogElement
 	picker       *valuePicker
-	cancel, save *pillButton
+	cancel, save *controls.Pill
 }
 
 func newProfileDialog(r *Root) *profileDialog {
 	d := &profileDialog{root: r, picker: newValuePicker(nil)}
-	d.cancel = newPillButton("Cancel", "", toneQuiet).handle(d.close)
-	d.save = newPillButton("Save", "check", tonePrimary).handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel).Padding(giode.UniformInset(24))
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Handle(d.close)
+	d.save = controls.NewPill("Save", "check", controls.Primary).Handle(d.commit)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel).Padding(giode.UniformInset(24))
 	return d
 }
 

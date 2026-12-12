@@ -2,6 +2,8 @@ package ui
 
 import (
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -14,9 +16,9 @@ func (c *itemCard) with(a *vault.App, it *vault.Item) giode.Element {
 	head := []giode.Element{
 		<box style={{
 			Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix(ks.color, "theme.surface", 0.16),
-			Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+			Align: "center", Justify: "center",
 		}}>
-			{icon(ks.icon, 19, ks.color)}
+			{controls.Icon(ks.icon, 19, ks.color)}
 		</box>,
 		<stack style={{FlexGrow: 1, Gap: 3}}>
 			<text style={{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}} props={it.Name} />
@@ -27,7 +29,7 @@ func (c *itemCard) with(a *vault.App, it *vault.Item) giode.Element {
 		head = append(head, expiryBadge(it.Expires))
 	}
 
-	kids := []giode.Element{<row style={{Width: "fill", Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap}}>
+	kids := []giode.Element{<row style={{Width: "fill", Gap: 14, Align: "center", Wrap: "nowrap"}}>
 		                        {...head}
 	                        </row>}
 	if it.Password != "" {
@@ -36,7 +38,7 @@ func (c *itemCard) with(a *vault.App, it *vault.Item) giode.Element {
 
 	kids = append(kids, c.actions())
 
-	return <stack style={card.With(giode.Styles{Width: -1, Padding: giode.UniformInset(16), Gap: 14})}>
+	return <stack style={theme.Card.With(giode.Styles{Width: -1, Padding: giode.UniformInset(16), Gap: 14})}>
 		       {...kids}
 	       </stack>
 }

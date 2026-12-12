@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -25,30 +27,30 @@ type appDialog struct {
 	notes    *giode.InputElement
 	github   *giode.InputElement
 	gitlab   *giode.InputElement
-	cancel   *pillButton
-	save     *pillButton
+	cancel   *controls.Pill
+	save     *controls.Pill
 }
 
 func newAppDialog(r *Root) *appDialog {
 	d := &appDialog{root: r}
-	d.name = giode.Input.Text("Driftwood", fieldStyles).Submit(func(string) { d.commit() })
-	d.bundleID = giode.Input.Text("com.example.app", fieldStyles.With(giode.Styles{FontFamily: monoFont})).Submit(func(string) { d.commit() })
-	d.teamID = giode.Input.Text("ABCDE12345", fieldStyles.With(giode.Styles{FontFamily: monoFont})).Submit(func(string) { d.commit() })
-	d.github = giode.Input.Text("owner/repo", fieldStyles.With(giode.Styles{FontFamily: monoFont})).Submit(func(string) { d.commit() })
-	d.gitlab = giode.Input.Text("group/project", fieldStyles.With(giode.Styles{FontFamily: monoFont})).Submit(func(string) { d.commit() })
-	d.notes = giode.Input.Text("Anything worth remembering — who owns the account, where CI reads these…", fieldStyles).Lines(2, 5)
-	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
-	d.save = newPillButton("Create app", "check", tonePrimary).large().handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 480})).Padding(giode.UniformInset(24))
+	d.name = giode.Input.Text("Driftwood", theme.Field).Submit(func(string) { d.commit() })
+	d.bundleID = giode.Input.Text("com.example.app", theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})).Submit(func(string) { d.commit() })
+	d.teamID = giode.Input.Text("ABCDE12345", theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})).Submit(func(string) { d.commit() })
+	d.github = giode.Input.Text("owner/repo", theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})).Submit(func(string) { d.commit() })
+	d.gitlab = giode.Input.Text("group/project", theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})).Submit(func(string) { d.commit() })
+	d.notes = giode.Input.Text("Anything worth remembering — who owns the account, where CI reads these…", theme.Field).Lines(2, 5)
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
+	d.save = controls.NewPill("Create app", "check", controls.Primary).Large().Handle(d.commit)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 480})).Padding(giode.UniformInset(24))
 
 	return d
 }
 
 func (d *appDialog) openNew() {
 	d.editing = nil
-	d.color = len(d.root.data.Apps) % len(accents)
+	d.color = len(d.root.data.Apps) % len(theme.Accents)
 	d.fill("", "", d.root.data.UsualTeamID(), "", "", "")
-	d.save.set("Create app", "check")
+	d.save.Set("Create app", "check")
 	d.isOpen = true
 	d.name.Focus()
 }
@@ -57,7 +59,7 @@ func (d *appDialog) openEdit(a *vault.App) {
 	d.editing = a
 	d.color = a.Color
 	d.fill(a.Name, a.BundleID, a.TeamID, a.Notes, a.GitHubRepo, a.GitLabProject)
-	d.save.set("Save changes", "check")
+	d.save.Set("Save changes", "check")
 	d.isOpen = true
 	d.name.Focus()
 }

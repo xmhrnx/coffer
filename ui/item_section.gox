@@ -18,7 +18,7 @@ func (v *appView) section(a *vault.App, title string, items []*vault.Item) giode
 	}
 
 	return <stack style={{Width: "fill", Gap: 10}}>
-		       <row style={{Gap: 8, Align: giode.AlignCenter}}>
+		       <row style={{Gap: 8, Align: "center"}}>
 			       <text style={{Color: "theme.text", FontSize: 14, FontWeight: giode.FontWeightSemiBold}} props={title} />
 			       <box style={{Padding: giode.SymmetricInset(7, 1), BorderRadius: 99, Background: "theme.raised"}}>
 				       <text style={{Color: "theme.muted", FontSize: 11.5}} props={strconv.Itoa(len(items))} />

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"coffer/ui/platform"
+	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -18,7 +19,7 @@ func (f *windowFrame) view() giode.Element {
 		title = "Coffer — Locked"
 	case a != nil:
 		title = "Coffer — " + a.Name
-		line = giode.Linear(90, accentFor(a.Color).from, accentFor(a.Color).to)
+		line = giode.Linear(90, theme.AccentFor(a.Color).From, theme.AccentFor(a.Color).To)
 	}
 
 	f.bar.Title(title)

@@ -1,0 +1,15 @@
+package repository
+
+import (
+	"coffer/ui/controls"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func PrivacyIcon(private bool) giode.Element {
+	if private {
+		return controls.Icon("lock", 11, "theme.faint")
+	}
+
+	return controls.Icon("globe", 11, "theme.faint")
+}

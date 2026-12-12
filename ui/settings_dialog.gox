@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -10,21 +13,21 @@ func (d *settingsDialog) content() giode.Element {
 		sub = d.reason
 	}
 	gitlabFields := <stack style={{Gap: 10, Width: "fill"}}>
-		                {formField("Server", d.gitlabURL)}
-		                {formField("Token", d.gitlabToken)}
+		                {controls.FormField("Server", d.gitlabURL)}
+		                {controls.FormField("Token", d.gitlabToken)}
 	                </stack>
 
 	return <stack style={{Gap: 16, Width: "fill", Padding: giode.UniformInset(22)}}>
-		       {dialogHeader("settings", "#7C83FF", "Settings", sub)}
+		       {controls.DialogHeader("settings", "#7C83FF", "Settings", sub)}
 		       <row style={settingsRow}>
-			       {d.service("GitHub", "Use a fine-grained token with read and write access to Secrets or a classic token with the repo scope.", d.githubState, formField("Token", d.githubToken), d.checkGitHub)}
+			       {d.service("GitHub", "Use a fine-grained token with read and write access to Secrets or a classic token with the repo scope.", d.githubState, controls.FormField("Token", d.githubToken), d.checkGitHub)}
 			       {d.orchard.view()}
 		       </row>
 		       <row style={settingsRow}>
 			       {d.service("GitLab", "Use a Maintainer token with the api scope. Leave the server blank for gitlab.com.", d.gitlabState, gitlabFields, d.checkGitLab)}
 			       <stack style={settingsCard}>
 				       <text style={settingsTitle}>Password generator</text>
-				       <text style={mutedText}>Defaults for new passwords, including CI keychains and Orchard keystores. Existing passwords stay unchanged.</text>
+				       <text style={theme.MutedText}>Defaults for new passwords, including CI keychains and Orchard keystores. Existing passwords stay unchanged.</text>
 				       {d.generator.view()}
 				       <row style={{Width: "fill", Justify: "end"}}>
 					       {d.defaults}

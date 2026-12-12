@@ -6,6 +6,8 @@ import (
 
 	"coffer/internal/forge"
 	"coffer/internal/vault"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
 
 	"gioui.org/layout"
 	"github.com/xmhrnx/giode/v2"
@@ -31,8 +33,8 @@ type repoDialog struct {
 	search *giode.InputElement
 	list   *giode.ScrollElement
 	spin   giode.Element
-	cancel *pillButton
-	add    *pillButton
+	cancel *controls.Pill
+	add    *controls.Pill
 }
 
 func newRepoDialog(r *Root) *repoDialog {
@@ -43,9 +45,9 @@ func newRepoDialog(r *Root) *repoDialog {
 	})
 	d.spin = giode.Spinner(giode.Styles{Width: 16, Height: 16, Color: "theme.primary"})
 	d.list = giode.Scroll(d.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}})
-	d.cancel = newPillButton("Cancel", "", toneQuiet).large().handle(d.close)
-	d.add = newPillButton("Add apps", "plus", tonePrimary).large().handle(d.commit)
-	d.dialog = giode.Dialog(&d.isOpen, d.content, dialogPanel.With(giode.Styles{Width: 600})).Padding(giode.UniformInset(24))
+	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
+	d.add = controls.NewPill("Add apps", "plus", controls.Primary).Large().Handle(d.commit)
+	d.dialog = giode.Dialog(&d.isOpen, d.content, theme.DialogPanel.With(giode.Styles{Width: 600})).Padding(giode.UniformInset(24))
 
 	return d
 }
@@ -191,29 +193,4 @@ func (d *repoDialog) find(path string) (forge.Repo, bool) {
 	}
 
 	return forge.Repo{}, false
-}
-
-func privacyIcon(private bool) giode.Element {
-	if private {
-		return icon("lock", 11, "theme.faint")
-	}
-
-	return icon("globe", 11, "theme.faint")
-}
-
-// ago says how long before now t was, roughly.
-func ago(t, now time.Time) string {
-	d := now.Sub(t)
-	switch {
-	case d < time.Hour:
-		return "just now"
-	case d < 24*time.Hour:
-		return plural(int(d.Hours()), "hour") + " ago"
-	case d < 60*24*time.Hour:
-		return plural(int(d.Hours()/24), "day") + " ago"
-	case d < 365*24*time.Hour:
-		return plural(int(d.Hours()/24/30), "month") + " ago"
-	}
-
-	return plural(int(d.Hours()/24/365), "year") + " ago"
 }

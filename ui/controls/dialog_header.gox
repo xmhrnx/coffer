@@ -1,22 +1,24 @@
-package ui
+package controls
 
 import (
+	"coffer/ui/theme"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
-// dialogHeader is a dialog's icon, title and subtitle.
-func dialogHeader(iconName, color, title, subtitle string) giode.Element {
-	return <row style={{Gap: 14, Align: giode.AlignCenter, Wrap: giode.WrapNoWrap, Width: "fill"}}>
+// DialogHeader is a dialog's icon, title and subtitle.
+func DialogHeader(iconName, color, title, subtitle string) giode.Element {
+	return <row style={{Gap: 14, Align: "center", Wrap: "nowrap", Width: "fill"}}>
 		       <box style={{
 			       Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix(color, "theme.surface", 0.16),
-			       Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+			       Align: "center", Justify: "center",
 		       }}>
-			       {icon(iconName, 19, color)}
+			       {Icon(iconName, 19, color)}
 		       </box>
 		       <stack style={{Gap: 3, FlexGrow: 1}}>
 			       <text style={{Color: "theme.text", FontSize: 16, FontWeight: giode.FontWeightBold}}>{title}</text>
 			       <visible if={subtitle != ""}>
-				       <text style={mutedText}>{subtitle}</text>
+				       <text style={theme.MutedText}>{subtitle}</text>
 			       </visible>
 		       </stack>
 	       </row>

@@ -82,7 +82,7 @@ func TestSettingsSaveAccountsAndDefaultsTogether(t *testing.T) {
 		t.Fatal("retry should save both sections in a single write")
 	}
 	d.open("")
-	d.defaults.onClick()
+	d.resetDefaults()
 	d.githubToken.SetText("discard")
 	d.close()
 	d.open("")

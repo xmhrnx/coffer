@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -22,13 +24,13 @@ func (p *valuePicker) row(i int, s giode.PressState) giode.Element {
 	mark := <box style={{Width: 14}} />
 	if i == p.selected {
 		mark = <box style={{Width: 14}}>
-			       {icon("check", 14, "theme.primary")}
+			       {controls.Icon("check", 14, "theme.primary")}
 		       </box>
 	}
 
 	kids := []giode.Element{
 		mark,
-		icon(c.icon, 15, c.color),
+		controls.Icon(c.icon, 15, c.color),
 	}
 
 	text := []giode.Element{<text style={{Color: "theme.text", FontSize: 13}} props={c.name} />}
@@ -40,12 +42,12 @@ func (p *valuePicker) row(i int, s giode.PressState) giode.Element {
 		                    {...text}
 	                    </stack>)
 	if c.field != "" {
-		kids = append(kids, tag(c.field, c.color))
+		kids = append(kids, controls.Tag(c.field, c.color))
 	}
 
 	return <row style={{
-		       Width: "fill", Align: giode.AlignCenter, Gap: 9, Wrap: giode.WrapNoWrap, Padding: giode.SymmetricInset(8, 7),
-		       BorderRadius: 7, Background: bg, Cursor: giode.CursorPointer,
+		       Width: "fill", Align: "center", Gap: 9, Wrap: "nowrap", Padding: giode.SymmetricInset(8, 7),
+		       BorderRadius: 7, Background: bg, Cursor: "pointer",
 	       }}>
 		       {...kids}
 	       </row>

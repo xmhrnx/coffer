@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -11,14 +13,14 @@ func (l *lockScreen) view() giode.Element {
 
 	var note giode.Element = <text style={{Color: "theme.faint", FontSize: 12}} props={"Use " + l.method + " or your Mac password"} />
 	if r.lockErr != "" {
-		note = <row style={{Gap: 6, Align: giode.AlignCenter}}>
-			       {icon("alert", 14, "theme.danger")}
+		note = <row style={{Gap: 6, Align: "center"}}>
+			       {controls.Icon("alert", 14, "theme.danger")}
 			       <text style={{Color: "theme.danger", FontSize: 12.5, MaxWidth: 420}} props={r.lockErr} />
 		       </row>
 	}
 
 	return <stack style={{
-		       Width: "fill", Height: "fill", Align: giode.AlignCenter, Justify: giode.JustifyCenter,
+		       Width: "fill", Height: "fill", Align: "center", Justify: "center",
 		       BackgroundGradient: giode.Linear(180, "theme.background", giode.Mix("theme.primary", "theme.background", 0.07)),
 	       }}>
 		       {l.emblem()}

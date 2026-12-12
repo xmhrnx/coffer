@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -19,11 +21,11 @@ func (l *lockScreen) button(s giode.PressState) giode.Element {
 	}
 
 	return <row style={{
-		       Gap: 10, Align: giode.AlignCenter, Padding: giode.SymmetricInset(26, 13),
-		       Background: bg, BorderRadius: 12, Cursor: giode.CursorPointer,
+		       Gap: 10, Align: "center", Padding: giode.SymmetricInset(26, 13),
+		       Background: bg, BorderRadius: 12, Cursor: "pointer",
 		       BoxShadow: giode.BoxShadow{Y: 8, Blur: 24, Color: "#4F46E540"},
 	       }}>
-		       {icon("fingerprint", 20, "theme.onprimary")}
+		       {controls.Icon("fingerprint", 20, "theme.onprimary")}
 		       <text style={{Color: "theme.onprimary", FontSize: 15, FontWeight: giode.FontWeightSemiBold}} props={label} />
 	       </row>
 }

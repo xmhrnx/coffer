@@ -72,7 +72,7 @@ func (r *Root) push(k forgeKind) {
 		msg += "\n\nLeft out, without a value: " + strings.Join(missing, ", ")
 	}
 
-	r.confirm.askAction(fmt.Sprintf("Push to %s?", k), msg, "Push "+strconv.Itoa(len(values)), "cloud-upload", func() {
+	r.confirm.AskAction(fmt.Sprintf("Push to %s?", k), msg, "Push "+strconv.Itoa(len(values)), "cloud-upload", func() {
 		r.runPush(k, p, a, repo, values)
 	})
 }
