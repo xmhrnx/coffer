@@ -1,10 +1,12 @@
 package ui
 
 import (
-	"coffer/internal/vault"
+	"context"
 	"image"
 	"testing"
 	"time"
+
+	"coffer/internal/vault"
 
 	"gioui.org/io/input"
 	"gioui.org/layout"
@@ -30,7 +32,10 @@ func TestLockedWindowGoesIdle(t *testing.T) {
 		waiting bool
 		message string
 	}{{}, {waiting: true}, {message: "Authentication was cancelled"}} {
-		r.unlocking, r.lockErr = state.waiting, state.message
+		r.cancelUnlock, r.lockErr = nil, state.message
+		if state.waiting {
+			r.cancelUnlock = func() {}
+		}
 		for i := range 5 {
 			ops.Reset()
 			now = now.Add(time.Second / 60)
@@ -85,5 +90,28 @@ func TestLockReleasesVaultViews(t *testing.T) {
 	if r.rows != nil || r.data != nil || r.all != nil || r.appDlg.editing != nil || r.itemDlg.app != nil ||
 		r.installDlg.item != nil || r.spaceDlg.editing != nil {
 		t.Fatal("locked UI still holds vault data")
+	}
+}
+
+type lockTrackingVault struct {
+	profileTestVault
+	locked bool
+}
+
+func (v *lockTrackingVault) Lock() { v.locked = true }
+
+func TestLockDuringUnlockDiscardsLoadedData(t *testing.T) {
+	store := new(lockTrackingVault)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	r := &Root{store: store, cancelUnlock: cancel}
+	r.lockNow()
+	if ctx.Err() == nil || store.locked || r.cancelUnlock == nil {
+		t.Fatal("lock must cancel the prompt without touching the store while Load is running")
+	}
+	sp := vault.NewSpace("Test", 0)
+	r.finishUnlock(ctx, &vault.Data{Spaces: []*vault.Space{sp}}, nil)
+	if !store.locked || r.data != nil || r.all != nil || r.rows != nil || r.cancelUnlock != nil || r.lockErr != "" {
+		t.Fatal("late unlock result should release the key and leave the vault locked and ready to retry")
 	}
 }

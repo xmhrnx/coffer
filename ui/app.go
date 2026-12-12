@@ -17,14 +17,14 @@ type Root struct {
 	app   *giode.App
 	store platform.Vault
 
-	all        *vault.Data  // the whole vault; nil while locked
-	data       *vault.Space // the profile shown; nil while locked
-	rows       *vaultRows
-	selectedID string
-	unlocking  bool
-	lockErr    string
-	lockTimer  *time.Timer
-	lockGen    int // counts auto-lock timers, so a stopped one that already fired does nothing
+	all          *vault.Data  // the whole vault; nil while locked
+	data         *vault.Space // the profile shown; nil while locked
+	rows         *vaultRows
+	selectedID   string
+	cancelUnlock context.CancelFunc
+	lockErr      string
+	lockTimer    *time.Timer
+	lockGen      int // counts auto-lock timers, so a stopped one that already fired does nothing
 
 	session    context.Context //nolint:containedctx // the unlocked session's lifetime, which locking ends
 	endSession context.CancelFunc

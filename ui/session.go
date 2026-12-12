@@ -18,44 +18,51 @@ const autoLockAfter = 5 * time.Minute
 
 // Unlock asks the system to confirm the owner, then opens the vault.
 func (r *Root) Unlock() {
-	if r.unlocking || r.data != nil {
+	if r.cancelUnlock != nil || r.data != nil {
 		return
 	}
 
-	r.unlocking = true
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	r.cancelUnlock = cancel
 	r.lockErr = ""
 
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		defer cancel()
-
 		err := platform.Authenticate(ctx, r.app)
-
 		var data *vault.Data
-		if err == nil {
+		if err == nil && ctx.Err() == nil {
 			data, err = r.store.Load()
 		}
-
 		r.app.Post(func() {
-			r.unlocking = false
-			if err != nil {
-				r.lockErr = unlockMessage(err)
-				return
-			}
-
-			r.lock.method = ""
-			r.rows = newVaultRows()
-			r.all, r.data = data, data.CurrentSpace()
-			if data.Orchard.Paired() {
-				if err := r.orchard.start(); err != nil {
-					r.toasts.Show(giode.ToastWarning, "Orchard is offline: "+err.Error())
-				}
-			}
-			if r.selected() == nil {
-				r.selectFirst()
-			}
+			defer cancel()
+			r.finishUnlock(ctx, data, err)
 		})
 	}()
+}
+
+// finishUnlock runs on the UI thread. Lock may have been requested while
+// the system prompt or a blocking Keychain read was still in progress.
+func (r *Root) finishUnlock(ctx context.Context, data *vault.Data, err error) {
+	r.cancelUnlock = nil
+	if ctx.Err() != nil {
+		r.store.Lock()
+		err = ctx.Err()
+	}
+	if err != nil {
+		r.lockErr = unlockMessage(err)
+		return
+	}
+
+	r.lock.method = ""
+	r.rows = newVaultRows()
+	r.all, r.data = data, data.CurrentSpace()
+	if data.Orchard.Paired() {
+		if err := r.orchard.start(); err != nil {
+			r.toasts.Show(giode.ToastWarning, "Orchard is offline: "+err.Error())
+		}
+	}
+	if r.selected() == nil {
+		r.selectFirst()
+	}
 }
 
 func unlockMessage(err error) string {
@@ -79,6 +86,10 @@ func (r *Root) lockSoon() { giode.AfterLayout(r.lockNow) }
 
 // lockNow forgets everything decrypted and shows the lock screen.
 func (r *Root) lockNow() {
+	if r.cancelUnlock != nil {
+		// Wait for finishUnlock before allowing another Load on the same store.
+		r.cancelUnlock()
+	}
 	if r.data == nil {
 		return
 	}
@@ -118,7 +129,7 @@ func (r *Root) lockNow() {
 	go releaseMemory()
 }
 
-// CloseRequested clears a secret copied less than a minute format.Ago from the
+// CloseRequested clears a secret copied less than a minute ago from the
 // clipboard before Coffer quits, since its timer won't outlive the app.
 func (r *Root) CloseRequested() bool {
 	r.orchard.stop()

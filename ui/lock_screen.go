@@ -38,5 +38,5 @@ func (l *lockScreen) screen() giode.Element {
 }
 
 func (l *lockScreen) button(s giode.PressState) giode.Element {
-	return shell.UnlockButton(s, l.method, l.root.unlocking)
+	return shell.UnlockButton(s, l.method, l.root.cancelUnlock != nil)
 }
