@@ -1,6 +1,8 @@
 package controls
 
 import (
+	"time"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -13,7 +15,7 @@ func (b *Pill) content(s giode.PressState) giode.Element {
 		FontSize:     12.5,
 		FontWeight:   giode.FontWeightMedium,
 		Cursor:       "pointer",
-		Transition:   giode.StyleTransition{Duration: 120e6},
+		Transition:   giode.StyleTransition{Duration: 120 * time.Millisecond},
 	}
 	if b.big {
 		st.Padding = giode.SymmetricInset(16, 10)
@@ -66,16 +68,10 @@ func (b *Pill) content(s giode.PressState) giode.Element {
 		size = 17
 	}
 
-	kids := []giode.Element{}
-	if b.icon != "" {
-		kids = append(kids, Icon(b.icon, size, ""))
-	}
-
-	if b.label != "" {
-		kids = append(kids, <text props={b.label} />)
-	}
-
 	return <row style={st}>
-		       {...kids}
+		       <visible if={b.icon != ""}>{Icon(b.icon, size, "")}</visible>
+		       <visible if={b.label != ""}>
+			       <text props={b.label} />
+		       </visible>
 	       </row>
 }

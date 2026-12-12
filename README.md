@@ -5,17 +5,37 @@ A macOS vault for Apple signing assets: provisioning profiles, certificates and 
 ## Development
 
 Use Go 1.26.6. The Giode CLI is pinned in `go.mod`, so `go tool giode`
-uses the project's version. From the repository root:
+uses the project's version. Run these commands from the repository root.
 
 ```sh
 go tool giode run
+go tool giode fmt -check ui
 go tool giode test ./...
+go tool giode test -race ./...
 ```
 
 Use the Giode commands for app builds and tests so the `.gox` views are
-compiled. In **New CI secret**, select **Generate a password**, choose the
-length and character types, then click **Generate** to fill the masked value.
-The demo build tag uses sample data without opening a real vault.
+compiled. The `demo` build tag uses sample data without opening a real vault.
+
+### UI structure
+
+Start at [ui/app.gox](ui/app.gox) for the window and [ui/app.go](ui/app.go)
+for the controllers that own its state. Each `.gox` file defines one component.
+Keep event handling, storage and background work in Go. Giode compiles the
+views during builds, so leave generated Go files out of version control.
+
+| Folder under `ui/` | Contents |
+| --- | --- |
+| `shell`, `navigation` | Lock screen, sidebar, profiles and app navigation |
+| `detail`, `items` | App details, signing assets and certificate installation |
+| `secrets`, `repository` | CI secrets, provisioning profile selection and repository import |
+| `settings`, `transfer` | Account settings, Orchard, password defaults and vault transfers |
+| `controls`, `theme`, `format` | Shared components, styles and display helpers |
+
+## Using Coffer
+
+In **New CI secret**, select **Generate a password**, choose the length and
+character types, then click **Generate** to fill the masked value.
 
 In an app's **CI secrets**, use the pencil on an inherited value to
 override it only for that app. Delete the local override to inherit the

@@ -1,15 +1,11 @@
 package repository
 
-import (
-	"coffer/ui/controls"
-
-	"github.com/xmhrnx/giode/v2"
-)
+import "github.com/xmhrnx/giode/v2"
 
 func PrivacyIcon(private bool) giode.Element {
+	name := "globe"
 	if private {
-		return controls.Icon("lock", 11, "theme.faint")
+		name = "lock"
 	}
-
-	return controls.Icon("globe", 11, "theme.faint")
+	return <icon style={{Width: 11, Height: 11, Color: "theme.faint"}} props={name} />
 }
