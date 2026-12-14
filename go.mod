@@ -4,7 +4,7 @@ go 1.26.6
 
 require (
 	gioui.org v0.10.2
-	github.com/xmhrnx/giode/v2 v2.0.13-alpha.1
+	github.com/xmhrnx/giode/v2 v2.0.22-alpha.1
 	golang.org/x/crypto v0.59.0
 	software.sslmate.com/src/go-pkcs12 v0.7.4
 )
@@ -24,7 +24,6 @@ require (
 	github.com/klauspost/pgzip v1.2.6 // indirect
 	github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef // indirect
 	github.com/ulikunitz/xz v0.5.15 // indirect
-	github.com/xmhrnx/giode-cli v0.1.49-alpha.1 // indirect
 	github.com/yuin/goldmark v1.4.13 // indirect
 	golang.org/x/exp/shiny v0.0.0-20250408133849-7e4ce0ab07d0 // indirect
 	golang.org/x/image v0.45.0 // indirect
@@ -37,4 +36,4 @@ require (
 	golang.org/x/tools v0.52.0 // indirect
 )
 
-tool github.com/xmhrnx/giode-cli/cmd/giode
+tool github.com/xmhrnx/giode/v2/cli/cmd/giode

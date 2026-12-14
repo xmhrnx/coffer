@@ -49,17 +49,17 @@ func Row(repo forge.Repo, app *vault.App, on bool, s giode.PressState) giode.Ele
 		st.Opacity = 0.6
 	}
 
-	return <row style={st}>
+	return <giode.Row style={st}>
 		       {mark}
 		       <stack style={{FlexGrow: 1, Width: "fill", Gap: 2}}>
-			       <row style={{Gap: 6, Align: "center"}}>
+			       <giode.Row style={{Gap: 6, Align: "center"}}>
 				       <text style={{Color: "theme.text", FontSize: 13, FontWeight: giode.FontWeightSemiBold}} props={repo.Path} />
 				       {PrivacyIcon(repo.Private)}
-			       </row>
+			       </giode.Row>
 			       <visible if={len(sub) > 0}>
 				       <text style={{Color: "theme.muted", FontSize: 11.5, MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis}} props={strings.Join(sub, " · ")} />
 			       </visible>
 		       </stack>
 		       <visible if={app != nil}>{controls.Tag("added · "+app.Name, "theme.faint")}</visible>
-	       </row>
+	       </giode.Row>
 }
