@@ -27,16 +27,16 @@ type Pill struct {
 	onClick  func()
 }
 
-func NewPill(label, iconName string, t Tone) *Pill {
-	b := &Pill{label: label, icon: iconName, tone: t}
-	b.PressableElement = giode.Pressable(b.content).OnPrimaryClick(func(giode.ClickEvent) {
-		if b.onClick != nil && !b.disabled {
-			b.onClick()
-		}
-	})
-	b.Label(label)
-
+func NewPill(label, iconName string, tone Tone) *Pill {
+	b := &Pill{label: label, icon: iconName, tone: tone}
+	b.bindControls()
 	return b
+}
+
+func (b *Pill) onPress(giode.ClickEvent) {
+	if b.onClick != nil && !b.disabled {
+		b.onClick()
+	}
 }
 
 // Set updates the label and icon, returning b for laying out.

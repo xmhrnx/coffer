@@ -1,0 +1,14 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+)
+
+func (d *orchardSettings) bindControls() {
+	d.connect = <controls.NewPill label="Connect Orchard" iconName="link" tone={controls.Quiet} handle={d.create} />
+	d.copy = <controls.NewPill label="Copy pairing code" iconName="copy" tone={controls.Quiet} handle={d.copyInvitation} />
+	d.cancel = <controls.NewPill label="Cancel pairing" iconName="" tone={controls.Quiet} handle={d.cancelPairing} />
+	d.disconnect = <controls.NewPill label="Disconnect" iconName="" tone={controls.Danger} handle={d.onDisconnect} />
+	d.keep = <controls.NewPill label="Keep connected" iconName="" tone={controls.Quiet} handle={d.onKeep} />
+	d.revoke = <controls.NewPill label="Disconnect Orchard" iconName="" tone={controls.Danger} handle={d.onRevoke} />
+}

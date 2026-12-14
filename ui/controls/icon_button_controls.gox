@@ -1,0 +1,6 @@
+package controls
+
+func (b *IconButton) bindControls(tip string) {
+	b.press = <Pressable content={b.content} label={tip} onPrimaryClick={b.onPress} />
+	b.TooltipElement = <Tooltip trigger={b.press} content={tip} style={{FontSize: 12}} />
+}

@@ -20,9 +20,7 @@ type spaceSwitcher struct {
 
 func newSpaceSwitcher(r *Root) *spaceSwitcher {
 	s := &spaceSwitcher{root: r}
-	s.menu = giode.Menu(giode.Styles{Background: "theme.raised", BorderRadius: 10}).HoverColor("theme.hover")
-	s.trigger = s.menu.Trigger(giode.Pressable(s.face).Label("Switch profile"))
-
+	s.bindControls()
 	return s
 }
 

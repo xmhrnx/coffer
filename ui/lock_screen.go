@@ -17,9 +17,11 @@ type lockScreen struct {
 
 func newLockScreen(r *Root) *lockScreen {
 	l := &lockScreen{root: r}
-	l.unlock = giode.Pressable(l.button).Label("Unlock").OnPrimaryClick(func(giode.ClickEvent) { r.Unlock() })
+	l.bindControls()
 	return l
 }
+
+func (l *lockScreen) onUnlock(giode.ClickEvent) { l.root.Unlock() }
 
 // screen builds the screen, asking to unlock once when it first shows.
 func (l *lockScreen) screen() giode.Element {

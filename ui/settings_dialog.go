@@ -9,7 +9,6 @@ import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/settings"
-	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -40,25 +39,18 @@ type settingsDialog struct {
 
 func newSettingsDialog(r *Root) *settingsDialog {
 	d := &settingsDialog{root: r}
-	mono := theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})
-	d.githubToken = giode.Input.Text("github_pat_…", mono).Password(true)
-	d.gitlabURL = giode.Input.Text("https://gitlab.com", mono)
-	d.gitlabToken = giode.Input.Text("glpat-…", mono).Password(true)
-	d.checkGitHub = controls.NewPill("Test", "check", controls.Quiet).Handle(func() {
-		d.test(&d.githubState, &d.githubRun, forge.GitHub{Token: strings.TrimSpace(d.githubToken.Text())})
-	})
-	d.checkGitLab = controls.NewPill("Test", "check", controls.Quiet).Handle(func() {
-		d.test(&d.gitlabState, &d.gitlabRun, forge.GitLab{Token: strings.TrimSpace(d.gitlabToken.Text()), BaseURL: d.gitlabURL.Text()})
-	})
+	d.bindControls()
 	d.orchard = newOrchardSettings(r)
 	d.generator.init(nil)
-	d.defaults = controls.NewPill("Reset to default", "", controls.Quiet).Handle(d.resetDefaults)
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
-	d.save = controls.NewPill("Save", "check", controls.Primary).Large().Handle(d.commit)
-	d.scroll = giode.Scroll(d.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}}).FitContent(true)
-	d.Bind(func() giode.Element { return d.scroll }, theme.DialogPanel.With(giode.Styles{Width: 856}), d.close).Padding(giode.Inset{}).Label("Settings")
-
 	return d
+}
+
+func (d *settingsDialog) onCheckGitHub() {
+	d.test(&d.githubState, &d.githubRun, forge.GitHub{Token: strings.TrimSpace(d.githubToken.Text())})
+}
+
+func (d *settingsDialog) onCheckGitLab() {
+	d.test(&d.gitlabState, &d.gitlabRun, forge.GitLab{Token: strings.TrimSpace(d.gitlabToken.Text()), BaseURL: d.gitlabURL.Text()})
 }
 
 // open shows the dialog; reason, when set, says why it was opened.

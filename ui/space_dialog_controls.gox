@@ -1,0 +1,14 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+)
+
+func (d *spaceDialog) bindControls() {
+	d.name = <Input.Text placeholder="Work, a client's name…" style={theme.Field} submit={d.submitForm} />
+	d.remove = <controls.NewPill label="Delete profile" iconName="trash" tone={controls.Danger} large={} handle={d.askRemove} />
+	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} large={} handle={d.close} />
+	d.save = <controls.NewPill label="Create profile" iconName="check" tone={controls.Primary} large={} handle={d.commit} />
+	<d.Dialog.Bind content={d.content} width={440} dismiss={d.close} />
+}

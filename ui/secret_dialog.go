@@ -4,7 +4,6 @@ import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/secrets"
-	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -30,17 +29,14 @@ type secretDialog struct {
 
 func newSecretDialog(r *Root) *secretDialog {
 	d := &secretDialog{root: r}
-	mono := theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})
-	d.name = giode.Input.Text("BUILD_CERTIFICATE_BASE64", mono).Submit(func(string) { d.commit() })
+	d.bindControls()
 	d.picker = newValuePicker(d.chose)
-	d.value = giode.Input.Text("The value", mono).Password(true).Submit(func(string) { d.commit() })
-	d.password.init(d.value)
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
-	d.save = controls.NewPill("Add secret", "check", controls.Primary).Large().Handle(d.commit)
-	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 560}), d.close).Padding(giode.UniformInset(24))
 
+	d.password.init(d.value)
 	return d
 }
+
+func (d *secretDialog) submitForm(string) { d.commit() }
 
 func (d *secretDialog) openNew(a *vault.App) {
 	d.open(a, nil)

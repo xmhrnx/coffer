@@ -61,7 +61,7 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 
 	r := &Root{app: app, store: store, pushing: map[pushTarget]bool{}, pushProgress: map[pushTarget]string{}, pushingSecret: map[string]bool{}}
 	r.startSession()
-	r.toasts = giode.Toaster().Placement(giode.ToastBottomEnd).Duration(3500 * time.Millisecond).Max(3)
+	r.bindControls()
 	r.clip = newClipboardGuard(app, r.toasts)
 	r.frame = newWindowFrame(r)
 	r.lock = newLockScreen(r)

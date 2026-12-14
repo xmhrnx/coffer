@@ -21,12 +21,7 @@ type valuePicker struct {
 
 func newValuePicker(onChange func(int)) *valuePicker {
 	p := &valuePicker{onChange: onChange}
-	p.filter = giode.Input.Text("Filter values", giode.Styles{
-		Background: "transparent", BorderColor: "transparent", Color: "theme.text", FontSize: 13,
-		Padding: giode.SymmetricInset(4, 7),
-	})
-	p.list = giode.Scroll(p.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}})
-
+	p.bindControls()
 	return p
 }
 

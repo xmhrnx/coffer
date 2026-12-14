@@ -16,14 +16,15 @@ type IconButton struct {
 
 func NewIconButton(iconName, tip string) *IconButton {
 	b := &IconButton{icon: iconName}
-	b.press = giode.Pressable(b.content).Label(tip).OnPrimaryClick(func(giode.ClickEvent) {
-		if b.onClick != nil {
-			b.onClick()
-		}
-	})
-	b.TooltipElement = giode.Tooltip(b.press, tip, giode.Styles{FontSize: 12})
+	b.bindControls(tip)
 
 	return b
+}
+
+func (b *IconButton) onPress(giode.ClickEvent) {
+	if b.onClick != nil {
+		b.onClick()
+	}
 }
 
 func (b *IconButton) Handle(fn func()) *IconButton {

@@ -1,0 +1,7 @@
+package controls
+
+func (c *Confirm) bindControls() {
+	c.cancel = <NewPill label="Cancel" iconName="" tone={Quiet} large={} handle={c.Close} />
+	c.confirm = <NewPill label="Delete" iconName="trash" tone={Danger} large={} handle={c.accept} />
+	<c.Dialog.Bind content={c.content} width={420} dismiss={c.Close} />
+}

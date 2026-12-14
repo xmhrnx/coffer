@@ -1,0 +1,11 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+)
+
+func (d *profileDialog) bindControls() {
+	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} handle={d.close} />
+	d.save = <controls.NewPill label="Save" iconName="check" tone={controls.Primary} handle={d.commit} />
+	<d.Dialog.Bind content={d.content} width={460} dismiss={d.close} />
+}

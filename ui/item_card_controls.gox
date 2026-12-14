@@ -1,0 +1,16 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+)
+
+func (c *itemCard) bindControls() {
+	c.b64 = <controls.NewPill label="Copy base64" iconName="braces" tone={controls.Quiet} handle={c.onB64} />
+	c.password = <controls.NewPill label="Copy password" iconName="copy" tone={controls.Quiet} handle={c.onPassword} />
+	c.keyID = <controls.NewPill label="Key ID" iconName="copy" tone={controls.Quiet} handle={c.onKeyID} />
+	c.issuer = <controls.NewPill label="Issuer ID" iconName="copy" tone={controls.Quiet} handle={c.onIssuer} />
+	c.install = <controls.NewPill label="Install on this Mac" iconName="shield" tone={controls.Quiet} handle={c.onInstall} />
+	c.saveFile = <controls.NewIconButton iconName="download" tip="Save a copy…" handle={c.export} />
+	c.reveal = <controls.NewIconButton iconName="eye" tip="Show password" handle={c.onReveal} />
+	c.remove = <controls.NewIconButton iconName="trash" tip="Delete" dangerous={} handle={c.onRemove} />
+}

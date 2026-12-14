@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"fmt"
 	"strings"
 
@@ -26,10 +28,7 @@ func (p *valuePicker) rows() giode.Element {
 		}
 
 		row := giode.Keyed(p, fmt.Sprint(i, "/", c.key()), func() *giode.PressableElement {
-			idx := i
-
-			return giode.Pressable(func(s giode.PressState) giode.Element { return p.row(idx, s) }).
-				OnPrimaryClick(func(giode.ClickEvent) { p.pick(idx) })
+			return controls.Choice(func(s giode.PressState) giode.Element { return p.row(i, s) }, func(giode.ClickEvent) { p.pick(i) })
 		})
 		kids = append(kids, row)
 	}

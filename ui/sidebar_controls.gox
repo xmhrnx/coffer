@@ -1,0 +1,23 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/platform"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *sidebar) bindControls() {
+	s.search = <Input.Text placeholder="Search apps" style={{
+		           Background: "transparent", BorderColor: "transparent", Color: "theme.text", FontSize: 13,
+		           Padding: "7 4",
+	           }} />
+	s.add = <controls.NewIconButton iconName="plus" tip={"New app (" + platform.Shortcut("N") + ")"} handle={s.onAdd} />
+	s.newApp = <controls.NewPill label="New app" iconName="plus" tone={controls.Quiet} handle={s.onAdd} />
+	s.fromRepos = <controls.NewIconButton iconName="git-branch" tip="Add apps from GitHub or GitLab" handle={s.onFromRepos} />
+	s.fromReposWide = <controls.NewPill label="From GitHub or GitLab" iconName="git-branch" tone={controls.Quiet} handle={s.onFromRepos} />
+	s.globals = <Pressable content={s.globalsRow} label="Globals" onPrimaryClick={s.onGlobals} />
+	s.conns = <controls.NewIconButton iconName="settings" tip="Settings" handle={s.onConns} />
+	s.gIssues = <Tooltip trigger={<controls.IssueDot />} content="" style={{FontSize: 12}} />
+	s.list = <Scroll content={s.rows} style={{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}}} />
+}

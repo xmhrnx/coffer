@@ -34,3 +34,4 @@ var Card = giode.Styles{
 	BorderWidth:  1,
 	BorderRadius: 12,
 }
+var MonoField = Field.With(giode.Styles{FontFamily: MonoFont})

@@ -29,53 +29,66 @@ type secretRow struct {
 
 func newSecretRow(r *Root) *secretRow {
 	s := &secretRow{root: r}
-	s.copyName = controls.NewIconButton("copy", "Copy name").Handle(func() { r.clip.copyPlain(s.secret.Name) })
-	s.copyValue = controls.NewPill("Copy value", "braces", controls.Quiet).Handle(func() {
-		v, err := r.data.Resolve(s.app, s.secret.CISecret)
-		if err != nil {
-			r.toasts.Show(giode.ToastWarning, s.secret.Name+" has "+err.Error())
-			return
-		}
-
-		r.clip.copy(v, s.secret.Name)
-	})
-	s.profile = controls.NewPill("Choose profile", "profile", controls.Quiet).Handle(func() {
-		r.profileDlg.open(s.app, s.secret.CISecret)
-	})
-	s.include = giode.Input.Switch("").OnChange(func(on bool) {
-		a, id := s.app, s.secret.ID
-
-		giode.AfterLayout(func() {
-			before := a.SkipsGlobal(id)
-			a.SetSkipsGlobal(id, !on)
-			if !r.save() {
-				a.SetSkipsGlobal(id, before)
-			} else if on {
-				r.promptForProfile(a)
-			}
-		})
-	})
-	s.includeTip = giode.Tooltip(s.include, "", giode.Styles{FontSize: 12})
-	s.push = controls.NewIconButton("cloud-upload", "Push").Handle(func() { r.pushSecret(s.app, s.secret.CISecret) })
-	s.edit = controls.NewIconButton("pencil", "Edit secret").Handle(func() {
-		if s.secret.Inherited {
-			r.secretDlg.openOverride(s.app, s.secret.CISecret)
-		} else {
-			r.secretDlg.openEdit(s.app, s.secret.CISecret)
-		}
-	})
-
-	s.remove = controls.NewIconButton("trash", "Delete secret").Dangerous().Handle(func() {
-		a, sec := s.app, s.secret.CISecret
-		r.confirm.Ask("Delete "+sec.Name+"?", "Only the mapping is removed from Coffer; repositories you pushed it to keep their copy.",
-			"Delete", func() {
-				giode.AfterLayout(func() {
-					r.deleteSecret(a, sec.ID)
-				})
-			})
-	})
-
+	s.bindControls()
 	return s
+}
+
+func (s *secretRow) onCopyName() { s.root.clip.copyPlain(s.secret.Name) }
+
+func (s *secretRow) onCopyValue() {
+	r := s.root
+
+	v, err := r.data.Resolve(s.app, s.secret.CISecret)
+	if err != nil {
+		r.toasts.Show(giode.ToastWarning, s.secret.Name+" has "+err.Error())
+		return
+	}
+
+	r.clip.copy(v, s.secret.Name)
+}
+
+func (s *secretRow) onProfile() {
+	s.root.profileDlg.open(s.app, s.secret.CISecret)
+}
+
+func (s *secretRow) onIncludeChange(on bool) {
+	r := s.root
+
+	a, id := s.app, s.secret.ID
+
+	giode.AfterLayout(func() {
+		before := a.SkipsGlobal(id)
+		a.SetSkipsGlobal(id, !on)
+		if !r.save() {
+			a.SetSkipsGlobal(id, before)
+		} else if on {
+			r.promptForProfile(a)
+		}
+	})
+}
+
+func (s *secretRow) onPush() { s.root.pushSecret(s.app, s.secret.CISecret) }
+
+func (s *secretRow) onEdit() {
+	r := s.root
+
+	if s.secret.Inherited {
+		r.secretDlg.openOverride(s.app, s.secret.CISecret)
+	} else {
+		r.secretDlg.openEdit(s.app, s.secret.CISecret)
+	}
+}
+
+func (s *secretRow) onRemove() {
+	r := s.root
+
+	a, sec := s.app, s.secret.CISecret
+	r.confirm.Ask("Delete "+sec.Name+"?", "Only the mapping is removed from Coffer; repositories you pushed it to keep their copy.",
+		"Delete", func() {
+			giode.AfterLayout(func() {
+				r.deleteSecret(a, sec.ID)
+			})
+		})
 }
 
 // pushTip names where the row's push button sends the secret, or is ""

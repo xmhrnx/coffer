@@ -3,16 +3,15 @@ package ui
 import (
 	"errors"
 	"io"
-	"path/filepath"
 
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/format"
-	"coffer/ui/theme"
 	"coffer/ui/transfer"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
+	"path/filepath"
 )
 
 // maxExportSize caps what an import reads.
@@ -39,14 +38,13 @@ type importDialog struct {
 
 func newImportDialog(r *Root) *importDialog {
 	d := &importDialog{root: r}
-	d.pick = giode.Pressable(d.fileZone).Label("Choose an export file").OnPrimaryClick(func(giode.ClickEvent) { d.chooseFile() })
-	d.pass = giode.Input.Text("The passphrase it was exported with", theme.Field).Password(true).Submit(func(string) { d.commit() })
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
-	d.next = controls.NewPill("Open", "lock", controls.Primary).Large().Handle(d.commit)
-	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 480}), d.close).Padding(giode.UniformInset(24))
-
+	d.bindControls()
 	return d
 }
+
+func (d *importDialog) onPick(giode.ClickEvent) { d.chooseFile() }
+
+func (d *importDialog) submitForm(string) { d.commit() }
 
 func (d *importDialog) open() {
 	d.reset()

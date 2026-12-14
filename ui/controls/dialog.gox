@@ -1,0 +1,10 @@
+package controls
+
+import (
+	"coffer/ui/theme"
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *Dialog) modal(content func() giode.Element, width int) *giode.DialogElement {
+	return <giode.Dialog open={&d.open} content={content} style={theme.Panel(width)} padding={giode.UniformInset(24)} />
+}

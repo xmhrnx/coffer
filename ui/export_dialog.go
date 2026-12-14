@@ -5,16 +5,15 @@ import (
 	"fmt"
 	"io"
 	"time"
-	"unicode/utf8"
 
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/format"
-	"coffer/ui/theme"
 	"coffer/ui/transfer"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
+	"unicode/utf8"
 )
 
 // exportDialog writes profiles to a passphrase-sealed file another
@@ -35,16 +34,11 @@ type exportDialog struct {
 
 func newExportDialog(r *Root) *exportDialog {
 	d := &exportDialog{root: r}
-	d.scope = giode.Input.Segmented("Every profile", "Only this profile")
-	d.scope.Styles(giode.Styles{Width: -1, FontSize: 13})
-	d.pass = giode.Input.Text("At least 8 characters", theme.Field).Password(true).Submit(func(string) { d.commit() })
-	d.confirm = giode.Input.Text("The same again", theme.Field).Password(true).Submit(func(string) { d.commit() })
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
-	d.save = controls.NewPill("Export…", "download", controls.Primary).Large().Handle(d.commit)
-	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 470}), d.close).Padding(giode.UniformInset(24))
-
+	d.bindControls()
 	return d
 }
+
+func (d *exportDialog) submitForm(string) { d.commit() }
 
 func (d *exportDialog) open() {
 	d.run.stop()

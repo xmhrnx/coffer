@@ -14,9 +14,9 @@ type Dialog struct {
 	dismiss func()
 }
 
-func (d *Dialog) Bind(content func() giode.Element, style giode.Styles, dismiss func()) *giode.DialogElement {
+func (d *Dialog) Bind(content func() giode.Element, width int, dismiss func()) *giode.DialogElement {
 	d.dismiss = dismiss
-	d.panel = giode.Dialog(&d.open, content, style)
+	d.panel = d.modal(content, width)
 	return d.panel
 }
 

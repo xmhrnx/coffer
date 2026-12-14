@@ -1,0 +1,10 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+)
+
+func (row *appRow) bindControls() {
+	row.issues = <Tooltip trigger={<controls.IssueDot />} content="" style={{FontSize: 12}} />
+	row.PressableElement = <Pressable content={row.content} onPrimaryClick={row.onPress} />
+}

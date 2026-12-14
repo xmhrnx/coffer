@@ -1,0 +1,18 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+)
+
+func (d *appDialog) bindControls() {
+	d.name = <Input.Text placeholder="Driftwood" style={theme.Field} submit={d.submitForm} />
+	d.bundleID = <Input.Text placeholder="com.example.app" style={theme.MonoField} submit={d.submitForm} />
+	d.teamID = <Input.Text placeholder="ABCDE12345" style={theme.MonoField} submit={d.submitForm} />
+	d.github = <Input.Text placeholder="owner/repo" style={theme.MonoField} submit={d.submitForm} />
+	d.gitlab = <Input.Text placeholder="group/project" style={theme.MonoField} submit={d.submitForm} />
+	d.notes = <Input.Text placeholder="Anything worth remembering — who owns the account, where CI reads these…" style={theme.Field} lines={2, 5} />
+	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} large={} handle={d.close} />
+	d.save = <controls.NewPill label="Create app" iconName="check" tone={controls.Primary} large={} handle={d.commit} />
+	<d.Dialog.Bind content={d.content} width={480} dismiss={d.close} />
+}

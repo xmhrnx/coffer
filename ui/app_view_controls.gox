@@ -1,0 +1,16 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (v *appView) bindControls() {
+	v.scroll = <Scroll content={v.content} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, ThumbColor: "theme.border"}}} />
+	v.add = <controls.NewPill label="Add item" iconName="plus" tone={controls.Primary} handle={v.onAdd} />
+	v.addMore = <controls.NewPill label="Choose files…" iconName="upload" tone={controls.Quiet} handle={v.onAdd} />
+	v.edit = <controls.NewIconButton iconName="pencil" tip="Edit app" handle={v.onEdit} />
+	v.remove = <controls.NewIconButton iconName="trash" tip="Delete app" dangerous={} handle={v.onRemove} />
+	v.first = <controls.NewPill label="Add your first app" iconName="plus" tone={controls.Primary} large={} handle={v.onFirst} />
+}

@@ -1,0 +1,8 @@
+package controls
+
+import "github.com/xmhrnx/giode/v2"
+
+// Choice binds a selectable list row or color swatch once per key.
+func Choice(content func(giode.PressState) giode.Element, pick func(giode.ClickEvent)) *giode.PressableElement {
+	return <Pressable content={content} onPrimaryClick={pick} />
+}

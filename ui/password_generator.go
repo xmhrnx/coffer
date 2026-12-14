@@ -3,7 +3,6 @@ package ui
 import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
-	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -18,13 +17,8 @@ type passwordGenerator struct {
 
 func (g *passwordGenerator) init(value *giode.InputElement) {
 	g.value = value
-	g.length = giode.Input.Number(vault.DefaultPasswordLength, theme.Field).
-		Range(1, vault.MaxPasswordLength).Decimals(0).Label("Password length")
-	g.lowercase = giode.Input.Checkbox("Lowercase")
-	g.uppercase = giode.Input.Checkbox("Uppercase")
-	g.digits = giode.Input.Checkbox("Digits")
-	g.symbols = giode.Input.Checkbox("Symbols")
-	g.button = controls.NewPill("Generate", "sparkles", controls.Quiet).Handle(g.generate)
+	g.bindControls()
+
 }
 
 func (g *passwordGenerator) reset(o vault.PasswordOptions) {

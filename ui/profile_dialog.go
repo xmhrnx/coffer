@@ -9,7 +9,6 @@ import (
 	"coffer/ui/controls"
 	"coffer/ui/items"
 	"coffer/ui/secrets"
-	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -25,9 +24,7 @@ type profileDialog struct {
 
 func newProfileDialog(r *Root) *profileDialog {
 	d := &profileDialog{root: r, picker: newValuePicker(nil)}
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Handle(d.close)
-	d.save = controls.NewPill("Save", "check", controls.Primary).Handle(d.commit)
-	d.Bind(d.content, theme.DialogPanel, d.close).Padding(giode.UniformInset(24))
+	d.bindControls()
 	return d
 }
 

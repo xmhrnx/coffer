@@ -1,0 +1,12 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+)
+
+func (d *installDialog) bindControls() {
+	d.spin = <Spinner style={{Width: 16, Height: 16, Color: "theme.primary"}} />
+	d.close = <controls.NewPill label="Close" iconName="" tone={controls.Quiet} large={} handle={d.hide} />
+	d.install = <controls.NewPill label="Install & fix trust" iconName="shield" tone={controls.Primary} large={} handle={d.start} />
+	<d.Dialog.Bind content={d.content} width={540} dismiss={d.hide} />
+}

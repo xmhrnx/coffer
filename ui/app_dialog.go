@@ -32,18 +32,11 @@ type appDialog struct {
 
 func newAppDialog(r *Root) *appDialog {
 	d := &appDialog{root: r}
-	d.name = giode.Input.Text("Driftwood", theme.Field).Submit(func(string) { d.commit() })
-	d.bundleID = giode.Input.Text("com.example.app", theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})).Submit(func(string) { d.commit() })
-	d.teamID = giode.Input.Text("ABCDE12345", theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})).Submit(func(string) { d.commit() })
-	d.github = giode.Input.Text("owner/repo", theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})).Submit(func(string) { d.commit() })
-	d.gitlab = giode.Input.Text("group/project", theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})).Submit(func(string) { d.commit() })
-	d.notes = giode.Input.Text("Anything worth remembering — who owns the account, where CI reads these…", theme.Field).Lines(2, 5)
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
-	d.save = controls.NewPill("Create app", "check", controls.Primary).Large().Handle(d.commit)
-	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 480}), d.close).Padding(giode.UniformInset(24))
-
+	d.bindControls()
 	return d
 }
+
+func (d *appDialog) submitForm(string) { d.commit() }
 
 func (d *appDialog) openNew() {
 	d.editing = nil

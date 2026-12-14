@@ -1,11 +1,5 @@
 package controls
 
-import (
-	"coffer/ui/theme"
-
-	"github.com/xmhrnx/giode/v2"
-)
-
 // Confirm asks before something is deleted.
 type Confirm struct {
 	Dialog
@@ -20,17 +14,16 @@ type Confirm struct {
 
 func NewConfirm() *Confirm {
 	c := &Confirm{}
-	c.cancel = NewPill("Cancel", "", Quiet).Large().Handle(c.Close)
-	c.confirm = NewPill("Delete", "trash", Danger).Large().Handle(func() {
-		run := c.onConfirm
-		c.Close()
-		if run != nil {
-			run()
-		}
-	})
-	c.Bind(c.content, theme.DialogPanel.With(giode.Styles{Width: 420}), c.Close).Padding(giode.UniformInset(24))
-
+	c.bindControls()
 	return c
+}
+
+func (c *Confirm) accept() {
+	run := c.onConfirm
+	c.Close()
+	if run != nil {
+		run()
+	}
 }
 
 // Ask shows the dialog for deleting something; fn runs if the user

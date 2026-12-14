@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -19,16 +21,14 @@ func (d *repoDialog) rows() giode.Element {
 		for _, repo := range repos {
 			path := repo.Path
 			row := giode.Keyed(d, string(d.kind)+"/"+path, func() *giode.PressableElement {
-				return giode.Pressable(func(s giode.PressState) giode.Element { return d.row(path, s) }).
-					OnPrimaryClick(func(giode.ClickEvent) {
-						if d.linked(path) == nil {
-							d.picked[path] = !d.picked[path]
-						}
-					})
+				return controls.Choice(func(s giode.PressState) giode.Element { return d.row(path, s) }, func(giode.ClickEvent) {
+					if d.linked(path) == nil {
+						d.picked[path] = !d.picked[path]
+					}
+				})
 			})
 			kids = append(kids, row)
 		}
-
 	}
 	return d.repositoryList(d.loading[d.kind], kids, message)
 }

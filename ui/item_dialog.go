@@ -10,7 +10,6 @@ import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/items"
-	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -50,24 +49,17 @@ type itemDialog struct {
 
 func newItemDialog(r *Root) *itemDialog {
 	d := &itemDialog{root: r}
-	mono := theme.Field.With(giode.Styles{FontFamily: theme.MonoFont})
-	d.tabs = giode.Input.Segmented("File", "Password").OnChange(func(i int) { d.mode = i; d.err = "" })
-	d.tabs.Styles(giode.Styles{Width: -1, FontSize: 13})
-	d.pick = giode.Pressable(d.dropZone).Label("Choose a file").OnPrimaryClick(func(giode.ClickEvent) { d.chooseFile() })
-	d.name = giode.Input.Text("Taken from the file", theme.Field).Submit(func(string) { d.commit() })
-	d.password = giode.Input.Text("The password the .p12 was exported with", mono).Password(true).
-		OnChange(func(string) { d.checkPassword() }).Submit(func(string) { d.commit() })
-	d.keyID = giode.Input.Text("ABCDE12345", mono)
-	d.issuerID = giode.Input.Text("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", mono)
-	d.install = giode.Input.Checkbox("Also install on this Mac and fix its trust", giode.Styles{Color: "theme.text", FontSize: 13})
-	d.install.SetChecked(keychain.Supported())
-	d.secret = giode.Input.Text("Paste or type the secret", mono).Password(true).Submit(func(string) { d.commit() })
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
-	d.add = controls.NewPill("Add to vault", "lock", controls.Primary).Large().Handle(d.commit)
-	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 520}), d.close).Padding(giode.UniformInset(24))
-
+	d.bindControls()
 	return d
 }
+
+func (d *itemDialog) onTabsChange(i int) { d.mode = i; d.err = "" }
+
+func (d *itemDialog) onPick(giode.ClickEvent) { d.chooseFile() }
+
+func (d *itemDialog) submitForm(string) { d.commit() }
+
+func (d *itemDialog) onPasswordChange(string) { d.checkPassword() }
 
 // open shows the dialog empty, for adding to a.
 func (d *itemDialog) open(a *vault.App) {

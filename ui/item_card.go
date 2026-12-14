@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"encoding/base64"
 	"errors"
 	"strings"
 
@@ -9,6 +8,7 @@ import (
 	"coffer/ui/controls"
 	"coffer/ui/items"
 
+	"encoding/base64"
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
 )
@@ -33,21 +33,27 @@ type itemCard struct {
 
 func newItemCard(r *Root) *itemCard {
 	c := &itemCard{root: r}
-	c.b64 = controls.NewPill("Copy base64", "braces", controls.Quiet).Handle(func() {
-		c.root.clip.copy(base64.StdEncoding.EncodeToString(c.item.Data), "base64 of "+c.fileLabel())
-	})
-	c.password = controls.NewPill("Copy password", "copy", controls.Quiet).Handle(func() {
-		c.root.clip.copy(c.item.Password, "password")
-	})
-	c.keyID = controls.NewPill("Key ID", "copy", controls.Quiet).Handle(func() { c.root.clip.copy(c.item.KeyID, "key ID") })
-	c.issuer = controls.NewPill("Issuer ID", "copy", controls.Quiet).Handle(func() { c.root.clip.copy(c.item.IssuerID, "issuer ID") })
-	c.install = controls.NewPill("Install on this Mac", "shield", controls.Quiet).Handle(func() { r.installDlg.open(c.item, false) })
-	c.saveFile = controls.NewIconButton("download", "Save a copy…").Handle(c.export)
-	c.reveal = controls.NewIconButton("eye", "Show password").Handle(func() { c.revealed = !c.revealed })
-	c.remove = controls.NewIconButton("trash", "Delete").Dangerous().Handle(func() { r.deleteItem(c.app, c.item) })
-
+	c.bindControls()
 	return c
 }
+
+func (c *itemCard) onB64() {
+	c.root.clip.copy(base64.StdEncoding.EncodeToString(c.item.Data), "base64 of "+c.fileLabel())
+}
+
+func (c *itemCard) onPassword() {
+	c.root.clip.copy(c.item.Password, "password")
+}
+
+func (c *itemCard) onKeyID() { c.root.clip.copy(c.item.KeyID, "key ID") }
+
+func (c *itemCard) onIssuer() { c.root.clip.copy(c.item.IssuerID, "issuer ID") }
+
+func (c *itemCard) onInstall() { c.root.installDlg.open(c.item, false) }
+
+func (c *itemCard) onReveal() { c.revealed = !c.revealed }
+
+func (c *itemCard) onRemove() { c.root.deleteItem(c.app, c.item) }
 
 func (c *itemCard) subtitle() string {
 	it := c.item

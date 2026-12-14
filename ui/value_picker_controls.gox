@@ -1,0 +1,13 @@
+package ui
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (p *valuePicker) bindControls() {
+	p.filter = <Input.Text placeholder="Filter values" style={{
+		           Background: "transparent", BorderColor: "transparent", Color: "theme.text", FontSize: 13,
+		           Padding: "7 4",
+	           }} />
+	p.list = <Scroll content={p.rows} style={{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}}} />
+}

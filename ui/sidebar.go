@@ -27,22 +27,19 @@ type sidebar struct {
 
 func newSidebar(r *Root) *sidebar {
 	s := &sidebar{root: r}
-	s.search = giode.Input.Text("Search apps", giode.Styles{
-		Background: "transparent", BorderColor: "transparent", Color: "theme.text", FontSize: 13,
-		Padding: giode.SymmetricInset(4, 7),
-	})
-	s.add = controls.NewIconButton("plus", "New app ("+platform.Shortcut("N")+")").Handle(func() { r.appDlg.openNew() })
-	s.newApp = controls.NewPill("New app", "plus", controls.Quiet).Handle(func() { r.appDlg.openNew() })
-	s.fromRepos = controls.NewIconButton("git-branch", "Add apps from GitHub or GitLab").Handle(func() { r.repoDlg.open() })
-	s.fromReposWide = controls.NewPill("From GitHub or GitLab", "git-branch", controls.Quiet).Handle(func() { r.repoDlg.open() })
-	s.globals = giode.Pressable(s.globalsRow).Label("Globals").OnPrimaryClick(func(giode.ClickEvent) { r.selectApp(vault.GlobalsID) })
-	s.conns = controls.NewIconButton("settings", "Settings").Handle(func() { r.settingsDlg.open("") })
+	s.bindControls()
 	s.spaces = newSpaceSwitcher(r)
-	s.gIssues = giode.Tooltip(controls.IssueDot(), "", giode.Styles{FontSize: 12})
-	s.list = giode.Scroll(s.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}})
 
 	return s
 }
+
+func (s *sidebar) onAdd() { s.root.appDlg.openNew() }
+
+func (s *sidebar) onFromRepos() { s.root.repoDlg.open() }
+
+func (s *sidebar) onGlobals(giode.ClickEvent) { s.root.selectApp(vault.GlobalsID) }
+
+func (s *sidebar) onConns() { s.root.settingsDlg.open("") }
 
 func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
 	return navigation.GlobalsRow(p, s.root.data, s.root.selectedID == vault.GlobalsID, s.gIssues)

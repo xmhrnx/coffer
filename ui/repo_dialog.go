@@ -9,7 +9,6 @@ import (
 	"coffer/ui/controls"
 	"coffer/ui/format"
 	"coffer/ui/repository"
-	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -39,18 +38,11 @@ type repoDialog struct {
 
 func newRepoDialog(r *Root) *repoDialog {
 	d := &repoDialog{root: r}
-	d.search = giode.Input.Text("Filter repositories", giode.Styles{
-		Background: "transparent", BorderColor: "transparent", Color: "theme.text", FontSize: 13,
-		Padding: giode.SymmetricInset(4, 7),
-	})
-	d.spin = giode.Spinner(giode.Styles{Width: 16, Height: 16, Color: "theme.primary"})
-	d.list = giode.Scroll(d.rows, giode.Styles{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}})
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
-	d.add = controls.NewPill("Add apps", "plus", controls.Primary).Large().Handle(d.commit)
-	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 600}), d.close).Padding(giode.UniformInset(24))
-
+	d.bindControls()
 	return d
 }
+
+func (d *repoDialog) onTabsChange(i int) { d.show(d.kinds[i]) }
 
 // open shows the dialog for the connected services, or asks for a
 // token when none is.
@@ -76,8 +68,7 @@ func (d *repoDialog) open() {
 		labels[i] = string(k)
 	}
 
-	d.tabs = giode.Input.Segmented(labels...).OnChange(func(i int) { d.show(d.kinds[i]) })
-	d.tabs.Styles(giode.Styles{Width: -1, FontSize: 13})
+	d.tabs = d.serviceTabs(labels)
 	d.loadGen++
 	d.repos = map[forgeKind][]forge.Repo{}
 	d.loading = map[forgeKind]bool{}

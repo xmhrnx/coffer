@@ -22,37 +22,48 @@ type secretsSection struct {
 
 func newSecretsSection(r *Root) *secretsSection {
 	s := &secretsSection{root: r}
-	s.add = controls.NewPill("Add secret", "plus", controls.Quiet).Handle(func() {
-		if a := r.selected(); a != nil {
-			r.secretDlg.openNew(a)
-		}
-	})
-	s.standard = controls.NewPill("Standard set", "sparkles", controls.Quiet).Handle(func() {
-		a := r.selected()
-		if a == nil {
-			return
-		}
-
-		before := len(a.Secrets)
-		if n := r.data.AddStandardSecretsWithOptions(a, r.all.PasswordOptions()); n == 0 {
-			r.toasts.Show(giode.ToastInfo, "Nothing to add — the standard names are there, or the items they need aren't")
-		} else if r.save() {
-			r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Added %d secrets", n))
-			r.promptForProfile(a)
-		} else {
-			clear(a.Secrets[before:])
-			a.Secrets = a.Secrets[:before]
-		}
-	})
-	s.pushGitHub = controls.NewPill("Push to GitHub", "cloud-upload", controls.Primary).Handle(func() { r.push(forgeGitHub) })
-	s.pushGitLab = controls.NewPill("Push to GitLab", "cloud-upload", controls.Quiet).Handle(func() { r.push(forgeGitLab) })
-	s.link = controls.NewPill("Link repositories", "link", controls.Quiet).Handle(func() {
-		if a := r.selected(); a != nil {
-			r.appDlg.openEdit(a)
-		}
-	})
-
+	s.bindControls()
 	return s
+}
+
+func (s *secretsSection) onAdd() {
+	r := s.root
+
+	if a := r.selected(); a != nil {
+		r.secretDlg.openNew(a)
+	}
+}
+
+func (s *secretsSection) onStandard() {
+	r := s.root
+
+	a := r.selected()
+	if a == nil {
+		return
+	}
+
+	before := len(a.Secrets)
+	if n := r.data.AddStandardSecretsWithOptions(a, r.all.PasswordOptions()); n == 0 {
+		r.toasts.Show(giode.ToastInfo, "Nothing to add — the standard names are there, or the items they need aren't")
+	} else if r.save() {
+		r.toasts.Show(giode.ToastSuccess, fmt.Sprintf("Added %d secrets", n))
+		r.promptForProfile(a)
+	} else {
+		clear(a.Secrets[before:])
+		a.Secrets = a.Secrets[:before]
+	}
+}
+
+func (s *secretsSection) onPushGitHub() { s.root.push(forgeGitHub) }
+
+func (s *secretsSection) onPushGitLab() { s.root.push(forgeGitLab) }
+
+func (s *secretsSection) onLink() {
+	r := s.root
+
+	if a := r.selected(); a != nil {
+		r.appDlg.openEdit(a)
+	}
 }
 
 func (s *secretsSection) view(a *vault.App) giode.Element {

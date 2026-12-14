@@ -1,0 +1,8 @@
+package ui
+
+func (s *spaceSwitcher) bindControls() {
+	s.menu = <Menu style={{Background: "theme.raised", BorderRadius: 10}} hoverColor="theme.hover" />
+	s.trigger = <s.menu.Trigger>
+		            <Pressable content={s.face} label="Switch profile" />
+	            </s.menu.Trigger>
+}

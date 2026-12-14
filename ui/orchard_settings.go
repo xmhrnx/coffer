@@ -17,18 +17,19 @@ type orchardSettings struct {
 
 func newOrchardSettings(r *Root) *orchardSettings {
 	d := &orchardSettings{root: r}
-	d.connect = controls.NewPill("Connect Orchard", "link", controls.Quiet).Handle(d.create)
-	d.copy = controls.NewPill("Copy pairing code", "copy", controls.Quiet).Handle(d.copyInvitation)
-	d.cancel = controls.NewPill("Cancel pairing", "", controls.Quiet).Handle(d.cancelPairing)
-	d.disconnect = controls.NewPill("Disconnect", "", controls.Danger).Handle(func() { d.confirming = true })
-	d.keep = controls.NewPill("Keep connected", "", controls.Quiet).Handle(func() { d.confirming = false })
-	d.revoke = controls.NewPill("Disconnect Orchard", "", controls.Danger).Handle(func() {
-		if d.root.orchard.revoke() {
-			d.confirming = false
-			d.err = ""
-		}
-	})
+	d.bindControls()
 	return d
+}
+
+func (d *orchardSettings) onDisconnect() { d.confirming = true }
+
+func (d *orchardSettings) onKeep() { d.confirming = false }
+
+func (d *orchardSettings) onRevoke() {
+	if d.root.orchard.revoke() {
+		d.confirming = false
+		d.err = ""
+	}
 }
 
 func (d *orchardSettings) create() {

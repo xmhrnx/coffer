@@ -1,0 +1,5 @@
+package controls
+
+func (b *Pill) bindControls() {
+	b.PressableElement = <Pressable content={b.content} onPrimaryClick={b.onPress} label={b.label} />
+}

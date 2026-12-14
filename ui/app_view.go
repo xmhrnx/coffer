@@ -35,32 +35,37 @@ type appView struct {
 
 func newAppView(r *Root) *appView {
 	v := &appView{root: r}
-	v.scroll = giode.Scroll(v.content, giode.Styles{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, ThumbColor: "theme.border"}})
-	v.add = controls.NewPill("Add item", "plus", controls.Primary).Handle(func() {
-		if a := r.selected(); a != nil {
-			r.itemDlg.open(a)
-		}
-	})
-	v.addMore = controls.NewPill("Choose files…", "upload", controls.Quiet).Handle(func() {
-		if a := r.selected(); a != nil {
-			r.itemDlg.open(a)
-		}
-	})
-	v.edit = controls.NewIconButton("pencil", "Edit app").Handle(func() {
-		if a := r.selected(); a != nil {
-			r.appDlg.openEdit(a)
-		}
-	})
-	v.remove = controls.NewIconButton("trash", "Delete app").Dangerous().Handle(func() {
-		if a := r.selected(); a != nil {
-			r.deleteApp(a)
-		}
-	})
+	v.bindControls()
 	v.secrets = newSecretsSection(r)
-	v.first = controls.NewPill("Add your first app", "plus", controls.Primary).Large().Handle(func() { r.appDlg.openNew() })
 
 	return v
 }
+
+func (v *appView) onAdd() {
+	r := v.root
+
+	if a := r.selected(); a != nil {
+		r.itemDlg.open(a)
+	}
+}
+
+func (v *appView) onEdit() {
+	r := v.root
+
+	if a := r.selected(); a != nil {
+		r.appDlg.openEdit(a)
+	}
+}
+
+func (v *appView) onRemove() {
+	r := v.root
+
+	if a := r.selected(); a != nil {
+		r.deleteApp(a)
+	}
+}
+
+func (v *appView) onFirst() { v.root.appDlg.openNew() }
 
 // reset scrolls back to the top, for a newly selected app.
 func (v *appView) reset() { v.scroll.ScrollTo(0) }

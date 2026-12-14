@@ -1,0 +1,11 @@
+package ui
+
+import (
+	"time"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (r *Root) bindControls() {
+	r.toasts = <Toaster placement={giode.ToastBottomEnd} duration={3500 * time.Millisecond} max={3} />
+}

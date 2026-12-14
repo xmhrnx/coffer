@@ -1,0 +1,18 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+)
+
+func (d *exportDialog) bindControls() {
+	d.scope = <Input.Segmented styles={{Width: "fill", FontSize: 13}}>
+		          <option>Every profile</option>
+		          <option>Only this profile</option>
+	          </Input.Segmented>
+	d.pass = <Input.Text placeholder="At least 8 characters" style={theme.Field} password submit={d.submitForm} />
+	d.confirm = <Input.Text placeholder="The same again" style={theme.Field} password submit={d.submitForm} />
+	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} large={} handle={d.close} />
+	d.save = <controls.NewPill label="Export…" iconName="download" tone={controls.Primary} large={} handle={d.commit} />
+	<d.Dialog.Bind content={d.content} width={470} dismiss={d.close} />
+}

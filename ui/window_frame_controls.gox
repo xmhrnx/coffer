@@ -1,0 +1,10 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/platform"
+)
+
+func (f *windowFrame) bindControls() {
+	f.lock = <controls.NewIconButton iconName="lock" tip={"Lock now (" + platform.Shortcut("L") + ")"} handle={f.root.lockSoon} />
+}

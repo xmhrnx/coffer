@@ -26,15 +26,11 @@ const windowButtonsWidth = 78
 
 func newWindowFrame(r *Root) *windowFrame {
 	f := &windowFrame{root: r}
-	f.lock = controls.NewIconButton("lock", "Lock now ("+platform.Shortcut("L")+")").Handle(r.lockSoon)
+	f.bindControls()
 	if !platform.OverlayTitleBar {
 		return f
 	}
-	f.bar = giode.TitleBar(r.app, "Coffer", f.styles()).
-		Variant(giode.TitleBarMac).
-		TitlePlacement(giode.TitleBarTitleCenter).
-		Trailing(unlockedOnly{r, f.lock}).
-		Hide(giode.TitleBarMinimize, giode.TitleBarMaximize, giode.TitleBarClose)
+	f.bar = f.titleBar()
 
 	return f
 }

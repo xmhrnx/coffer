@@ -2,7 +2,6 @@ package ui
 
 import (
 	"coffer/internal/vault"
-	"coffer/ui/controls"
 	"coffer/ui/navigation"
 
 	"github.com/xmhrnx/giode/v2"
@@ -19,14 +18,14 @@ type appRow struct {
 
 func newAppRow(r *Root) *appRow {
 	row := &appRow{root: r}
-	row.issues = giode.Tooltip(controls.IssueDot(), "", giode.Styles{FontSize: 12})
-	row.PressableElement = giode.Pressable(row.content).OnPrimaryClick(func(giode.ClickEvent) {
-		if row.app != nil {
-			r.selectApp(row.app.ID)
-		}
-	})
-
+	row.bindControls()
 	return row
+}
+
+func (row *appRow) onPress(giode.ClickEvent) {
+	if row.app != nil {
+		row.root.selectApp(row.app.ID)
+	}
 }
 
 // with points the row at a, for this frame.

@@ -1,0 +1,24 @@
+package ui
+
+import (
+	"coffer/internal/keychain"
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+)
+
+func (d *itemDialog) bindControls() {
+	d.tabs = <Input.Segmented onChange={d.onTabsChange} styles={{Width: "fill", FontSize: 13}}>
+		         <option>File</option>
+		         <option>Password</option>
+	         </Input.Segmented>
+	d.pick = <Pressable content={d.dropZone} label="Choose a file" onPrimaryClick={d.onPick} />
+	d.name = <Input.Text placeholder="Taken from the file" style={theme.Field} submit={d.submitForm} />
+	d.password = <Input.Text placeholder="The password the .p12 was exported with" style={theme.MonoField} password onChange={d.onPasswordChange} submit={d.submitForm} />
+	d.keyID = <Input.Text placeholder="ABCDE12345" style={theme.MonoField} />
+	d.issuerID = <Input.Text placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" style={theme.MonoField} />
+	d.install = <Input.Checkbox label="Also install on this Mac and fix its trust" style={{Color: "theme.text", FontSize: 13}} setChecked={keychain.Supported()} />
+	d.secret = <Input.Text placeholder="Paste or type the secret" style={theme.MonoField} password submit={d.submitForm} />
+	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} large={} handle={d.close} />
+	d.add = <controls.NewPill label="Add to vault" iconName="lock" tone={controls.Primary} large={} handle={d.commit} />
+	<d.Dialog.Bind content={d.content} width={520} dismiss={d.close} />
+}

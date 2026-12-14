@@ -1,0 +1,21 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/theme"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *settingsDialog) bindControls() {
+	d.githubToken = <Input.Text placeholder="github_pat_…" style={theme.MonoField} password />
+	d.gitlabURL = <Input.Text placeholder="https://gitlab.com" style={theme.MonoField} />
+	d.gitlabToken = <Input.Text placeholder="glpat-…" style={theme.MonoField} password />
+	d.checkGitHub = <controls.NewPill label="Test" iconName="check" tone={controls.Quiet} handle={d.onCheckGitHub} />
+	d.checkGitLab = <controls.NewPill label="Test" iconName="check" tone={controls.Quiet} handle={d.onCheckGitLab} />
+	d.defaults = <controls.NewPill label="Reset to default" iconName="" tone={controls.Quiet} handle={d.resetDefaults} />
+	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} large={} handle={d.close} />
+	d.save = <controls.NewPill label="Save" iconName="check" tone={controls.Primary} large={} handle={d.commit} />
+	d.scroll = <Scroll content={d.content} style={{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}}} fitContent />
+	<d.Dialog.Bind width={856} dismiss={d.close} padding={giode.Inset{}} label="Settings">{d.scroll}</d.Dialog.Bind>
+}

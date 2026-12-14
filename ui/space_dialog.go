@@ -29,14 +29,11 @@ type spaceDialog struct {
 
 func newSpaceDialog(r *Root) *spaceDialog {
 	d := &spaceDialog{root: r}
-	d.name = giode.Input.Text("Work, a client's name…", theme.Field).Submit(func(string) { d.commit() })
-	d.remove = controls.NewPill("Delete profile", "trash", controls.Danger).Large().Handle(d.askRemove)
-	d.cancel = controls.NewPill("Cancel", "", controls.Quiet).Large().Handle(d.close)
-	d.save = controls.NewPill("Create profile", "check", controls.Primary).Large().Handle(d.commit)
-	d.Bind(d.content, theme.DialogPanel.With(giode.Styles{Width: 440}), d.close).Padding(giode.UniformInset(24))
-
+	d.bindControls()
 	return d
 }
+
+func (d *spaceDialog) submitForm(string) { d.commit() }
 
 func (d *spaceDialog) openNew() {
 	d.editing, d.err = nil, ""

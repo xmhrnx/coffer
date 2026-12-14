@@ -1,0 +1,19 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *repoDialog) bindControls() {
+	d.search = <Input.Text placeholder="Filter repositories" style={{
+		           Background: "transparent", BorderColor: "transparent", Color: "theme.text", FontSize: 13,
+		           Padding: "7 4",
+	           }} />
+	d.spin = <Spinner style={{Width: 16, Height: 16, Color: "theme.primary"}} />
+	d.list = <Scroll content={d.rows} style={{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}}} />
+	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} large={} handle={d.close} />
+	d.add = <controls.NewPill label="Add apps" iconName="plus" tone={controls.Primary} large={} handle={d.commit} />
+	<d.Dialog.Bind content={d.content} width={600} dismiss={d.close} />
+}

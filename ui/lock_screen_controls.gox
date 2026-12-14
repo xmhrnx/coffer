@@ -1,0 +1,5 @@
+package ui
+
+func (l *lockScreen) bindControls() {
+	l.unlock = <Pressable content={l.button} label="Unlock" onPrimaryClick={l.onUnlock} />
+}
