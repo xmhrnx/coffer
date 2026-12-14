@@ -1,0 +1,20 @@
+package ui
+
+import (
+	"coffer/ui/repository"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *repoDialog) content() giode.Element {
+	return <repository.Picker
+		       showTabs={len(d.kinds) > 1}
+		       count={d.count()}
+		       tabs={d.tabs}
+		       search={d.search}
+		       list={d.list}
+		       cancel={d.cancel}
+		       add={d.add}
+		       err={d.err}
+	       />
+}

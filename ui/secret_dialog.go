@@ -3,7 +3,6 @@ package ui
 import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
-	"coffer/ui/secrets"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -165,18 +164,5 @@ func (d *secretDialog) commit() {
 
 func (d *secretDialog) content() giode.Element {
 	choice := d.choice()
-	return secrets.Editor{
-		App:      d.app,
-		Editing:  d.editing,
-		Override: d.override,
-		IsText:   choice.source == vault.SourceText,
-		Random:   choice.random,
-		Name:     d.name,
-		Picker:   d.picker.view(),
-		Password: d.password.view(),
-		Value:    d.value,
-		Cancel:   d.cancel,
-		Save:     d.save,
-		Err:      d.err,
-	}.View()
+	return d.secretForm(choice)
 }

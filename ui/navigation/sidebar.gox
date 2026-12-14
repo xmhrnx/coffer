@@ -7,13 +7,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Sidebar struct {
-	Count                              int
-	Spaces, Search, Globals, FromRepos giode.Element
-	Add, List, Settings, Lock          giode.Element
-}
-
-func (s Sidebar) View() giode.Element {
+func Sidebar(s SidebarProps) giode.Element {
 	return <stack style={{
 		       Width: 272, Background: "theme.sidebar", Padding: "14 0 14 0",
 		       BorderColor: "theme.border",

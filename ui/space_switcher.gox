@@ -1,0 +1,11 @@
+package ui
+
+import (
+	"coffer/ui/navigation"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *spaceSwitcher) face(p giode.PressState) giode.Element {
+	return <navigation.Switcher p={p} sp={s.root.data} count={len(s.root.all.Spaces)} open={s.menu.Opened()} />
+}

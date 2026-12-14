@@ -27,8 +27,8 @@ certificates into the login Keychain is available on macOS only.
 
 ## Development
 
-Use Go 1.26.6. The Giode CLI is pinned in `go.mod`, so `go tool giode`
-uses the project's version. Run these commands from the repository root.
+Use Go 1.26.6. Giode and its bundled CLI share the version pinned in
+`go.mod`. Run these commands from the repository root.
 
 ```sh
 go tool giode run
@@ -44,8 +44,17 @@ compiled. The `demo` build tag uses sample data without opening a real vault.
 
 Start at [ui/app.gox](ui/app.gox) for the window and [ui/app.go](ui/app.go)
 for the controllers that own its state. Each `.gox` file defines one component.
-Keep event handling, storage and background work in Go. Giode compiles the
-views during builds, so leave generated Go files out of version control.
+Use named GOX props for components and handlers, `<visible>` for conditional
+children and `{...rows}` for prepared lists. Keep each view to a single GOX
+tree. Define persistent widgets once in the matching `*_controls.gox` file
+so inputs retain their state between frames. Keep prop types, list preparation,
+event handlers and storage in Go.
+
+For example, [app_dialog_controls.gox](ui/app_dialog_controls.gox) creates the
+fields, [app_dialog.gox](ui/app_dialog.gox) binds them to the editor and
+[detail/app_dialog.gox](ui/detail/app_dialog.gox) lays out the form.
+Giode compiles the views during builds, so leave generated Go files out of
+version control.
 
 | Folder under `ui/` | Contents |
 | --- | --- |

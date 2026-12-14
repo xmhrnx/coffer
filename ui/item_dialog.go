@@ -9,7 +9,6 @@ import (
 	"coffer/internal/keychain"
 	"coffer/internal/vault"
 	"coffer/ui/controls"
-	"coffer/ui/items"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -53,7 +52,10 @@ func newItemDialog(r *Root) *itemDialog {
 	return d
 }
 
-func (d *itemDialog) onTabsChange(i int) { d.mode = i; d.err = "" }
+func (d *itemDialog) onTabsChange(i int) {
+	d.mode = i
+	d.err = ""
+}
 
 func (d *itemDialog) onPick(giode.ClickEvent) { d.chooseFile() }
 
@@ -161,34 +163,4 @@ func (d *itemDialog) commit() {
 	if keychain.Supported() && d.mode == modeFile && (it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate) && d.install.Checked() {
 		r.installDlg.open(it, true)
 	}
-}
-
-func (d *itemDialog) dropZone(s giode.PressState) giode.Element {
-	return items.FilePicker{
-		Hovered:  s.Hovered,
-		Picked:   d.data != nil,
-		Verified: d.verified,
-		Kind:     d.kind,
-		FileName: d.fileName,
-		Preview:  d.preview,
-	}.View()
-}
-
-func (d *itemDialog) content() giode.Element {
-	return items.Editor{
-		App:      d.app,
-		Kind:     d.kind,
-		IsSecret: d.mode == modeSecret,
-		Tabs:     d.tabs,
-		Pick:     d.pick,
-		Secret:   d.secret,
-		Password: d.password,
-		KeyID:    d.keyID,
-		IssuerID: d.issuerID,
-		Install:  d.install,
-		Cancel:   d.cancel,
-		Add:      d.add,
-		Name:     d.name,
-		Err:      d.err,
-	}.View()
 }

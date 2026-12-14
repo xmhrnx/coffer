@@ -7,7 +7,6 @@ import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/format"
-	"coffer/ui/navigation"
 	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
@@ -113,18 +112,4 @@ func (d *spaceDialog) askRemove() {
 				}
 			})
 		})
-}
-
-func (d *spaceDialog) content() giode.Element {
-	return navigation.ProfileEditor{
-		Editing:   d.editing,
-		CanDelete: d.editing != nil && len(d.root.all.Spaces) > 1,
-		Color:     d.color,
-		Name:      d.name,
-		Swatches:  controls.Swatches(d, &d.color),
-		Remove:    d.remove,
-		Cancel:    d.cancel,
-		Save:      d.save,
-		Err:       d.err,
-	}.View()
 }

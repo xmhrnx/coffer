@@ -27,11 +27,12 @@ var Field = giode.Styles{
 	Padding:      giode.SymmetricInset(12, 9),
 }
 
-// card is the surface items and panels sit on.
+// Card is the surface items and panels sit on.
 var Card = giode.Styles{
 	Background:   "theme.surface",
 	BorderColor:  "theme.border",
 	BorderWidth:  1,
 	BorderRadius: 12,
 }
+
 var MonoField = Field.With(giode.Styles{FontFamily: MonoFont})

@@ -4,7 +4,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-// icon draws a registered icon at size dp.
+// Icon draws a registered icon at size dp.
 func Icon(name string, size int, color string) giode.Element {
-	return <giode.Icon style={{Width: size, Height: size, Color: color}} props={name} />
+	return <giode.Icon style={{Width: size, Height: size, Color: color}} name={name} />
 }

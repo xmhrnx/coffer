@@ -11,7 +11,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func Row(repo forge.Repo, app *vault.App, on bool, s giode.PressState) giode.Element {
+func RepoRow(repo forge.Repo, app *vault.App, on bool, s giode.PressState) giode.Element {
 	bg := ""
 
 	switch {

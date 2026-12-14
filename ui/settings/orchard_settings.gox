@@ -1,21 +1,12 @@
 package settings
 
 import (
-	"coffer/ui/controls"
 	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Orchard struct {
-	Paired, Pending, Writes, Confirming    bool
-	Offline                                error
-	Err                                    string
-	Connect                                *controls.Pill
-	Cancel, Copy, Keep, Revoke, Disconnect giode.Element
-}
-
-func (d Orchard) card(status, color, help string) giode.Element {
+func (d OrchardProps) card(status, color, help string) giode.Element {
 	return <stack style={settingsCard}>
 		       <row style={{Width: "fill", Align: "center", Justify: "space-between"}}>
 			       <text style={settingsTitle}>Orchard</text>

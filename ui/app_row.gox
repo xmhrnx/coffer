@@ -1,0 +1,11 @@
+package ui
+
+import (
+	"coffer/ui/navigation"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (row *appRow) content(s giode.PressState) giode.Element {
+	return <navigation.AppRow s={s} a={row.app} sp={row.root.data} selected={row.selected} tip={row.issues} />
+}

@@ -1,10 +1,20 @@
 package settings
 
 import (
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d Orchard) View() giode.Element {
+type OrchardProps struct {
+	Paired, Pending, Writes, Confirming    bool
+	Offline                                error
+	Err                                    string
+	Connect                                *controls.Pill
+	Cancel, Copy, Keep, Revoke, Disconnect giode.Element
+}
+
+func Orchard(d OrchardProps) giode.Element {
 	paired, pending := d.Paired, d.Pending
 	label := "Connect Orchard"
 	status := "Not connected"

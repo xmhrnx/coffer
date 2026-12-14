@@ -7,7 +7,6 @@ import (
 	"coffer/internal/keychain"
 	"coffer/internal/vault"
 	"coffer/ui/controls"
-	"coffer/ui/items"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -98,16 +97,4 @@ func (d *installDialog) start() {
 			}
 		})
 	}()
-}
-
-func (d *installDialog) content() giode.Element {
-	return items.Installer{
-		Item:    d.item,
-		Steps:   d.steps,
-		Running: d.running,
-		Done:    d.done,
-		Spin:    d.spin,
-		Install: d.install,
-		Close:   d.close,
-	}.View()
 }

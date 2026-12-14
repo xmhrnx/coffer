@@ -1,0 +1,19 @@
+package ui
+
+import (
+	"coffer/ui/secrets"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (p *valuePicker) option(i int, s giode.PressState, c secretChoice) giode.Element {
+	return <secrets.ChoiceRow
+		       hovered={s.Hovered}
+		       selected={i == p.selected}
+		       name={c.name}
+		       field={c.field}
+		       detail={c.detail}
+		       icon={c.icon}
+		       color={c.color}
+	       />
+}

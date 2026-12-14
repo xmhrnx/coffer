@@ -19,7 +19,7 @@ func Header(a *vault.App, add, edit, remove giode.Element) giode.Element {
 			       {add}
 		       </visible>
 		       <visible if={!a.IsGlobals()}>
-			       <box style={{BoxShadow: giode.BoxShadow{Y: 8, Blur: 22, Color: theme.AccentColor(a.Color) + "55"}, BorderRadius: 18}}>
+			       <box style={{BoxShadow: theme.AvatarShadow(a.Color), BorderRadius: 18}}>
 				       <controls.Avatar name={a.Name} color={a.Color} size={64} />
 			       </box>
 			       <stack style={{FlexGrow: 1, Gap: 8}}>

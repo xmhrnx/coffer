@@ -1,10 +1,22 @@
 package items
 
 import (
+	"coffer/internal/vault"
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (c Card) View() giode.Element {
+type CardProps struct {
+	Item                                     *vault.Item
+	Subtitle                                 string
+	Revealed                                 bool
+	Reveal                                   *controls.IconButton
+	Password, B64, Install, SaveFile, Remove giode.Element
+	KeyID, Issuer                            *controls.Pill
+}
+
+func Card(c CardProps) giode.Element {
 	it := c.Item
 	ks := Kinds[it.Kind]
 

@@ -38,7 +38,7 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 		sourceColor = "theme.danger"
 	}
 
-	row := secrets.Row{
+	row := secrets.RowProps{
 		Secret: e, Source: source, SourceColor: sourceColor,
 		Preview:  preview(e.Source, value, encodedSize),
 		CopyName: s.copyName, CopyValue: s.copyValue.SetDisabled(err != nil),
@@ -76,5 +76,5 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 		s.includeTip.SetContent(tip)
 		row.Include = s.includeTip
 	}
-	return row.View()
+	return secrets.SecretRow(row)
 }

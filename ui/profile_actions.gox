@@ -1,0 +1,10 @@
+package ui
+
+func (s *spaceSwitcher) addActions() {
+	<s.menu.Separator />
+	<s.menu.Item props={"New profile…", s.root.spaceDlg.openNew} />
+	<s.menu.Item props={"Edit this profile…", s.editProfile} />
+	<s.menu.Separator />
+	<s.menu.Item props={"Export…", s.root.exportDlg.open} />
+	<s.menu.Item props={"Import…", s.root.importDlg.open} />
+}

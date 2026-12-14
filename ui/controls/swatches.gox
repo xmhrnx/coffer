@@ -4,7 +4,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-// Swatches lets the user pick one of the accent colors for the given owner.
 func colorChoices(kids []giode.Element) giode.Element {
 	return <row style={{Gap: 6}}>
 		       {...kids}

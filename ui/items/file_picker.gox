@@ -8,14 +8,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-type FilePicker struct {
-	Hovered, Picked, Verified bool
-	Kind                      vault.Kind
-	FileName                  string
-	Preview                   *vault.Item
-}
-
-func (d FilePicker) picker(border string, ks kindStyle, detail string) giode.Element {
+func (d FilePickerProps) picker(border string, ks kindStyle, detail string) giode.Element {
 	return <box style={{Width: "fill", BorderRadius: 12, BorderWidth: 1, BorderColor: border, Background: "theme.field", Cursor: "pointer"}}>
 		       <visible if={!d.Picked}>
 			       <stack style={{Width: "fill", Align: "center", Padding: 22, Gap: 8}}>

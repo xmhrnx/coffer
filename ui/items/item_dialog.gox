@@ -8,16 +8,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Editor struct {
-	App                                                                 *vault.App
-	Kind                                                                vault.Kind
-	IsSecret                                                            bool
-	Tabs, Pick, Secret, Password, KeyID, IssuerID, Install, Cancel, Add giode.Element
-	Name                                                                *giode.InputElement
-	Err                                                                 string
-}
-
-func (d Editor) form(color, title string) giode.Element {
+func (d EditorProps) form(color, title string) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
 		       <controls.DialogHeader iconName="lock" color={color} title={title} subtitle="Encrypted in your vault the moment you add it" />
 		       {d.Tabs}

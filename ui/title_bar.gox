@@ -4,4 +4,14 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (f *windowFrame) titleBar() *giode.TitleBarElement { return <TitleBar window={f.root.app} title="Coffer" style={f.styles()} variant={giode.TitleBarMac} titlePlacement={giode.TitleBarTitleCenter} trailing={unlockedOnly{f.root, f.lock}} hide={giode.TitleBarMinimize, giode.TitleBarMaximize, giode.TitleBarClose} /> }
+func (f *windowFrame) titleBar() *giode.TitleBarElement {
+	return <TitleBar
+		       window={f.root.app}
+		       title="Coffer"
+		       style={f.styles()}
+		       variant={giode.TitleBarMac}
+		       titlePlacement={giode.TitleBarTitleCenter}
+		       trailing={unlockedOnly{f.root, f.lock}}
+		       hide={giode.TitleBarMinimize, giode.TitleBarMaximize, giode.TitleBarClose}
+	       />
+}

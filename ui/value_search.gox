@@ -1,0 +1,11 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (p *valuePicker) view() giode.Element {
+	return <controls.SearchableList search={p.filter} list={p.list} height={300} />
+}

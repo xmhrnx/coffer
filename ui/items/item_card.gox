@@ -8,16 +8,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Card struct {
-	Item                                     *vault.Item
-	Subtitle                                 string
-	Revealed                                 bool
-	Reveal                                   *controls.IconButton
-	Password, B64, Install, SaveFile, Remove giode.Element
-	KeyID, Issuer                            *controls.Pill
-}
-
-func (c Card) card(it *vault.Item, ks kindStyle) giode.Element {
+func (c CardProps) card(it *vault.Item, ks kindStyle) giode.Element {
 	return <stack style={theme.ItemCard}>
 		       <row style={{Width: "fill", Gap: 14, Align: "center", Wrap: "nowrap"}}>
 			       <box style={{

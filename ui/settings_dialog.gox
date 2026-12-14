@@ -1,0 +1,25 @@
+package ui
+
+import (
+	"coffer/ui/settings"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *settingsDialog) content() giode.Element {
+	return <settings.Page
+		       reason={d.reason}
+		       gitHubState={d.githubState}
+		       gitLabState={d.gitlabState}
+		       gitHubToken={d.githubToken}
+		       gitLabToken={d.gitlabToken}
+		       gitLabURL={d.gitlabURL}
+		       checkGitHub={d.checkGitHub}
+		       checkGitLab={d.checkGitLab}
+		       orchard={<d.orchard.view />}
+		       generator={<d.generator.view />}
+		       defaults={d.defaults}
+		       cancel={d.cancel}
+		       save={d.save}
+	       />
+}

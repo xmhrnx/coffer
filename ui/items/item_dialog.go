@@ -1,12 +1,22 @@
 package items
 
 import (
+	"coffer/internal/vault"
 	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d Editor) View() giode.Element {
+type EditorProps struct {
+	App                                                                 *vault.App
+	Kind                                                                vault.Kind
+	IsSecret                                                            bool
+	Tabs, Pick, Secret, Password, KeyID, IssuerID, Install, Cancel, Add giode.Element
+	Name                                                                *giode.InputElement
+	Err                                                                 string
+}
+
+func Editor(d EditorProps) giode.Element {
 	var title string
 	if d.App != nil {
 		title = "Add to " + d.App.Name
@@ -14,7 +24,7 @@ func (d Editor) View() giode.Element {
 
 	color := theme.Accents[0].From
 	if d.App != nil {
-		color = theme.AccentFor(d.App.Color).From
+		color = theme.AccentColor(d.App.Color)
 	}
 
 	if d.IsSecret {

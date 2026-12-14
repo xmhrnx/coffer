@@ -1,0 +1,21 @@
+package ui
+
+import (
+	"coffer/ui/navigation"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *sidebar) navigation(lock giode.Element) giode.Element {
+	return <navigation.Sidebar
+		       lock={lock}
+		       count={len(s.root.data.Apps)}
+		       spaces={<s.spaces.view />}
+		       search={s.search}
+		       globals={s.globals}
+		       fromRepos={s.fromRepos}
+		       add={s.add}
+		       list={s.list}
+		       settings={s.conns}
+	       />
+}

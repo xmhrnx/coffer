@@ -1,0 +1,19 @@
+package ui
+
+import (
+	"coffer/ui/secrets"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *profileDialog) profileForm(name, info string) giode.Element {
+	return <secrets.ProfilePicker
+		       count={len(d.picker.choices)}
+		       name={name}
+		       detail={info}
+		       subtitle={d.secret.Name + " · " + d.app.Name}
+		       list={<d.picker.view />}
+		       cancel={d.cancel}
+		       save={d.save}
+	       />
+}

@@ -1,0 +1,11 @@
+package ui
+
+import (
+	"coffer/ui/shell"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (l *lockScreen) button(s giode.PressState) giode.Element {
+	return <shell.UnlockButton s={s} method={l.method} waiting={l.root.cancelUnlock != nil} />
+}

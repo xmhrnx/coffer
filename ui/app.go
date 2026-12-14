@@ -83,6 +83,7 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	return r, nil
 }
 
+// View builds the window's contents for the current frame.
 func (r *Root) View() giode.Element {
 	giode.Shortcuts(
 		giode.Shortcut("Mod+L", r.lockSoon),

@@ -9,7 +9,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-// destinations shows where the app's secrets go, with the push buttons.
 func (s *secretsSection) targets(a *vault.App, global, blocked bool) giode.Element {
 	return <row style={{Width: "fill", Align: "center", Gap: 10, Padding: "12 16", Wrap: "nowrap", Background: "theme.raised", BorderRadii: "0 0 12 12"}}>
 		       <visible if={global}>

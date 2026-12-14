@@ -1,21 +1,13 @@
 package detail
 
 import (
-	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Editor struct {
-	Editing                                                               *vault.App
-	Color                                                                 int
-	Name, BundleID, TeamID, GitHub, GitLab, Notes, Swatches, Cancel, Save giode.Element
-	Err                                                                   string
-}
-
-func (d Editor) form(title, sub string) giode.Element {
+func (d EditorProps) form(title, sub string) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
 		       <controls.DialogHeader iconName="package" color={theme.AccentColor(d.Color)} title={title} subtitle={sub} />
 		       <controls.FormField label="Name">{d.Name}</controls.FormField>

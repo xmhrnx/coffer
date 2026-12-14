@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"coffer/ui/navigation"
-
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -50,14 +48,7 @@ func (s *spaceSwitcher) rebuild() {
 		m.RadioItem(sp.Name, func() bool { return r.data != nil && r.data.ID == id }, func() { r.switchSpace(id) })
 	}
 
-	m.Separator().
-		Item("New profile…", func() { r.spaceDlg.openNew() }).
-		Item("Edit this profile…", func() { r.spaceDlg.openEdit(r.data) }).
-		Separator().
-		Item("Export…", func() { r.exportDlg.open() }).
-		Item("Import…", func() { r.importDlg.open() })
+	s.addActions()
 }
 
-func (s *spaceSwitcher) face(p giode.PressState) giode.Element {
-	return navigation.Switcher(p, s.root.data, len(s.root.all.Spaces), s.menu.Opened())
-}
+func (s *spaceSwitcher) editProfile() { s.root.spaceDlg.openEdit(s.root.data) }

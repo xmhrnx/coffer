@@ -6,15 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Picker struct {
-	ShowTabs                   bool
-	Count                      int
-	Tabs, Search, List, Cancel giode.Element
-	Add                        *controls.Pill
-	Err                        string
-}
-
-func (d Picker) form() giode.Element {
+func (d PickerProps) form() giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
 		       <controls.DialogHeader iconName="git-branch" color="#A78BFA" title="Add apps from your repositories" subtitle="Each selected repository becomes an app. Coffer reads bundle and team IDs from its Xcode project." />
 		       <visible if={d.ShowTabs}>{d.Tabs}</visible>

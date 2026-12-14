@@ -1,0 +1,19 @@
+package ui
+
+import (
+	"coffer/ui/items"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *installDialog) content() giode.Element {
+	return <items.Installer
+		       item={d.item}
+		       steps={d.steps}
+		       running={d.running}
+		       done={d.done}
+		       spin={d.spin}
+		       install={d.install}
+		       close={d.close}
+	       />
+}

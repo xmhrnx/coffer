@@ -8,7 +8,6 @@ import (
 	"coffer/internal/forge"
 	"coffer/internal/vault"
 	"coffer/ui/controls"
-	"coffer/ui/settings"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -141,21 +140,3 @@ func (d *settingsDialog) commit() {
 }
 
 func (d *settingsDialog) resetDefaults() { d.generator.reset(vault.DefaultPasswordOptions()) }
-
-func (d *settingsDialog) content() giode.Element {
-	return settings.Page{
-		Reason:      d.reason,
-		GitHubState: d.githubState,
-		GitLabState: d.gitlabState,
-		GitHubToken: d.githubToken,
-		GitLabToken: d.gitlabToken,
-		GitLabURL:   d.gitlabURL,
-		CheckGitHub: d.checkGitHub,
-		CheckGitLab: d.checkGitLab,
-		Orchard:     d.orchard.view(),
-		Generator:   d.generator.view(),
-		Defaults:    d.defaults,
-		Cancel:      d.cancel,
-		Save:        d.save,
-	}.View()
-}

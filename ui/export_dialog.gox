@@ -1,0 +1,20 @@
+package ui
+
+import (
+	"coffer/ui/transfer"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *exportDialog) content() giode.Element {
+	return <transfer.Export
+		       count={len(d.root.all.Spaces)}
+		       profile={d.root.data.Name}
+		       scope={d.scope}
+		       pass={d.pass}
+		       confirm={d.confirm}
+		       cancel={d.cancel}
+		       save={d.save}
+		       err={d.err}
+	       />
+}

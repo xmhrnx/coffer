@@ -1,22 +1,12 @@
 package items
 
 import (
-	"coffer/internal/keychain"
-	"coffer/internal/vault"
 	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Installer struct {
-	Item           *vault.Item
-	Steps          []keychain.Step
-	Running, Done  bool
-	Spin           giode.Element
-	Install, Close *controls.Pill
-}
-
-func (d Installer) installation(name string, rows []giode.Element) giode.Element {
+func (d InstallerProps) installation(name string, rows []giode.Element) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
 		       <controls.DialogHeader iconName="shield" color="#F5B544" title="Install on this Mac" subtitle={name} />
 		       <visible if={len(rows) == 0 && !d.Running}>

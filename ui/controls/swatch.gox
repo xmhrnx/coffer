@@ -8,6 +8,6 @@ import (
 
 func colorSample(i int, ring string) giode.Element {
 	return <box style={{Padding: 3, BorderRadius: 99, BorderWidth: 2, BorderColor: ring, Cursor: "pointer"}}>
-		       <box style={{Width: 24, Height: 24, BorderRadius: 12, BackgroundGradient: theme.Accents[i].Gradient(135)}} />
+		       <box style={{Width: 24, Height: 24, BorderRadius: 12, BackgroundGradient: theme.Gradient(i)}} />
 	       </box>
 }

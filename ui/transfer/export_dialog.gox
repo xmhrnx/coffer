@@ -6,15 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Export struct {
-	Count                       int
-	Profile                     string
-	Scope                       *giode.SegmentedElement
-	Pass, Confirm, Cancel, Save giode.Element
-	Err                         string
-}
-
-func (d Export) form(several bool, sub string) giode.Element {
+func (d ExportProps) form(several bool, sub string) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
 		       <controls.DialogHeader iconName="download" color="#34D399" title="Export" subtitle={sub} />
 		       <visible if={several}>{d.Scope}</visible>

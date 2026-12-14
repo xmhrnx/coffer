@@ -1,0 +1,25 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/detail"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *appDialog) content() giode.Element {
+	return <detail.Editor
+		       editing={d.editing}
+		       color={d.color}
+		       name={d.name}
+		       bundleID={d.bundleID}
+		       teamID={d.teamID}
+		       gitHub={d.github}
+		       gitLab={d.gitlab}
+		       notes={d.notes}
+		       swatches={<controls.Swatches owner={d} color={&d.color} />}
+		       cancel={d.cancel}
+		       save={d.save}
+		       err={d.err}
+	       />
+}

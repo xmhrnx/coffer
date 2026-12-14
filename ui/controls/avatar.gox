@@ -3,7 +3,6 @@ package controls
 import (
 	"coffer/ui/theme"
 
-	"gioui.org/unit"
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -17,7 +16,7 @@ func Avatar(name string, color, size int) giode.Element {
 		       Justify:            "center",
 	       }}>
 		       <text style={{
-			       Color: "#FFFFFF", FontSize: unit.Sp(float32(size) * 0.38), FontWeight: "bold",
+			       Color: "#FFFFFF", FontSize: float32(size) * 0.38, FontWeight: "bold",
 		       }}>{initials(name)}</text>
 	       </box>
 }

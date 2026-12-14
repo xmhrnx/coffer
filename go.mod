@@ -4,7 +4,7 @@ go 1.26.6
 
 require (
 	gioui.org v0.10.2
-	github.com/xmhrnx/giode/v2 v2.0.22-alpha.1
+	github.com/xmhrnx/giode/v2 v2.0.23-alpha.1
 	golang.org/x/crypto v0.59.0
 	software.sslmate.com/src/go-pkcs12 v0.7.4
 )

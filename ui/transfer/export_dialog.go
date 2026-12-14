@@ -6,7 +6,15 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d Export) View() giode.Element {
+type ExportProps struct {
+	Count                       int
+	Profile                     string
+	Scope                       *giode.SegmentedElement
+	Pass, Confirm, Cancel, Save giode.Element
+	Err                         string
+}
+
+func Export(d ExportProps) giode.Element {
 	several := d.Count > 1
 	sub := "All " + format.Count(d.Count, "profile")
 

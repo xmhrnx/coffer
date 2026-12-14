@@ -1,0 +1,11 @@
+package ui
+
+import (
+	"coffer/ui/shell"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (l *lockScreen) view() giode.Element {
+	return <shell.Lock method={l.method} lockErr={l.root.lockErr} unlock={l.unlock} />
+}

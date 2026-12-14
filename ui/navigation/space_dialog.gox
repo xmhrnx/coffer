@@ -1,22 +1,13 @@
 package navigation
 
 import (
-	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-type ProfileEditor struct {
-	Editing                              *vault.Space
-	CanDelete                            bool
-	Color                                int
-	Name, Swatches, Remove, Cancel, Save giode.Element
-	Err                                  string
-}
-
-func (d ProfileEditor) form(title, sub string) giode.Element {
+func (d ProfileEditorProps) form(title, sub string) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
 		       <controls.DialogHeader iconName="users" color={theme.AccentColor(d.Color)} title={title} subtitle={sub} />
 		       <controls.FormField label="Name">{d.Name}</controls.FormField>

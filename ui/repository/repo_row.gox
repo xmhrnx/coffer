@@ -9,7 +9,7 @@ import (
 )
 
 func entry(repo forge.Repo, app *vault.App, on bool, sub string, st giode.Styles) giode.Element {
-	return <giode.Row style={st}>
+	return <row style={st}>
 		       <visible if={app != nil}>
 			       <box style={{Width: 16}} />
 		       </visible>
@@ -22,10 +22,10 @@ func entry(repo forge.Repo, app *vault.App, on bool, sub string, st giode.Styles
 			       </box>
 		       </visible>
 		       <stack style={{FlexGrow: 1, Width: "fill", Gap: 2}}>
-			       <giode.Row style={{Gap: 6, Align: "center"}}>
+			       <row style={{Gap: 6, Align: "center"}}>
 				       <text style={{Color: "theme.text", FontSize: 13, FontWeight: "semibold"}}>{repo.Path}</text>
 				       <PrivacyIcon private={repo.Private} />
-			       </giode.Row>
+			       </row>
 			       <visible if={sub != ""}>
 				       <text style={{Color: "theme.muted", FontSize: 11.5, MaxLines: 1, TextOverflow: "ellipsis"}}>{sub}</text>
 			       </visible>
@@ -33,5 +33,5 @@ func entry(repo forge.Repo, app *vault.App, on bool, sub string, st giode.Styles
 		       <visible if={app != nil}>
 			       <controls.Tag text={"added · " + app.Name} color="theme.faint" />
 		       </visible>
-	       </giode.Row>
+	       </row>
 }

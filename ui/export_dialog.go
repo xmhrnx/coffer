@@ -9,7 +9,6 @@ import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/format"
-	"coffer/ui/transfer"
 
 	"github.com/xmhrnx/giode/v2"
 	"github.com/xmhrnx/giode/v2/system/files"
@@ -140,17 +139,4 @@ func (d *exportDialog) commit() {
 			}
 		})
 	}()
-}
-
-func (d *exportDialog) content() giode.Element {
-	return transfer.Export{
-		Count:   len(d.root.all.Spaces),
-		Profile: d.root.data.Name,
-		Scope:   d.scope,
-		Pass:    d.pass,
-		Confirm: d.confirm,
-		Cancel:  d.cancel,
-		Save:    d.save,
-		Err:     d.err,
-	}.View()
 }

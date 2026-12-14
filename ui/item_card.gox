@@ -1,0 +1,23 @@
+package ui
+
+import (
+	"coffer/ui/items"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (c *itemCard) card() giode.Element {
+	return <items.Card
+		       item={c.item}
+		       subtitle={c.subtitle()}
+		       revealed={c.revealed}
+		       reveal={c.reveal}
+		       password={c.password}
+		       b64={c.b64}
+		       install={c.install}
+		       saveFile={c.saveFile}
+		       remove={c.remove}
+		       keyID={c.keyID}
+		       issuer={c.issuer}
+	       />
+}

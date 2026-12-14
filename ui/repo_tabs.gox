@@ -4,4 +4,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d *repoDialog) serviceTabs(labels []string) *giode.SegmentedElement { return <Input.Segmented options={labels} onChange={d.onTabsChange} styles={{Width: "fill", FontSize: 13}} /> }
+func (d *repoDialog) serviceTabs(labels []string) *giode.SegmentedElement {
+	return <Input.Segmented options={labels} onChange={d.onTabsChange} styles={{Width: "fill", FontSize: 13}} />
+}

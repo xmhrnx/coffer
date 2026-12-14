@@ -132,3 +132,30 @@ func TestDismissClearsSettings(t *testing.T) {
 		t.Fatalf("Escape must close Settings, clear credentials and cancel token checks (open %v)", d.Opened())
 	}
 }
+
+func TestItemDialogTabBindings(t *testing.T) {
+	r, a := testWindow(t)
+	var router input.Router
+	d := r.itemDlg
+	d.open(a)
+	defer d.close()
+
+	d.name.SetText("Signing password")
+	d.err = "Choose a file"
+	d.tabs.Choose(modeSecret)
+	labels := renderWindow(r, &router)
+	if _, visible := labels["Choose a file"]; visible || d.mode != modeSecret || d.err != "" {
+		t.Fatal("the Password tab should hide the file picker and clear the file error")
+	}
+	d.secret.SetText("sample")
+	d.tabs.Choose(modeFile)
+	labels = renderWindow(r, &router)
+	if _, visible := labels["Choose a file"]; !visible {
+		t.Fatal("the File tab should restore the file picker")
+	}
+	d.tabs.Choose(modeSecret)
+	renderWindow(r, &router)
+	if d.name.Text() != "Signing password" || d.secret.Text() != "sample" {
+		t.Fatal("switching tabs should preserve the fields until the dialog closes")
+	}
+}

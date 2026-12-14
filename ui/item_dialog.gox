@@ -1,0 +1,26 @@
+package ui
+
+import (
+	"coffer/ui/items"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *itemDialog) content() giode.Element {
+	return <items.Editor
+		       app={d.app}
+		       kind={d.kind}
+		       isSecret={d.mode == modeSecret}
+		       tabs={d.tabs}
+		       pick={d.pick}
+		       secret={d.secret}
+		       password={d.password}
+		       keyID={d.keyID}
+		       issuerID={d.issuerID}
+		       install={d.install}
+		       cancel={d.cancel}
+		       add={d.add}
+		       name={d.name}
+		       err={d.err}
+	       />
+}

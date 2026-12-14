@@ -6,6 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
+// plan lists what importing adds and replaces.
 func plan(all *vault.Data, spaces []*vault.Space) giode.Element {
 	rows := []giode.Element{}
 	replacing := 0

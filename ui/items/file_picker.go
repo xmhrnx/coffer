@@ -1,10 +1,19 @@
 package items
 
 import (
+	"coffer/internal/vault"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d FilePicker) View() giode.Element {
+type FilePickerProps struct {
+	Hovered, Picked, Verified bool
+	Kind                      vault.Kind
+	FileName                  string
+	Preview                   *vault.Item
+}
+
+func FilePicker(d FilePickerProps) giode.Element {
 	border := "theme.border"
 	if d.Hovered {
 		border = "theme.primary"

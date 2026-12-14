@@ -2,7 +2,6 @@ package ui
 
 import (
 	"coffer/ui/platform"
-	"coffer/ui/shell"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -35,9 +34,5 @@ func (l *lockScreen) screen() giode.Element {
 		giode.AfterLayout(l.root.Unlock)
 	}
 
-	return shell.Lock(l.method, l.root.lockErr, l.unlock)
-}
-
-func (l *lockScreen) button(s giode.PressState) giode.Element {
-	return shell.UnlockButton(s, l.method, l.root.cancelUnlock != nil)
+	return l.view()
 }

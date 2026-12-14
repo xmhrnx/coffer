@@ -1,6 +1,8 @@
 package transfer
 
 import (
+	"fmt"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -10,5 +12,5 @@ func FilePicker(s giode.PressState, name string, size int, picked bool) giode.El
 		border = "theme.primary"
 	}
 
-	return picker(border, name, size, picked)
+	return picker(border, name, fmt.Sprintf("%.1f KB", float64(size)/1024), picked)
 }

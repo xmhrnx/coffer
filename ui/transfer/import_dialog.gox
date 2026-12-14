@@ -1,21 +1,12 @@
 package transfer
 
 import (
-	"coffer/internal/vault"
 	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-type Import struct {
-	Vault                    *vault.Data
-	Spaces                   []*vault.Space
-	Picked                   bool
-	Pick, Pass, Cancel, Next giode.Element
-	Err                      string
-}
-
-func (d Import) View() giode.Element {
+func Import(d ImportProps) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
 		       <controls.DialogHeader iconName="upload" color="#7C83FF" title="Import" subtitle="Profiles exported from Coffer on another computer" />
 		       <visible if={d.Spaces == nil}>

@@ -176,16 +176,3 @@ func (d *importDialog) commit() {
 func (d *importDialog) fileZone(s giode.PressState) giode.Element {
 	return transfer.FilePicker(s, d.fileName, len(d.file), d.file != nil)
 }
-
-func (d *importDialog) content() giode.Element {
-	return transfer.Import{
-		Vault:  d.root.all,
-		Spaces: d.spaces,
-		Picked: d.file != nil,
-		Pick:   d.pick,
-		Pass:   d.pass,
-		Cancel: d.cancel,
-		Next:   d.next,
-		Err:    d.err,
-	}.View()
-}

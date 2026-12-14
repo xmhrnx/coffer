@@ -112,17 +112,5 @@ func (c *itemCard) export() {
 
 func (c *itemCard) with(a *vault.App, it *vault.Item) giode.Element {
 	c.app, c.item = a, it
-	return items.Card{
-		Item:     c.item,
-		Subtitle: c.subtitle(),
-		Revealed: c.revealed,
-		Reveal:   c.reveal,
-		Password: c.password,
-		B64:      c.b64,
-		Install:  c.install,
-		SaveFile: c.saveFile,
-		Remove:   c.remove,
-		KeyID:    c.keyID,
-		Issuer:   c.issuer,
-	}.View()
+	return c.card()
 }

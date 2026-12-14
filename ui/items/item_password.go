@@ -8,7 +8,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (c Card) passwordRow() giode.Element {
+func (c CardProps) passwordRow() giode.Element {
 	shown := strings.Repeat("•", min(len([]rune(c.Item.Password)), 18))
 
 	eye, tip := "eye", "Show password"

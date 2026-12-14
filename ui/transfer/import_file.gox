@@ -1,8 +1,6 @@
 package transfer
 
 import (
-	"fmt"
-
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/theme"
@@ -10,13 +8,13 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func picker(border, name string, size int, picked bool) giode.Element {
+func picker(border, name, size string, picked bool) giode.Element {
 	return <box style={{Width: "fill", BorderRadius: 12, BorderWidth: 1, BorderColor: border, Background: "theme.field", Cursor: "pointer"}}>
 		       <visible if={!picked}>
 			       <stack style={{Width: "fill", Align: "center", Padding: 22, Gap: 8}}>
 				       <controls.Icon name="upload" size={24} color="theme.primary" />
 				       <text style={{Color: "theme.text", FontSize: 14, FontWeight: "semibold"}}>Choose an export file…</text>
-				       <text style={theme.MutedText}>{vault.ExportExt + " — or drop it on the window"}</text>
+				       <text style={theme.MutedText}>{vault.ExportExt} — or drop it on the window</text>
 			       </stack>
 		       </visible>
 		       <visible if={picked}>
@@ -29,7 +27,7 @@ func picker(border, name string, size int, picked bool) giode.Element {
 				       </box>
 				       <stack style={{FlexGrow: 1, Gap: 3}}>
 					       <text style={{Color: "theme.text", FontSize: 13.5, FontWeight: "semibold", TextOverflow: "ellipsis"}}>{name}</text>
-					       <text style={{Color: "theme.muted", FontSize: 12}}>{fmt.Sprintf("Encrypted · %.1f KB", float64(size)/1024)}</text>
+					       <text style={{Color: "theme.muted", FontSize: 12}}>Encrypted · {size}</text>
 				       </stack>
 				       <text style={{Color: "theme.primary", FontSize: 12.5, FontWeight: "medium"}}>Change</text>
 			       </row>

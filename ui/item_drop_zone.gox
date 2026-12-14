@@ -1,0 +1,18 @@
+package ui
+
+import (
+	"coffer/ui/items"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *itemDialog) dropZone(s giode.PressState) giode.Element {
+	return <items.FilePicker
+		       hovered={s.Hovered}
+		       picked={d.data != nil}
+		       verified={d.verified}
+		       kind={d.kind}
+		       fileName={d.fileName}
+		       preview={d.preview}
+	       />
+}

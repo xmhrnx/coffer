@@ -1,0 +1,22 @@
+package ui
+
+import (
+	"coffer/ui/controls"
+	"coffer/ui/navigation"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (d *spaceDialog) content() giode.Element {
+	return <navigation.ProfileEditor
+		       editing={d.editing}
+		       canDelete={d.editing != nil && len(d.root.all.Spaces) > 1}
+		       color={d.color}
+		       name={d.name}
+		       swatches={<controls.Swatches owner={d} color={&d.color} />}
+		       remove={d.remove}
+		       cancel={d.cancel}
+		       save={d.save}
+		       err={d.err}
+	       />
+}

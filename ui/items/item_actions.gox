@@ -7,7 +7,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (c Card) actions() giode.Element {
+func (c CardProps) actions() giode.Element {
 	return <row style={{Width: "fill", Align: "center", Justify: "space-between", Wrap: "nowrap"}}>
 		       <row style={{Gap: 8, Align: "center"}}>
 			       <visible if={len(c.Item.Data) > 0}>{c.B64}</visible>

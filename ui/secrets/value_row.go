@@ -4,7 +4,12 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (p ChoiceRow) View() giode.Element {
+type ChoiceRowProps struct {
+	Hovered, Selected                bool
+	Name, Field, Detail, Icon, Color string
+}
+
+func ChoiceRow(p ChoiceRowProps) giode.Element {
 	bg := ""
 
 	switch {

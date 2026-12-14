@@ -4,7 +4,6 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-// plan lists what importing adds and replaces.
 func summary(rows []giode.Element, note string) giode.Element {
 	return <stack style={{Width: "fill", Gap: 12}}>
 		       <stack style={{Width: "fill", Gap: 1, BorderRadius: 12, BorderWidth: 1, BorderColor: "theme.border", Background: "theme.field", Overflow: "hidden"}}>

@@ -8,7 +8,6 @@ import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 	"coffer/ui/items"
-	"coffer/ui/secrets"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -102,13 +101,6 @@ func (d *profileDialog) content() giode.Element {
 		name = d.picker.choices[0].name
 		info = d.picker.choices[0].detail
 	}
-	return secrets.ProfilePicker{
-		Count:    len(d.picker.choices),
-		Name:     name,
-		Detail:   info,
-		Subtitle: d.secret.Name + " · " + d.app.Name,
-		List:     d.picker.view(),
-		Cancel:   d.cancel,
-		Save:     d.save.SetDisabled(d.picker.selected < 0),
-	}.View()
+	d.save.SetDisabled(d.picker.selected < 0)
+	return d.profileForm(name, info)
 }

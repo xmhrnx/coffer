@@ -6,6 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
+// destinations shows where the app's secrets go, with the push buttons.
 func (s *secretsSection) destinations(a *vault.App) giode.Element {
 	global := a.IsGlobals()
 	blocked := !global && len(s.root.data.PendingProfileSecrets(a)) > 0

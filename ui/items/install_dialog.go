@@ -1,10 +1,22 @@
 package items
 
 import (
+	"coffer/internal/keychain"
+	"coffer/internal/vault"
+	"coffer/ui/controls"
+
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d Installer) View() giode.Element {
+type InstallerProps struct {
+	Item           *vault.Item
+	Steps          []keychain.Step
+	Running, Done  bool
+	Spin           giode.Element
+	Install, Close *controls.Pill
+}
+
+func Installer(d InstallerProps) giode.Element {
 	name := ""
 	if d.Item != nil {
 		name = d.Item.Name

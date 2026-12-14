@@ -31,3 +31,10 @@ func AccentFor(i int) Accent {
 func (a Accent) Gradient(angle float32) *giode.LinearGradient {
 	return giode.Linear(angle, a.From, a.To)
 }
+
+func AccentColor(i int) string             { return AccentFor(i).From }
+func Gradient(i int) *giode.LinearGradient { return AccentFor(i).Gradient(135) }
+
+func AvatarShadow(color int) giode.BoxShadow {
+	return giode.BoxShadow{Y: 8, Blur: 22, Color: AccentColor(color) + "55"}
+}

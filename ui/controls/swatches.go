@@ -6,6 +6,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
+// Swatches lets the user pick one of the accent colors for the given owner.
 func Swatches(owner any, color *int) giode.Element {
 	kids := make([]giode.Element, len(theme.Accents))
 	for i := range theme.Accents {

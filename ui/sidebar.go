@@ -3,7 +3,6 @@ package ui
 import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
-	"coffer/ui/navigation"
 	"coffer/ui/platform"
 
 	"github.com/xmhrnx/giode/v2"
@@ -41,25 +40,11 @@ func (s *sidebar) onGlobals(giode.ClickEvent) { s.root.selectApp(vault.GlobalsID
 
 func (s *sidebar) onConns() { s.root.settingsDlg.open("") }
 
-func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
-	return navigation.GlobalsRow(p, s.root.data, s.root.selectedID == vault.GlobalsID, s.gIssues)
-}
-
 func (s *sidebar) view() giode.Element {
 	var lock giode.Element
 	if !platform.OverlayTitleBar {
 		lock = s.root.frame.lock
 	}
 
-	return navigation.Sidebar{
-		Lock:      lock,
-		Count:     len(s.root.data.Apps),
-		Spaces:    s.spaces.view(),
-		Search:    s.search,
-		Globals:   s.globals,
-		FromRepos: s.fromRepos,
-		Add:       s.add,
-		List:      s.list,
-		Settings:  s.conns,
-	}.View()
+	return s.navigation(lock)
 }

@@ -1,9 +1,6 @@
 package ui
 
 import (
-	"coffer/ui/controls"
-	"coffer/ui/secrets"
-
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -43,10 +40,6 @@ func (p *valuePicker) choice() secretChoice {
 	return p.choices[0]
 }
 
-func (p *valuePicker) view() giode.Element {
-	return controls.SearchableList(p.filter, p.list, 300)
-}
-
 func (p *valuePicker) pick(i int) {
 	p.selected = i
 	if p.onChange != nil {
@@ -59,13 +52,5 @@ func (p *valuePicker) row(i int, s giode.PressState) giode.Element {
 		return nil
 	}
 	c := p.choices[i]
-	return secrets.ChoiceRow{
-		Hovered:  s.Hovered,
-		Selected: i == p.selected,
-		Name:     c.name,
-		Field:    c.field,
-		Detail:   c.detail,
-		Icon:     c.icon,
-		Color:    c.color,
-	}.View()
+	return p.option(i, s, c)
 }

@@ -1,0 +1,12 @@
+package ui
+
+import (
+	"coffer/internal/vault"
+	"coffer/ui/navigation"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func (s *sidebar) globalsRow(p giode.PressState) giode.Element {
+	return <navigation.GlobalsRow p={p} sp={s.root.data} selected={s.root.selectedID == vault.GlobalsID} tip={s.gIssues} />
+}
