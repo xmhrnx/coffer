@@ -16,35 +16,18 @@ type Installer struct {
 	Install, Close *controls.Pill
 }
 
-func (d Installer) View() giode.Element {
-	name := ""
-	if d.Item != nil {
-		name = d.Item.Name
-	}
-
-	rows := make([]giode.Element, 0, len(d.Steps))
-	for _, step := range d.Steps {
-		rows = append(rows, stepRow(step))
-	}
-
-	label := "Install & fix trust"
-	if d.Done {
-		label = "Run again"
-	}
-
-	d.Install.Set(label, "shield").SetDisabled(d.Running)
-	d.Close.SetDisabled(d.Running)
+func (d Installer) installation(name string, rows []giode.Element) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {controls.DialogHeader("shield", "#F5B544", "Install on this Mac", name)}
+		       <controls.DialogHeader iconName="shield" color="#F5B544" title="Install on this Mac" subtitle={name} />
 		       <visible if={len(rows) == 0 && !d.Running}>
-			       <text style={{Color: "theme.muted", FontSize: 13, LineHeight: 19}} props={"Certificates brought over from another Mac show as “not trusted” when this Mac lacks the Apple intermediate " +
+			       <text style={{Color: "theme.muted", FontSize: 13, LineHeight: 19}}>{"Certificates brought over from another Mac show as “not trusted” when this Mac lacks the Apple intermediate " +
 				       "certificate that issued them, or when someone set a manual trust override. Coffer imports the certificate " +
 				       "into your login keychain with access for codesign, adds the matching Apple intermediate (checked against the " +
-				       "certificate's signature), clears manual overrides and confirms codesign accepts it."} />
+				       "certificate's signature), clears manual overrides and confirms codesign accepts it."}</text>
 		       </visible>
 		       <visible if={len(rows) > 0 || d.Running}>
 			       <stack style={{
-				       Width: "fill", Gap: 12, Padding: giode.UniformInset(14), BorderRadius: 12,
+				       Width: "fill", Gap: 12, Padding: 14, BorderRadius: 12,
 				       Background: "theme.field", BorderWidth: 1, BorderColor: "theme.border",
 			       }}>
 				       {...rows}
@@ -56,6 +39,6 @@ func (d Installer) View() giode.Element {
 				       </visible>
 			       </stack>
 		       </visible>
-		       {controls.DialogActions(d.Close, d.Install)}
+		       <controls.DialogActions cancel={d.Close} submit={d.Install} />
 	       </stack>
 }

@@ -82,3 +82,16 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 
 	return r, nil
 }
+
+func (r *Root) View() giode.Element {
+	giode.Shortcuts(
+		giode.Shortcut("Mod+L", r.lockSoon),
+		giode.Shortcut("Mod+N", func() {
+			if r.data != nil {
+				r.appDlg.openNew()
+			}
+		}),
+	)
+
+	return r.window()
+}

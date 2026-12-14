@@ -1,38 +1,25 @@
 package navigation
 
 import (
-	"fmt"
-
 	"coffer/internal/vault"
 	"coffer/ui/controls"
-	"coffer/ui/format"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-func Switcher(p giode.PressState, sp *vault.Space, count int, open bool) giode.Element {
-	bg := "theme.raised"
-	if p.Hovered || open {
-		bg = "theme.hover"
-	}
-
-	sub := format.Count(len(sp.Apps), "app")
-	if n := count; n > 1 {
-		sub += fmt.Sprintf(" · %d profiles", n)
-	}
-
+func switcherFace(sp *vault.Space, bg, sub string) giode.Element {
 	return <row style={{
-		       Width: "fill", Align: "center", Gap: 10, Wrap: "nowrap", Padding: giode.SymmetricInset(10, 8),
+		       Width: "fill", Align: "center", Gap: 10, Wrap: "nowrap", Padding: "8 10",
 		       BorderRadius: 10, Background: bg, BorderWidth: 1, BorderColor: "theme.border", Cursor: "pointer",
 	       }}>
-		       {controls.Avatar(sp.Name, sp.Color, 28)}
+		       <controls.Avatar name={sp.Name} color={sp.Color} size={28} />
 		       <stack style={{FlexGrow: 1, Gap: 1}}>
 			       <text style={{
-				       Color: "theme.text", FontSize: 13.5, FontWeight: giode.FontWeightSemiBold,
-				       MaxLines: 1, TextOverflow: giode.TextOverflowEllipsis,
-			       }} props={sp.Name} />
-			       <text style={{Color: "theme.faint", FontSize: 11}} props={sub} />
+				       Color: "theme.text", FontSize: 13.5, FontWeight: "semibold",
+				       MaxLines: 1, TextOverflow: "ellipsis",
+			       }}>{sp.Name}</text>
+			       <text style={{Color: "theme.faint", FontSize: 11}}>{sub}</text>
 		       </stack>
-		       {controls.Icon("chevrons-up-down", 15, "theme.faint")}
+		       <controls.Icon name="chevrons-up-down" size={15} color="theme.faint" />
 	       </row>
 }

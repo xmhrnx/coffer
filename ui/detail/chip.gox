@@ -9,10 +9,10 @@ import (
 
 func chip(iconName, text string) giode.Element {
 	return <row style={{
-		       Gap: 6, Align: "center", Padding: giode.SymmetricInset(9, 4), BorderRadius: 7,
+		       Gap: 6, Align: "center", Padding: "4 9", BorderRadius: 7,
 		       Background: "theme.raised", BorderWidth: 1, BorderColor: "theme.border",
 	       }}>
-		       {controls.Icon(iconName, 13, "theme.faint")}
-		       <text style={{Color: "theme.muted", FontSize: 12, FontFamily: theme.MonoFont}} props={text} />
+		       <controls.Icon name={iconName} size={13} color="theme.faint" />
+		       <text style={{Color: "theme.muted", FontSize: 12, FontFamily: theme.MonoFont}}>{text}</text>
 	       </row>
 }

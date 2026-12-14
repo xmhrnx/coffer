@@ -1,0 +1,9 @@
+package controls
+
+import (
+	"github.com/xmhrnx/giode/v2"
+)
+
+func Rule() giode.Element {
+	return <box style={{Width: "fill", Height: 1, Background: "theme.border"}} />
+}

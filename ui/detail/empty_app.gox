@@ -10,16 +10,16 @@ import (
 
 func Empty(a *vault.App, addMore giode.Element) giode.Element {
 	return <stack style={{
-		       Width: "fill", Align: "center", Gap: 10, Padding: giode.UniformInset(40),
+		       Width: "fill", Align: "center", Gap: 10, Padding: 40,
 		       BorderRadius: 14, BorderWidth: 1, BorderColor: "theme.border", Background: "theme.surface",
 	       }}>
 		       <box style={{
-			       Width: 52, Height: 52, BorderRadius: 14, Background: giode.Mix(theme.AccentFor(a.Color).From, "theme.surface", 0.15),
+			       Width: 52, Height: 52, BorderRadius: 14, Background: giode.Mix(theme.AccentColor(a.Color), "theme.surface", 0.15),
 			       Align: "center", Justify: "center",
 		       }}>
-			       {controls.Icon("upload", 24, theme.AccentFor(a.Color).From)}
+			       <controls.Icon name="upload" size={24} color={theme.AccentColor(a.Color)} />
 		       </box>
-		       <text style={{Color: "theme.text", FontSize: 15, FontWeight: giode.FontWeightSemiBold}}>Drop signing files here</text>
+		       <text style={{Color: "theme.text", FontSize: 15, FontWeight: "semibold"}}>Drop signing files here</text>
 		       <text style={theme.MutedText}>.mobileprovision · .provisionprofile · .p12 · .cer · .p8 — or add a password</text>
 		       <box style={{Height: 4}} />
 		       {addMore}

@@ -1,29 +1,23 @@
 package items
 
 import (
-	"coffer/internal/keychain"
 	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-func stepRow(s keychain.Step) giode.Element {
-	mark, color, detail := "check", "theme.success", s.Detail
-	if s.Err != nil {
-		mark, color, detail = "x", "theme.danger", s.Err.Error()
-	}
-
+func step(mark, color, title, detail string) giode.Element {
 	return <row style={{Gap: 10, Align: "start", Wrap: "nowrap", Width: "fill"}}>
 		       <box style={{
 			       Width: 20, Height: 20, BorderRadius: 10, Background: giode.Mix(color, "theme.field", 0.18),
 			       Align: "center", Justify: "center",
 		       }}>
-			       {controls.Icon(mark, 12, color)}
+			       <controls.Icon name={mark} size={12} color={color} />
 		       </box>
 		       <stack style={{Gap: 2, FlexGrow: 1}}>
-			       <text style={{Color: "theme.text", FontSize: 13, FontWeight: giode.FontWeightMedium}} props={s.Title} />
+			       <text style={{Color: "theme.text", FontSize: 13, FontWeight: "medium"}}>{title}</text>
 			       <visible if={detail != ""}>
-				       <text style={{Color: "theme.muted", FontSize: 12}} props={detail} />
+				       <text style={{Color: "theme.muted", FontSize: 12}}>{detail}</text>
 			       </visible>
 		       </stack>
 	       </row>

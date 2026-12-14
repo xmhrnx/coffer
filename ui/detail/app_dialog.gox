@@ -15,34 +15,31 @@ type Editor struct {
 	Err                                                                   string
 }
 
-func (d Editor) View() giode.Element {
-	title, sub := "New app", "Everything you add is kept together under it."
-	if d.Editing != nil {
-		title, sub = "Edit app", d.Editing.Name
-	}
-
+func (d Editor) form(title, sub string) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {controls.DialogHeader("package", theme.AccentFor(d.Color).From, title, sub)}
-		       {controls.FormField("Name", d.Name)}
+		       <controls.DialogHeader iconName="package" color={theme.AccentColor(d.Color)} title={title} subtitle={sub} />
+		       <controls.FormField label="Name">{d.Name}</controls.FormField>
 		       <row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
 			       <box style={{FlexGrow: 3}}>
-				       {controls.FormField("Bundle ID", d.BundleID)}
+				       <controls.FormField label="Bundle ID">{d.BundleID}</controls.FormField>
 			       </box>
 			       <box style={{FlexGrow: 2}}>
-				       {controls.FormField("Team ID", d.TeamID)}
+				       <controls.FormField label="Team ID">{d.TeamID}</controls.FormField>
 			       </box>
 		       </row>
 		       <row style={{Width: "fill", Gap: 12, Wrap: "nowrap"}}>
 			       <box style={{FlexGrow: 1}}>
-				       {controls.FormField("GitHub repository", d.GitHub)}
+				       <controls.FormField label="GitHub repository">{d.GitHub}</controls.FormField>
 			       </box>
 			       <box style={{FlexGrow: 1}}>
-				       {controls.FormField("GitLab project", d.GitLab)}
+				       <controls.FormField label="GitLab project">{d.GitLab}</controls.FormField>
 			       </box>
 		       </row>
-		       {controls.FormField("Color", d.Swatches)}
-		       {controls.FormField("Notes", d.Notes)}
-		       <visible if={d.Err != ""}>{controls.ErrorLine(d.Err)}</visible>
-		       {controls.DialogActions(d.Cancel, d.Save)}
+		       <controls.FormField label="Color">{d.Swatches}</controls.FormField>
+		       <controls.FormField label="Notes">{d.Notes}</controls.FormField>
+		       <visible if={d.Err != ""}>
+			       <controls.ErrorLine msg={d.Err} />
+		       </visible>
+		       <controls.DialogActions cancel={d.Cancel} submit={d.Save} />
 	       </stack>
 }

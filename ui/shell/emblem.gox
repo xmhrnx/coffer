@@ -15,11 +15,11 @@ func emblem() giode.Element {
 	       }}>
 		       <box style={{
 			       Width: 92, Height: 92, BorderRadius: 26,
-			       BackgroundGradient: giode.Linear(140, "#8B93FF", "#5B45E0"),
-			       BoxShadow:          giode.BoxShadow{Y: 14, Blur: 36, Color: "#5B45E066"},
+			       BackgroundGradient: "140, #8B93FF, #5B45E0",
+			       BoxShadow:          "0 14 36 #5B45E066",
 			       Align:              "center", Justify: "center",
 		       }}>
-			       {controls.Icon("shield", 46, "#FFFFFF")}
+			       <controls.Icon name="shield" size={46} color="#FFFFFF" />
 		       </box>
 	       </box>
 }

@@ -7,42 +7,19 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d *repoDialog) rows() giode.Element {
-	if d.loading[d.kind] {
-		return <row style={{Width: "fill", Gap: 10, Align: "center", Padding: giode.UniformInset(20)}}>
-			       {d.spin}
-			       <text style={theme.MutedText}>Loading repositories…</text>
-		       </row>
-	}
-
-	repos := d.visible()
-	if len(repos) == 0 {
-		if _, ok := d.repos[d.kind]; !ok {
-			return repository.Notice("")
-		}
-
-		if d.search.Text() != "" {
-			return repository.Notice("No repositories match")
-		}
-
-		return repository.Notice("The token can't see any repositories")
-	}
-
-	kids := make([]giode.Element, 0, len(repos))
-	for _, repo := range repos {
-		path := repo.Path
-		row := giode.Keyed(d, string(d.kind)+"/"+path, func() *giode.PressableElement {
-			return giode.Pressable(func(s giode.PressState) giode.Element { return d.row(path, s) }).
-				OnPrimaryClick(func(giode.ClickEvent) {
-					if d.linked(path) == nil {
-						d.picked[path] = !d.picked[path]
-					}
-				})
-		})
-		kids = append(kids, row)
-	}
-
-	return <stack style={{Width: "fill", Gap: 1, Padding: giode.Inset{Left: 4, Right: 10, Top: 4, Bottom: 6}}}>
-		       {...kids}
+func (d *repoDialog) repositoryList(loading bool, rows []giode.Element, message string) giode.Element {
+	return <stack style={{Width: "fill"}}>
+		       <visible if={loading}>
+			       <row style={{Width: "fill", Gap: 10, Align: "center", Padding: 20}}>
+				       {d.spin}
+				       <text style={theme.MutedText}>Loading repositories…</text>
+			       </row>
+		       </visible>
+		       <visible if={!loading && len(rows) == 0}>
+			       <repository.Notice msg={message} />
+		       </visible>
+		       <visible if={!loading && len(rows) > 0}>
+			       <stack style={{Width: "fill", Gap: 1, Padding: "4 10 6 4"}}>{...rows}</stack>
+		       </visible>
 	       </stack>
 }

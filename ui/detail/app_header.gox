@@ -9,56 +9,45 @@ import (
 )
 
 func Header(a *vault.App, add, edit, remove giode.Element) giode.Element {
-	if a.IsGlobals() {
-		return <row style={{Width: "fill", Align: "center", Gap: 18, Wrap: "nowrap"}}>
-			       {controls.GlobalsTile(64)}
+	return <row style={{Width: "fill", Align: "center", Gap: 18, Wrap: "nowrap"}}>
+		       <visible if={a.IsGlobals()}>
+			       <controls.GlobalsTile size={64} />
 			       <stack style={{FlexGrow: 1, Gap: 6}}>
 				       <text style={theme.TitleText}>Globals</text>
 				       <text style={{Color: "theme.muted", FontSize: 13, MaxWidth: 560}}>Certificates, keys and secrets every app shares — one App Store Connect key, one distribution identity.</text>
 			       </stack>
 			       {add}
-		       </row>
-	}
-
-	chips := []giode.Element{}
-	if a.BundleID != "" {
-		chips = append(chips, chip("package", a.BundleID))
-	}
-
-	if a.TeamID != "" {
-		chips = append(chips, chip("certificate", "Team "+a.TeamID))
-	}
-
-	if a.GitHubRepo != "" {
-		chips = append(chips, chip("git-branch", a.GitHubRepo))
-	}
-
-	if a.GitLabProject != "" && a.GitLabProject != a.GitHubRepo {
-		chips = append(chips, chip("git-branch", a.GitLabProject))
-	}
-
-	info := []giode.Element{
-		<text style={theme.TitleText} props={a.Name} />,
-		<row style={{Gap: 8}}>
-			{...chips}
-		</row>,
-	}
-	if a.Notes != "" {
-		info = append(info, <text style={{Color: "theme.muted", FontSize: 13, MaxWidth: 560}} props={a.Notes} />)
-	}
-
-	return <row style={{Width: "fill", Align: "center", Gap: 18, Wrap: "nowrap"}}>
-		       <box style={{BoxShadow: giode.BoxShadow{Y: 8, Blur: 22, Color: theme.AccentFor(a.Color).From + "55"}, BorderRadius: 18}}>
-			       {controls.Avatar(a.Name, a.Color, 64)}
-		       </box>
-		       <stack style={{FlexGrow: 1, Gap: 8}}>
-			       {...info}
-		       </stack>
-		       <row style={{Gap: 4, Align: "center"}}>
-			       {edit}
-			       {remove}
-			       <box style={{Width: 6}} />
-			       {add}
-		       </row>
+		       </visible>
+		       <visible if={!a.IsGlobals()}>
+			       <box style={{BoxShadow: giode.BoxShadow{Y: 8, Blur: 22, Color: theme.AccentColor(a.Color) + "55"}, BorderRadius: 18}}>
+				       <controls.Avatar name={a.Name} color={a.Color} size={64} />
+			       </box>
+			       <stack style={{FlexGrow: 1, Gap: 8}}>
+				       <text style={theme.TitleText}>{a.Name}</text>
+				       <row style={{Gap: 8}}>
+					       <visible if={a.BundleID != ""}>
+						       <chip iconName="package" text={a.BundleID} />
+					       </visible>
+					       <visible if={a.TeamID != ""}>
+						       <chip iconName="certificate">Team {a.TeamID}</chip>
+					       </visible>
+					       <visible if={a.GitHubRepo != ""}>
+						       <chip iconName="git-branch" text={a.GitHubRepo} />
+					       </visible>
+					       <visible if={a.GitLabProject != "" && a.GitLabProject != a.GitHubRepo}>
+						       <chip iconName="git-branch" text={a.GitLabProject} />
+					       </visible>
+				       </row>
+				       <visible if={a.Notes != ""}>
+					       <text style={{Color: "theme.muted", FontSize: 13, MaxWidth: 560}}>{a.Notes}</text>
+				       </visible>
+			       </stack>
+			       <row style={{Gap: 4, Align: "center"}}>
+				       {edit}
+				       {remove}
+				       <box style={{Width: 6}} />
+				       {add}
+			       </row>
+		       </visible>
 	       </row>
 }

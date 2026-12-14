@@ -14,25 +14,33 @@ type Page struct {
 	Cancel, Save                        giode.Element
 }
 
-func (d Page) View() giode.Element {
-	sub := "GitHub and GitLab tokens apply to this profile. Orchard and password defaults apply to the whole vault."
-	if d.Reason != "" {
-		sub = d.Reason
-	}
-	gitlabFields := <stack style={{Gap: 10, Width: "fill"}}>
-		                {controls.FormField("Server", d.GitLabURL)}
-		                {controls.FormField("Token", d.GitLabToken)}
-	                </stack>
-
-	return <stack style={{Gap: 16, Width: "fill", Padding: giode.UniformInset(22)}}>
-		       {controls.DialogHeader("settings", "#7C83FF", "Settings", sub)}
+func (d Page) page(sub string) giode.Element {
+	return <stack style={{Gap: 16, Width: "fill", Padding: 22}}>
+		       <controls.DialogHeader iconName="settings" color="#7C83FF" title="Settings" subtitle={sub} />
 		       <row style={settingsRow}>
-			       {service("GitHub", "Use a fine-grained token with read and write access to Secrets or a classic token with the repo scope.", d.GitHubState, controls.FormField("Token", d.GitHubToken), d.CheckGitHub)}
+			       <service
+				       name="GitHub"
+				       help="Use a fine-grained token with read and write access to Secrets or a classic token with the repo scope."
+				       state={d.GitHubState}
+				       test={d.CheckGitHub}
+			       >
+				       <controls.FormField label="Token">{d.GitHubToken}</controls.FormField>
+			       </service>
 			       {d.Orchard}
 		       </row>
 		       <row style={settingsRow}>
-			       {service("GitLab", "Use a Maintainer token with the api scope. Leave the server blank for gitlab.com.", d.GitLabState, gitlabFields, d.CheckGitLab)}
-			       {passwordDefaults(d.Generator, d.Defaults)}
+			       <service
+				       name="GitLab"
+				       help="Use a Maintainer token with the api scope. Leave the server blank for gitlab.com."
+				       state={d.GitLabState}
+				       test={d.CheckGitLab}
+			       >
+				       <stack style={{Gap: 10, Width: "fill"}}>
+					       <controls.FormField label="Server">{d.GitLabURL}</controls.FormField>
+					       <controls.FormField label="Token">{d.GitLabToken}</controls.FormField>
+				       </stack>
+			       </service>
+			       <passwordDefaults generator={d.Generator} reset={d.Defaults} />
 		       </row>
 		       <row style={{Width: "fill", Gap: 8, Justify: "end"}}>
 			       {d.Cancel}

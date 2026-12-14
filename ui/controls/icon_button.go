@@ -46,3 +46,19 @@ func (b *IconButton) Dangerous() *IconButton {
 	b.danger = true
 	return b
 }
+
+func (b *IconButton) content(s giode.PressState) giode.Element {
+	color := "theme.muted"
+	bg := ""
+
+	if s.Hovered {
+		color = "theme.text"
+		bg = "theme.hover"
+
+		if b.danger {
+			color = "theme.danger"
+		}
+	}
+
+	return b.iconFace(bg, color)
+}

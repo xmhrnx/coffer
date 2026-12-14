@@ -13,10 +13,10 @@ func DialogHeader(iconName, color, title, subtitle string) giode.Element {
 			       Width: 40, Height: 40, BorderRadius: 11, Background: giode.Mix(color, "theme.surface", 0.16),
 			       Align: "center", Justify: "center",
 		       }}>
-			       {Icon(iconName, 19, color)}
+			       <Icon name={iconName} size={19} color={color} />
 		       </box>
 		       <stack style={{Gap: 3, FlexGrow: 1}}>
-			       <text style={{Color: "theme.text", FontSize: 16, FontWeight: giode.FontWeightBold}}>{title}</text>
+			       <text style={{Color: "theme.text", FontSize: 16, FontWeight: "bold"}}>{title}</text>
 			       <visible if={subtitle != ""}>
 				       <text style={theme.MutedText}>{subtitle}</text>
 			       </visible>

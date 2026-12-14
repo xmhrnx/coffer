@@ -1,30 +1,19 @@
 package settings
 
 import (
-	"strings"
-
 	"github.com/xmhrnx/giode/v2"
 )
 
-func service(name, help, state string, fields giode.Element, test giode.Element) giode.Element {
-	color := "theme.muted"
-
-	switch {
-	case strings.HasPrefix(state, "✓"):
-		color = "theme.success"
-	case strings.HasPrefix(state, "✗"):
-		color = "theme.danger"
-	}
-
+func serviceCard(name, help, state, color string, fields, test giode.Element) giode.Element {
 	return <stack style={settingsCard}>
 		       <row style={{Width: "fill", Align: "center", Justify: "space-between"}}>
-			       <text style={settingsTitle} props={name} />
+			       <text style={settingsTitle}>{name}</text>
 			       {test}
 		       </row>
-		       <text style={{Color: "theme.muted", FontSize: 12}} props={help} />
+		       <text style={{Color: "theme.muted", FontSize: 12}}>{help}</text>
 		       {fields}
 		       <visible if={state != ""}>
-			       <text style={{Color: color, FontSize: 12}} props={state} />
+			       <text style={{Color: color, FontSize: 12}}>{state}</text>
 		       </visible>
 	       </stack>
 }

@@ -1,8 +1,6 @@
 package navigation
 
 import (
-	"fmt"
-
 	"coffer/ui/controls"
 	"coffer/ui/theme"
 
@@ -17,32 +15,32 @@ type Sidebar struct {
 
 func (s Sidebar) View() giode.Element {
 	return <stack style={{
-		       Width: 272, Background: "theme.sidebar", Padding: giode.Inset{Top: 14, Bottom: 14},
+		       Width: 272, Background: "theme.sidebar", Padding: "14 0 14 0",
 		       BorderColor: "theme.border",
 	       }}>
-		       <box style={{Padding: giode.Inset{Left: 14, Right: 14, Bottom: 10}, Width: "fill"}}>
+		       <box style={{Padding: "0 14 10 14", Width: "fill"}}>
 			       {s.Spaces}
 		       </box>
-		       <box style={{Padding: giode.SymmetricInset(14, 0), Width: "fill"}}>
+		       <box style={{Padding: "0 14", Width: "fill"}}>
 			       <row style={{
 				       Width: "fill", Align: "center", Gap: 6, Wrap: "nowrap",
 				       Background: "theme.field", BorderRadius: 9, BorderWidth: 1, BorderColor: "theme.border",
-				       Padding: giode.Inset{Left: 10, Right: 4},
+				       Padding: "0 4 0 10",
 			       }}>
-				       {controls.Icon("search", 15, "theme.faint")}
+				       <controls.Icon name="search" size={15} color="theme.faint" />
 				       <box style={{FlexGrow: 1}}>
 					       {s.Search}
 				       </box>
 			       </row>
 		       </box>
-		       <box style={{Width: "fill", Padding: giode.Inset{Left: 10, Right: 10, Top: 12}}}>
+		       <box style={{Width: "fill", Padding: "12 10 0 10"}}>
 			       {s.Globals}
 		       </box>
 		       <row style={{
 			       Width: "fill", Align: "center", Justify: "space-between",
-			       Padding: giode.Inset{Left: 20, Right: 12, Top: 10, Bottom: 6},
+			       Padding: "10 12 6 20",
 		       }}>
-			       <text style={theme.LabelText} props={fmt.Sprintf("Apps · %d", s.Count)} />
+			       <text style={theme.LabelText}>Apps · {s.Count}</text>
 			       <row style={{Gap: 2, Align: "center"}}>
 				       {s.FromRepos}
 				       {s.Add}
@@ -51,6 +49,6 @@ func (s Sidebar) View() giode.Element {
 		       <box style={{Width: "fill", FlexGrow: 1}}>
 			       {s.List}
 		       </box>
-		       {footer(s.Settings, s.Lock)}
+		       <footer settings={s.Settings} lock={s.Lock} />
 	       </stack>
 }

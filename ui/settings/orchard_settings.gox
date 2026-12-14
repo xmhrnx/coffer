@@ -15,31 +15,7 @@ type Orchard struct {
 	Cancel, Copy, Keep, Revoke, Disconnect giode.Element
 }
 
-func (d Orchard) View() giode.Element {
-	paired, pending := d.Paired, d.Pending
-	label := "Connect Orchard"
-	status := "Not connected"
-	color := "theme.muted"
-	help := "Only connect a trusted copy of Orchard. While Coffer is unlocked, Orchard can find apps and read or add signing credentials."
-	if paired {
-		label = "Pair again"
-		status, color = "Connected", "theme.success"
-		help = "While Coffer is unlocked, Orchard automatically finds apps in this vault and can read or add signing credentials."
-		if !d.Writes {
-			status, color = "Read only", "theme.warning"
-			help = "Pair again to let Orchard add signing credentials to apps in this vault."
-		}
-		if d.Offline != nil {
-			status, color = "Offline", "theme.danger"
-			help = d.Offline.Error()
-		}
-	}
-	if pending {
-		status, color = "Pairing", "theme.warning"
-		help = "Paste the code into Orchard. It works once and expires after three minutes."
-	} else if d.Confirming {
-		help = "Disconnect Orchard now? This stops access to the vault. Credentials already sent to builds stay with them."
-	}
+func (d Orchard) card(status, color, help string) giode.Element {
 	return <stack style={settingsCard}>
 		       <row style={{Width: "fill", Align: "center", Justify: "space-between"}}>
 			       <text style={settingsTitle}>Orchard</text>
@@ -50,7 +26,7 @@ func (d Orchard) View() giode.Element {
 			       <text style={{Color: "theme.danger", FontSize: 12.5}}>{d.Err}</text>
 		       </visible>
 		       <row style={{Gap: 8, Width: "fill", Justify: "end", Wrap: "wrap"}}>
-			       <visible if={pending}>
+			       <visible if={d.Pending}>
 				       {d.Cancel}
 				       {d.Copy}
 			       </visible>
@@ -58,9 +34,9 @@ func (d Orchard) View() giode.Element {
 				       {d.Keep}
 				       {d.Revoke}
 			       </visible>
-			       <visible if={!pending && !d.Confirming}>
-				       <visible if={paired}>{d.Disconnect}</visible>
-				       {d.Connect.Set(label, "link")}
+			       <visible if={!d.Pending && !d.Confirming}>
+				       <visible if={d.Paired}>{d.Disconnect}</visible>
+				       {d.Connect}
 			       </visible>
 		       </row>
 	       </stack>

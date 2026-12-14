@@ -5,31 +5,20 @@ import (
 )
 
 // View builds the window's contents for the current frame.
-func (r *Root) View() giode.Element {
-	giode.Shortcuts(
-		giode.Shortcut("Mod+L", r.lockSoon),
-		giode.Shortcut("Mod+N", func() {
-			if r.data != nil {
-				r.appDlg.openNew()
-			}
-		}),
-	)
-
-	var body giode.Element
-	if r.data == nil {
-		body = <box style={{Width: "fill", FlexGrow: 1}}>
-			       {r.lock.screen()}
-		       </box>
-	} else {
-		body = <row style={{Width: "fill", FlexGrow: 1, Wrap: "nowrap", Align: "stretch"}}>
-			       {r.sidebar.view()}
-			       {r.detail.view()}
-		       </row>
-	}
-
+func (r *Root) window() giode.Element {
 	return <stack style={{Width: "fill", Height: "fill", Background: "theme.background"}}>
-		       {r.frame.view()}
-		       {body}
+		       <r.frame.view />
+		       <visible if={r.data == nil}>
+			       <box style={{Width: "fill", FlexGrow: 1}}>
+				       <r.lock.screen />
+			       </box>
+		       </visible>
+		       <visible if={r.data != nil}>
+			       <row style={{Width: "fill", FlexGrow: 1, Wrap: "nowrap", Align: "stretch"}}>
+				       <r.sidebar.view />
+				       <r.detail.view />
+			       </row>
+		       </visible>
 		       {r.appDlg}
 		       {r.itemDlg}
 		       {r.secretDlg}

@@ -5,7 +5,7 @@ import (
 )
 
 func DialogActions(cancel, submit giode.Element) giode.Element {
-	return <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: giode.Inset{Top: 4}}}>
+	return <row style={{Width: "fill", Justify: "end", Gap: 8, Margin: "4 0 0 0"}}>
 		       {cancel}
 		       {submit}
 	       </row>

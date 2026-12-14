@@ -2,7 +2,6 @@ package repository
 
 import (
 	"coffer/ui/controls"
-	"coffer/ui/format"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -15,18 +14,14 @@ type Picker struct {
 	Err                        string
 }
 
-func (d Picker) View() giode.Element {
-	label := "Add apps"
-	if d.Count > 0 {
-		label = "Add " + format.Count(d.Count, "app")
-	}
-	d.Add.Set(label, "plus").SetDisabled(d.Count == 0)
-
+func (d Picker) form() giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {controls.DialogHeader("git-branch", "#A78BFA", "Add apps from your repositories", "Each selected repository becomes an app. Coffer reads bundle and team IDs from its Xcode project.")}
+		       <controls.DialogHeader iconName="git-branch" color="#A78BFA" title="Add apps from your repositories" subtitle="Each selected repository becomes an app. Coffer reads bundle and team IDs from its Xcode project." />
 		       <visible if={d.ShowTabs}>{d.Tabs}</visible>
-		       {controls.SearchableList(d.Search, d.List, 340)}
-		       <visible if={d.Err != ""}>{controls.ErrorLine(d.Err)}</visible>
-		       {controls.DialogActions(d.Cancel, d.Add)}
+		       <controls.SearchableList search={d.Search} list={d.List} height={340} />
+		       <visible if={d.Err != ""}>
+			       <controls.ErrorLine msg={d.Err} />
+		       </visible>
+		       <controls.DialogActions cancel={d.Cancel} submit={d.Add} />
 	       </stack>
 }

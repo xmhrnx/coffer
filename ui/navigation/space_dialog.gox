@@ -16,35 +16,19 @@ type ProfileEditor struct {
 	Err                                  string
 }
 
-func (d ProfileEditor) View() giode.Element {
-	title, sub := "New profile", "Its own apps, globals and connections, kept apart from your other profiles."
-	if d.Editing != nil {
-		title, sub = "Edit profile", d.Editing.Name
-	}
-
-	kids := []giode.Element{
-		controls.DialogHeader("users", theme.AccentFor(d.Color).From, title, sub),
-		controls.FormField("Name", d.Name),
-		controls.FormField("Color", d.Swatches),
-	}
-	if d.Err != "" {
-		kids = append(kids, <row style={{Gap: 6, Align: "center"}}>
-			                    {controls.Icon("alert", 14, "theme.danger")}
-			                    <text style={{Color: "theme.danger", FontSize: 12.5}} props={d.Err} />
-		                    </row>)
-	}
-
-	buttons := []giode.Element{<box style={{FlexGrow: 1}} />}
-	if d.CanDelete {
-		buttons = []giode.Element{d.Remove, <box style={{FlexGrow: 1}} />}
-	}
-
-	buttons = append(buttons, d.Cancel, d.Save)
-	kids = append(kids, <row style={{Width: "fill", Align: "center", Gap: 8, Margin: giode.Inset{Top: 4}, Wrap: "nowrap"}}>
-		                    {...buttons}
-	                    </row>)
-
+func (d ProfileEditor) form(title, sub string) giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {...kids}
+		       <controls.DialogHeader iconName="users" color={theme.AccentColor(d.Color)} title={title} subtitle={sub} />
+		       <controls.FormField label="Name">{d.Name}</controls.FormField>
+		       <controls.FormField label="Color">{d.Swatches}</controls.FormField>
+		       <visible if={d.Err != ""}>
+			       <controls.ErrorLine msg={d.Err} />
+		       </visible>
+		       <row style={{Width: "fill", Align: "center", Gap: 8, Margin: "4 0 0", Wrap: "nowrap"}}>
+			       <visible if={d.CanDelete}>{d.Remove}</visible>
+			       <box style={{FlexGrow: 1}} />
+			       {d.Cancel}
+			       {d.Save}
+		       </row>
 	       </stack>
 }

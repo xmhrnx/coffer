@@ -6,11 +6,11 @@ import (
 
 func ErrorLine(msg string) giode.Element {
 	return <row style={{Width: "fill", Gap: 6, Align: "start", Wrap: "nowrap"}}>
-		       <box style={{Padding: giode.Inset{Top: 2}}}>
-			       {Icon("alert", 14, "theme.danger")}
+		       <box style={{Padding: "2 0 0 0"}}>
+			       <Icon name="alert" size={14} color="theme.danger" />
 		       </box>
 		       <box style={{FlexGrow: 1}}>
-			       <text style={{Color: "theme.danger", FontSize: 12.5, LineHeight: 18}} props={msg} />
+			       <text style={{Color: "theme.danger", FontSize: 12.5, LineHeight: 18}}>{msg}</text>
 		       </box>
 	       </row>
 }

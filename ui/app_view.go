@@ -76,3 +76,11 @@ func (v *appView) section(a *vault.App, title string, items []*vault.Item) giode
 
 	return detail.ItemSection(title, cards)
 }
+
+func (v *appView) view() giode.Element {
+	r := v.root
+
+	a := r.selected()
+	_, dragging := r.app.FileDrag()
+	return v.panel(a, dragging)
+}

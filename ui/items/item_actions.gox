@@ -8,17 +8,15 @@ import (
 )
 
 func (c Card) actions() giode.Element {
-	it := c.Item
-
 	return <row style={{Width: "fill", Align: "center", Justify: "space-between", Wrap: "nowrap"}}>
 		       <row style={{Gap: 8, Align: "center"}}>
-			       <visible if={len(it.Data) > 0}>{c.B64}</visible>
-			       <visible if={keychain.Supported() && (it.Kind == vault.KindP12 || it.Kind == vault.KindCertificate)}>{c.Install}</visible>
-			       <visible if={it.KeyID != ""}>{c.KeyID.Set("Key ID  "+it.KeyID, "copy")}</visible>
-			       <visible if={it.IssuerID != ""}>{c.Issuer.Set("Issuer ID", "copy")}</visible>
+			       <visible if={len(c.Item.Data) > 0}>{c.B64}</visible>
+			       <visible if={keychain.Supported() && (c.Item.Kind == vault.KindP12 || c.Item.Kind == vault.KindCertificate)}>{c.Install}</visible>
+			       <visible if={c.Item.KeyID != ""}>{c.KeyID}</visible>
+			       <visible if={c.Item.IssuerID != ""}>{c.Issuer}</visible>
 		       </row>
 		       <row style={{Gap: 2, Align: "center"}}>
-			       <visible if={len(it.Data) > 0}>{c.SaveFile}</visible>
+			       <visible if={len(c.Item.Data) > 0}>{c.SaveFile}</visible>
 			       {c.Remove}
 		       </row>
 	       </row>

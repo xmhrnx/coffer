@@ -2,15 +2,14 @@ package controls
 
 import (
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/ui/styles/properties"
 )
 
 // GlobalsTile is the Globals entry's mark.
 func GlobalsTile(size int) giode.Element {
 	return <box style={{
-		       Width: properties.Width(size), Height: properties.Height(size), BorderRadius: properties.BorderRadius(size * 2 / 7),
-		       BackgroundGradient: giode.Linear(135, "#475569", "#1E293B"), Align: "center", Justify: "center",
+		       Width: size, Height: size, BorderRadius: size * 2 / 7,
+		       BackgroundGradient: "135, #475569, #1E293B", Align: "center", Justify: "center",
 	       }}>
-		       {Icon("globe", size/2, "#E2E8F0")}
+		       <Icon name="globe" size={size / 2} color="#E2E8F0" />
 	       </box>
 }

@@ -7,7 +7,7 @@ import (
 )
 
 func Notice(msg string) giode.Element {
-	return <box style={{Width: "fill", Padding: giode.UniformInset(20)}}>
-		       <text style={theme.MutedText} props={msg} />
+	return <box style={{Width: "fill", Padding: 20}}>
+		       <text style={theme.MutedText}>{msg}</text>
 	       </box>
 }

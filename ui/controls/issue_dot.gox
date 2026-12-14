@@ -6,7 +6,7 @@ import (
 
 // IssueDot marks a row whose app has something wrong.
 func IssueDot() giode.Element {
-	return <box style={{Padding: giode.UniformInset(3)}}>
+	return <box style={{Padding: 3}}>
 		       <box style={{Width: 8, Height: 8, BorderRadius: 4, Background: "theme.danger"}} />
 	       </box>
 }

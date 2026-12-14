@@ -3,6 +3,7 @@ package ui
 import (
 	"coffer/ui/controls"
 	"coffer/ui/platform"
+	"coffer/ui/theme"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -66,4 +67,36 @@ func (f *windowFrame) showSystemButtons() {
 
 		platform.ShowWindowButtons(view)
 	}
+}
+
+func (f *windowFrame) view() giode.Element {
+	r := f.root
+
+	var line *giode.LinearGradient
+
+	title := "Coffer"
+
+	switch a := r.selected(); {
+	case r.data == nil:
+		title = "Coffer — Locked"
+	case a != nil:
+		title = "Coffer — " + a.Name
+		line = giode.Linear(90, theme.AccentFor(a.Color).From, theme.AccentFor(a.Color).To)
+	}
+
+	if f.bar == nil {
+		// Changing the native title triggers a window update. Leave it
+		// alone on normal frames, especially while the vault is idle.
+		if r.app.Title() != title {
+			r.app.SetTitle(title)
+		}
+	} else {
+		f.bar.Title(title)
+		f.bar.Styles(f.styles())
+		// ShowWindowButtons dispatches to the main queue itself. Registering
+		// AfterLayout here would request another frame even after setup.
+		f.showSystemButtons()
+	}
+
+	return f.titleStrip(line)
 }

@@ -1,36 +1,22 @@
 package ui
 
 import (
+	"coffer/internal/vault"
 	"coffer/ui/detail"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (v *appView) content() giode.Element {
-	a := v.root.selected()
-	if a == nil {
-		return <box />
-	}
-
-	kids := []giode.Element{detail.Header(a, v.add, v.edit, v.remove), detail.Stats(a), v.secrets.view(a)}
-	anyItems := false
-
-	for _, s := range sections {
-		items := a.ItemsOf(s.kinds...)
-		if len(items) == 0 {
-			continue
-		}
-
-		anyItems = true
-
-		kids = append(kids, v.section(a, s.title, items))
-	}
-
-	if !anyItems {
-		kids = append(kids, detail.Empty(a, v.addMore))
-	}
-
-	return <stack style={{Width: "fill", MaxWidth: 980, Gap: 26, Padding: giode.Inset{Top: 28, Left: 36, Right: 36, Bottom: 48}}}>
-		       {...kids}
+func (v *appView) details(a *vault.App, groups []giode.Element) giode.Element {
+	return <stack style={{Width: "fill", MaxWidth: 980, Gap: 26, Padding: "28 36 48 36"}}>
+		       <visible if={a != nil}>
+			       <detail.Header a={a} add={v.add} edit={v.edit} remove={v.remove} />
+			       <detail.Stats a={a} />
+			       <v.secrets.view a={a} />
+			       {...groups}
+			       <visible if={len(groups) == 0}>
+				       <detail.Empty a={a} addMore={v.addMore} />
+			       </visible>
+		       </visible>
 	       </stack>
 }

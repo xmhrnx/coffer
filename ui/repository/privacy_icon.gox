@@ -1,11 +1,9 @@
 package repository
 
-import "github.com/xmhrnx/giode/v2"
+import (
+	"github.com/xmhrnx/giode/v2"
+)
 
-func PrivacyIcon(private bool) giode.Element {
-	name := "globe"
-	if private {
-		name = "lock"
-	}
+func privacyGlyph(name string) giode.Element {
 	return <icon style={{Width: 11, Height: 11, Color: "theme.faint"}} props={name} />
 }

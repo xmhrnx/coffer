@@ -1,30 +1,22 @@
 package ui
 
 import (
+	"coffer/internal/vault"
 	"coffer/ui/detail"
 
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (v *appView) view() giode.Element {
-	r := v.root
-
-	var body giode.Element
-	if r.selected() == nil {
-		body = detail.Welcome(v.first)
-	} else {
-		body = v.scroll
-	}
-
-	st := giode.Styles{FlexGrow: 1, Height: -1, Background: "theme.background", BorderWidth: 0}
-	if _, dragging := r.app.FileDrag(); dragging && r.selected() != nil {
-		return <box style={st}>
-			       {body}
-			       {detail.DropOverlay(r.selected())}
-		       </box>
-	}
-
-	return <box style={st}>
-		       {body}
+func (v *appView) panel(a *vault.App, dragging bool) giode.Element {
+	return <box style={{FlexGrow: 1, Height: "fill", Background: "theme.background"}}>
+		       <visible if={a == nil}>
+			       <detail.Welcome first={v.first} />
+		       </visible>
+		       <visible if={a != nil}>
+			       {v.scroll}
+			       <visible if={dragging}>
+				       <detail.DropOverlay a={a} />
+			       </visible>
+		       </visible>
 	       </box>
 }

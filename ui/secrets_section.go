@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 
+	"coffer/internal/vault"
 	"coffer/ui/controls"
 
 	"github.com/xmhrnx/giode/v2"
@@ -52,4 +53,26 @@ func newSecretsSection(r *Root) *secretsSection {
 	})
 
 	return s
+}
+
+func (s *secretsSection) view(a *vault.App) giode.Element {
+	r := s.root
+	effective := r.data.EffectiveSecrets(a)
+
+	rows := make([]giode.Element, 0, len(effective)*2)
+	for i, e := range effective {
+		if i > 0 {
+			rows = append(rows, controls.Rule())
+		}
+
+		row := r.rows.secrets.Get(a.ID+"/"+e.ID, func() *secretRow { return newSecretRow(r) })
+		rows = append(rows, row.with(a, e))
+	}
+
+	sub := "Edit a global here to override it for this app only."
+	if a.IsGlobals() {
+		sub = "Every app inherits these. An app's own secret with the same name wins."
+	}
+
+	return s.section(a, rows, sub)
 }

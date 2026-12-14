@@ -10,42 +10,31 @@ import (
 )
 
 // destinations shows where the app's secrets go, with the push buttons.
-func (s *secretsSection) destinations(a *vault.App) giode.Element {
-	st := giode.Styles{
-		Width: -1, Align: "center", Gap: 10, Padding: giode.SymmetricInset(16, 12), Wrap: "nowrap",
-		Background: "theme.raised", BorderRadii: giode.BottomCorners(12),
-	}
-	if a.IsGlobals() {
-		return <row style={st}>
-			       {controls.Icon("globe", 14, "theme.faint")}
+func (s *secretsSection) targets(a *vault.App, global, blocked bool) giode.Element {
+	return <row style={{Width: "fill", Align: "center", Gap: 10, Padding: "12 16", Wrap: "nowrap", Background: "theme.raised", BorderRadii: "0 0 12 12"}}>
+		       <visible if={global}>
+			       <controls.Icon name="globe" size={14} color="theme.faint" />
 			       <text style={theme.MutedText}>Pushed together with each app's own secrets</text>
-		       </row>
-	}
-
-	r := s.root
-	if pending := r.data.PendingProfileSecrets(a); len(pending) > 0 {
-		return <row style={st}>
-			       {controls.Icon("alert", 14, "theme.danger")}
+		       </visible>
+		       <visible if={blocked}>
+			       <controls.Icon name="alert" size={14} color="theme.danger" />
 			       <text style={theme.MutedText}>Push blocked until you confirm the required provisioning profiles above.</text>
-		       </row>
-	}
-
-	kids := []giode.Element{}
-	if a.GitHubRepo != "" {
-		kids = append(kids, secrets.Destination("GitHub", a.GitHubRepo), s.pushGitHub.Set(r.pushLabel(a, forgeGitHub), "cloud-upload").SetDisabled(r.isPushing(a, forgeGitHub)))
-	}
-
-	if a.GitLabProject != "" {
-		kids = append(kids, secrets.Destination("GitLab", a.GitLabProject), s.pushGitLab.Set(r.pushLabel(a, forgeGitLab), "cloud-upload").SetDisabled(r.isPushing(a, forgeGitLab)))
-	}
-
-	if len(kids) == 0 {
-		kids = append(kids, <box style={{FlexGrow: 1}}>
-			                    <text style={theme.MutedText}>Link a GitHub repository or GitLab project to push these in one click</text>
-		                    </box>, s.link)
-	}
-
-	return <row style={st}>
-		       {...kids}
+		       </visible>
+		       <visible if={!global && !blocked}>
+			       <visible if={a.GitHubRepo != ""}>
+				       <secrets.Destination service="GitHub" repo={a.GitHubRepo} />
+				       {s.pushGitHub}
+			       </visible>
+			       <visible if={a.GitLabProject != ""}>
+				       <secrets.Destination service="GitLab" repo={a.GitLabProject} />
+				       {s.pushGitLab}
+			       </visible>
+			       <visible if={a.GitHubRepo == "" && a.GitLabProject == ""}>
+				       <box style={{FlexGrow: 1}}>
+					       <text style={theme.MutedText}>Link a GitHub repository or GitLab project to push these in one click</text>
+				       </box>
+				       {s.link}
+			       </visible>
+		       </visible>
 	       </row>
 }

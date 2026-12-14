@@ -17,13 +17,19 @@ type Import struct {
 
 func (d Import) View() giode.Element {
 	return <stack style={{Gap: 16, Width: "fill"}}>
-		       {controls.DialogHeader("upload", "#7C83FF", "Import", "Profiles exported from Coffer on another computer")}
+		       <controls.DialogHeader iconName="upload" color="#7C83FF" title="Import" subtitle="Profiles exported from Coffer on another computer" />
 		       <visible if={d.Spaces == nil}>
 			       {d.Pick}
-			       <visible if={d.Picked}>{controls.FormField("Passphrase", d.Pass)}</visible>
+			       <visible if={d.Picked}>
+				       <controls.FormField label="Passphrase">{d.Pass}</controls.FormField>
+			       </visible>
 		       </visible>
-		       <visible if={d.Spaces != nil}>{plan(d.Vault, d.Spaces)}</visible>
-		       <visible if={d.Err != ""}>{controls.ErrorLine(d.Err)}</visible>
-		       {controls.DialogActions(d.Cancel, d.Next)}
+		       <visible if={d.Spaces != nil}>
+			       <plan all={d.Vault} spaces={d.Spaces} />
+		       </visible>
+		       <visible if={d.Err != ""}>
+			       <controls.ErrorLine msg={d.Err} />
+		       </visible>
+		       <controls.DialogActions cancel={d.Cancel} submit={d.Next} />
 	       </stack>
 }

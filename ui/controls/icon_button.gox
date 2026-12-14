@@ -4,23 +4,11 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (b *IconButton) content(s giode.PressState) giode.Element {
-	color := "theme.muted"
-	bg := ""
-
-	if s.Hovered {
-		color = "theme.text"
-		bg = "theme.hover"
-
-		if b.danger {
-			color = "theme.danger"
-		}
-	}
-
+func (b *IconButton) iconFace(bg, color string) giode.Element {
 	return <box style={{
 		       Width: 30, Height: 30, BorderRadius: 8, Background: bg, Cursor: "pointer",
 		       Align: "center", Justify: "center",
 	       }}>
-		       {Icon(b.icon, 16, color)}
+		       <Icon name={b.icon} size={16} color={color} />
 	       </box>
 }

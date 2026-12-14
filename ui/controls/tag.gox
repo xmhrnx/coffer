@@ -5,10 +5,10 @@ import (
 )
 
 func Tag(text, color string) giode.Element {
-	return <box style={{Padding: giode.SymmetricInset(6, 1), BorderRadius: 5, Background: giode.Mix(color, "theme.surface", 0.16)}}>
+	return <box style={{Padding: "1 6", BorderRadius: 5, Background: giode.Mix(color, "theme.surface", 0.16)}}>
 		       <text style={{
-			       Color: color, FontSize: 10, FontWeight: giode.FontWeightSemiBold, LetterSpacing: 0.6,
-			       TextTransform: giode.TextTransformUppercase,
-		       }} props={text} />
+			       Color: color, FontSize: 10, FontWeight: "semibold", LetterSpacing: 0.6,
+			       TextTransform: "uppercase",
+		       }}>{text}</text>
 	       </box>
 }
