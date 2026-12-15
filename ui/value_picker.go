@@ -9,11 +9,12 @@ import (
 // the dialog's own scroll rather than as a popup over the window.
 type valuePicker struct {
 	choices  []secretChoice
+	matches  []int
 	selected int
 	onChange func(i int)
 
 	filter *giode.InputElement
-	list   *giode.ScrollElement
+	list   *giode.LazyListElement
 }
 
 func newValuePicker(onChange func(int)) *valuePicker {
@@ -26,7 +27,8 @@ func newValuePicker(onChange func(int)) *valuePicker {
 func (p *valuePicker) set(choices []secretChoice, selected int) {
 	p.choices, p.selected = choices, selected
 	p.filter.SetText("")
-	p.list.ScrollTo(0)
+	p.matches = nil
+	p.list.ScrollToKey(0, giode.LazyAlignStart)
 }
 
 func (p *valuePicker) choice() secretChoice {

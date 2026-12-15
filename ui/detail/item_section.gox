@@ -4,16 +4,18 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func ItemSection(title string, cards []giode.Element) giode.Element {
-	return <stack style={{Width: "fill", Gap: 10}}>
-		       <row style={{Gap: 8, Align: "center"}}>
-			       <text style={{Color: "theme.text", FontSize: 14, FontWeight: "semibold"}}>{title}</text>
-			       <box style={{Padding: "1 7", BorderRadius: 99, Background: "theme.raised"}}>
-				       <text style={{Color: "theme.muted", FontSize: 11.5}}>{len(cards)}</text>
-			       </box>
-		       </row>
-		       <stack style={{Width: "fill", Gap: 10}}>
-			       {...cards}
-		       </stack>
+func ItemSection(title string, count int, card giode.Element) giode.Element {
+	return <stack style={{Width: "fill", Padding: "10 0 0"}}>
+		       <visible if={title != ""}>
+			       <stack style={{Gap: 10, Padding: "16 0 10"}}>
+				       <row style={{Gap: 8, Align: "center"}}>
+					       <text style={{Color: "theme.text", FontSize: 14, FontWeight: "semibold"}}>{title}</text>
+					       <box style={{Padding: "1 7", BorderRadius: 99, Background: "theme.raised"}}>
+						       <text style={{Color: "theme.muted", FontSize: 11.5}}>{count}</text>
+					       </box>
+				       </row>
+			       </stack>
+		       </visible>
+		       {card}
 	       </stack>
 }

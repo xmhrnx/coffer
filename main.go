@@ -17,6 +17,7 @@ import (
 var icon []byte
 
 func main() {
+	ui.ConfigureMemory()
 	store, err := platform.OpenVault()
 	if err != nil {
 		log.Fatal(err)

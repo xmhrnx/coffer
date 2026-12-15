@@ -6,10 +6,10 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (s *sidebar) appList(rows []giode.Element, empty string) giode.Element {
-	return <stack style={{Width: "fill", Gap: 2, Padding: "2 10"}}>
-		       {...rows}
-		       <visible if={len(rows) == 0}>
+func (s *sidebar) appList(empty string) giode.Element {
+	return <stack style={{Width: "fill", Height: "fill", Padding: "2 10"}}>
+		       <visible if={len(s.apps) > 0}>{s.list}</visible>
+		       <visible if={len(s.apps) == 0}>
 			       <stack style={{Width: "fill", Align: "center", Gap: 12, Padding: 24}}>
 				       <text style={theme.MutedText}>{empty}</text>
 				       {s.newApp}

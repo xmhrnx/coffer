@@ -1,6 +1,7 @@
 //go:build darwin
 
 @import AppKit;
+#import <QuartzCore/CAMetalLayer.h>
 
 static void cofferShowButtons(NSWindow *w) {
 	NSWindowButton kinds[] = {NSWindowCloseButton, NSWindowMiniaturizeButton, NSWindowZoomButton};
@@ -22,6 +23,12 @@ void cofferNativeWindowButtons(uintptr_t view) {
 		NSWindow *w = v.window;
 		if (w == nil) {
 			return;
+		}
+		// Each Retina drawable is a full-size BGRA surface (14 MiB for
+		// 1180 by 780 points at 2x). Two suffice for this event-driven UI.
+		if ([v.layer isKindOfClass:[CAMetalLayer class]]) {
+			CAMetalLayer *layer = (CAMetalLayer *)v.layer;
+			layer.maximumDrawableCount = 2;
 		}
 		cofferShowButtons(w);
 		[[NSNotificationCenter defaultCenter] addObserverForName:NSWindowDidUpdateNotification

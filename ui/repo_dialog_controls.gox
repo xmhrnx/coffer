@@ -12,7 +12,7 @@ func (d *repoDialog) bindControls() {
 		           Padding: "7 4",
 	           }} />
 	d.spin = <Spinner style={{Width: 16, Height: 16, Color: "theme.primary"}} />
-	d.list = <Scroll content={d.rows} style={{ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}}} />
+	d.list = <LazyList count={d.repoCount} key={d.repoKey} item={d.repoRow} style={{Gap: 1, ScrollBar: giode.ScrollBar{Width: 5, ThumbColor: "theme.border"}}} />
 	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} large={} handle={d.close} />
 	d.add = <controls.NewPill label="Add apps" iconName="plus" tone={controls.Primary} large={} handle={d.commit} />
 	<d.Dialog.Bind content={d.content} width={600} dismiss={d.close} />

@@ -7,7 +7,11 @@ import (
 )
 
 func (d *repoDialog) rows() giode.Element {
-	repos := d.visible()
+	matches := d.visible()
+	if len(matches) > 0 && (len(d.matches) == 0 || d.matches[0].Path != matches[0].Path) {
+		d.list.ScrollToKey(matches[0].Path, giode.LazyAlignStart)
+	}
+	d.matches = matches
 	_, loaded := d.repos[d.kind]
 	message := ""
 	if loaded {
@@ -16,19 +20,20 @@ func (d *repoDialog) rows() giode.Element {
 			message = "No repositories match"
 		}
 	}
-	kids := make([]giode.Element, 0, len(repos))
-	if !d.loading[d.kind] {
-		for _, repo := range repos {
-			path := repo.Path
-			row := giode.Keyed(d, string(d.kind)+"/"+path, func() *giode.PressableElement {
-				return controls.Choice(func(s giode.PressState) giode.Element { return d.row(path, s) }, func(giode.ClickEvent) {
-					if d.linked(path) == nil {
-						d.picked[path] = !d.picked[path]
-					}
-				})
-			})
-			kids = append(kids, row)
-		}
-	}
-	return d.repositoryList(d.loading[d.kind], kids, message)
+	return d.repositoryList(d.loading[d.kind], message)
+}
+
+func (d *repoDialog) repoCount() int    { return len(d.matches) }
+func (d *repoDialog) repoKey(i int) any { return d.matches[i].Path }
+
+func (d *repoDialog) repoRow(i int) giode.Element {
+	path := d.matches[i].Path
+	kind := d.kind
+	return giode.Keyed(d, string(kind)+"/"+path, func() *giode.PressableElement {
+		return controls.Choice(func(s giode.PressState) giode.Element { return d.row(path, s) }, func(giode.ClickEvent) {
+			if d.picked != nil && d.kind == kind && d.linked(path) == nil {
+				d.picked[path] = !d.picked[path]
+			}
+		})
+	})
 }

@@ -1,0 +1,16 @@
+package ui
+
+import (
+	"coffer/ui/secrets"
+
+	"github.com/xmhrnx/giode/v2"
+)
+
+func choiceWithHeading(heading string, row giode.Element) giode.Element {
+	return <stack style={{Width: "fill", Gap: 1}}>
+		       <visible if={heading != ""}>
+			       <secrets.Group props={heading} />
+		       </visible>
+		       {row}
+	       </stack>
+}

@@ -24,6 +24,7 @@ type Root struct {
 	cancelUnlock context.CancelFunc
 	lockErr      string
 	lockTimer    *time.Timer
+	trimTimer    *time.Timer
 	lockGen      int // counts auto-lock timers, so a stopped one that already fired does nothing
 
 	session    context.Context //nolint:containedctx // the unlocked session's lifetime, which locking ends
@@ -85,6 +86,7 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 
 // View builds the window's contents for the current frame.
 func (r *Root) View() giode.Element {
+	r.trimWhenIdle()
 	giode.Shortcuts(
 		giode.Shortcut("Mod+L", r.lockSoon),
 		giode.Shortcut("Mod+N", func() {

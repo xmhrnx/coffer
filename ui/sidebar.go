@@ -13,8 +13,9 @@ import (
 type sidebar struct {
 	root          *Root
 	search        *giode.InputElement
+	apps          []*vault.App
 	add           *controls.IconButton
-	list          *giode.ScrollElement
+	list          *giode.LazyListElement
 	newApp        *controls.Pill
 	fromRepos     *controls.IconButton
 	fromReposWide *controls.Pill

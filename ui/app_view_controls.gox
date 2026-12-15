@@ -7,7 +7,7 @@ import (
 )
 
 func (v *appView) bindControls() {
-	v.scroll = <Scroll content={v.content} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, ThumbColor: "theme.border"}}} />
+	v.scroll = <LazyList count={v.detailCount} key={v.detailKey} item={v.detailRow} style={{ScrollBar: giode.ScrollBar{Width: 6, AutoHide: true, ThumbColor: "theme.border"}}} />
 	v.add = <controls.NewPill label="Add item" iconName="plus" tone={controls.Primary} handle={v.onAdd} />
 	v.addMore = <controls.NewPill label="Choose files…" iconName="upload" tone={controls.Quiet} handle={v.onAdd} />
 	v.edit = <controls.NewIconButton iconName="pencil" tip="Edit app" handle={v.onEdit} />

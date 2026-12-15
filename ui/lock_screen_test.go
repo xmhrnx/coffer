@@ -67,8 +67,7 @@ func TestLockReleasesVaultViews(t *testing.T) {
 	sp.Apps = []*vault.App{a}
 	r.all, r.data, r.rows = &vault.Data{Spaces: []*vault.Space{sp}}, sp, newVaultRows()
 	r.selectApp(a.ID)
-	r.sidebar.rows()
-	r.detail.content()
+	renderWindow(r, new(input.Router))
 	// A renderer may still have input handlers for the last unlocked frame.
 	appRow, _ := r.rows.apps.Peek(a.ID)
 	card, _ := r.rows.items.Peek(item.ID)

@@ -7,19 +7,19 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d *repoDialog) repositoryList(loading bool, rows []giode.Element, message string) giode.Element {
-	return <stack style={{Width: "fill"}}>
+func (d *repoDialog) repositoryList(loading bool, message string) giode.Element {
+	return <stack style={{Width: "fill", Height: "fill"}}>
 		       <visible if={loading}>
 			       <row style={{Width: "fill", Gap: 10, Align: "center", Padding: 20}}>
 				       {d.spin}
 				       <text style={theme.MutedText}>Loading repositories…</text>
 			       </row>
 		       </visible>
-		       <visible if={!loading && len(rows) == 0}>
+		       <visible if={!loading && len(d.matches) == 0}>
 			       <repository.Notice msg={message} />
 		       </visible>
-		       <visible if={!loading && len(rows) > 0}>
-			       <stack style={{Width: "fill", Gap: 1, Padding: "4 10 6 4"}}>{...rows}</stack>
+		       <visible if={!loading && len(d.matches) > 0}>
+			       <box style={{Width: "fill", Height: "fill", Padding: "4 10 6 4"}}>{d.list}</box>
 		       </visible>
 	       </stack>
 }

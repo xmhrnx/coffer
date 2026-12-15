@@ -6,10 +6,10 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (p *valuePicker) options(kids []giode.Element) giode.Element {
-	return <stack style={{Width: "fill", Gap: 1, Padding: "0 10 6 4"}}>
-		       {...kids}
-		       <visible if={len(kids) == 0}>
+func (p *valuePicker) options() giode.Element {
+	return <stack style={{Width: "fill", Height: "fill", Padding: "0 10 6 4"}}>
+		       <visible if={len(p.matches) > 0}>{p.list}</visible>
+		       <visible if={len(p.matches) == 0}>
 			       <box style={{Padding: 14}}>
 				       <text style={theme.MutedText}>Nothing matches</text>
 			       </box>

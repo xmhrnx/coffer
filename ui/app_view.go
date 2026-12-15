@@ -3,7 +3,6 @@ package ui
 import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
-	"coffer/ui/detail"
 
 	"github.com/xmhrnx/giode/v2"
 )
@@ -24,7 +23,8 @@ var sections = []section{
 // appView shows the selected app: its details and everything it holds.
 type appView struct {
 	root    *Root
-	scroll  *giode.ScrollElement
+	scroll  *giode.LazyListElement
+	blocks  []detailBlock
 	add     *controls.Pill
 	addMore *controls.Pill
 	edit    *controls.IconButton
@@ -67,19 +67,9 @@ func (v *appView) onRemove() {
 
 func (v *appView) onFirst() { v.root.appDlg.openNew() }
 
-// reset scrolls back to the top, for a newly selected app.
-func (v *appView) reset() { v.scroll.ScrollTo(0) }
-
-func (v *appView) section(a *vault.App, title string, items []*vault.Item) giode.Element {
-	r := v.root
-
-	cards := make([]giode.Element, 0, len(items))
-	for _, it := range items {
-		c := r.rows.items.Get(it.ID, func() *itemCard { return newItemCard(r) })
-		cards = append(cards, c.with(a, it))
-	}
-
-	return detail.ItemSection(title, cards)
+func (v *appView) reset() {
+	v.blocks = nil
+	v.scroll.ScrollToKey(headerKey, giode.LazyAlignStart)
 }
 
 func (v *appView) view() giode.Element {

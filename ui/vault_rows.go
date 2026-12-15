@@ -17,9 +17,9 @@ type vaultRows struct {
 
 func newVaultRows() *vaultRows {
 	return &vaultRows{
-		apps:    giode.NewKeyedCache[string, *appRow](),
-		items:   giode.NewKeyedCache[string, *itemCard](),
-		secrets: giode.NewKeyedCache[string, *secretRow](),
+		apps:    giode.NewKeyedCache[string, *appRow]().Retain(3),
+		items:   giode.NewKeyedCache[string, *itemCard]().Retain(3),
+		secrets: giode.NewKeyedCache[string, *secretRow]().Retain(3),
 	}
 }
 

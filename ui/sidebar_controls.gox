@@ -19,5 +19,5 @@ func (s *sidebar) bindControls() {
 	s.globals = <Pressable content={s.globalsRow} label="Globals" onPrimaryClick={s.onGlobals} />
 	s.conns = <controls.NewIconButton iconName="settings" tip="Settings" handle={s.onConns} />
 	s.gIssues = <Tooltip trigger={<controls.IssueDot />} content="" style={{FontSize: 12}} />
-	s.list = <Scroll content={s.rows} style={{ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}}} />
+	s.list = <LazyList count={s.appCount} key={s.appKey} item={s.appRow} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}}} />
 }

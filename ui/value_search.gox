@@ -7,5 +7,5 @@ import (
 )
 
 func (p *valuePicker) view() giode.Element {
-	return <controls.SearchableList search={p.filter} list={p.list} height={300} />
+	return <controls.SearchableList search={p.filter} list={<p.rows />} height={300} />
 }

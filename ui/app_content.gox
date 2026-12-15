@@ -7,16 +7,35 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (v *appView) details(a *vault.App, groups []giode.Element) giode.Element {
-	return <stack style={{Width: "fill", MaxWidth: 980, Gap: 26, Padding: "28 36 48 36"}}>
-		       <visible if={a != nil}>
-			       <detail.Header a={a} add={v.add} edit={v.edit} remove={v.remove} />
-			       <detail.Stats a={a} />
-			       <v.secrets.view a={a} />
-			       {...groups}
-			       <visible if={len(groups) == 0}>
-				       <detail.Empty a={a} addMore={v.addMore} />
+func (v *appView) block(a *vault.App, b detailBlock, content giode.Element, firstSecret, last bool) giode.Element {
+	return <box style={{Width: "fill"}}>
+		       <stack style={{Width: "fill", MaxWidth: 980, Padding: "0 36"}}>
+			       <visible if={b.key == headerKey}>
+				       <stack style={{Width: "fill", Gap: 26, Padding: "28 0 0"}}>
+					       <detail.Header a={a} add={v.add} edit={v.edit} remove={v.remove} />
+					       <detail.Stats a={a} />
+					       <v.secrets.header a={a} empty={b.count == 0} />
+				       </stack>
 			       </visible>
-		       </visible>
-	       </stack>
+			       <visible if={b.secret.CISecret != nil}>
+				       <secretLine first={firstSecret}>{content}</secretLine>
+			       </visible>
+			       <visible if={b.key == destinationsKey}>
+				       <box style={{Width: "fill", Background: "theme.border", Padding: "0 1 1", BorderRadii: "0 0 12 12"}}>
+					       <v.secrets.destinations a={a} />
+				       </box>
+			       </visible>
+			       <visible if={b.key == emptyKey}>
+				       <box style={{Width: "fill", Padding: "26 0 0"}}>
+					       <detail.Empty a={a} addMore={v.addMore} />
+				       </box>
+			       </visible>
+			       <visible if={b.item != nil}>
+				       <detail.ItemSection title={b.title} count={b.count}>{content}</detail.ItemSection>
+			       </visible>
+			       <visible if={last}>
+				       <box style={{Height: 48}} />
+			       </visible>
+		       </stack>
+	       </box>
 }

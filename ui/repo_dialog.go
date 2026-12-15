@@ -26,11 +26,12 @@ type repoDialog struct {
 	loading map[forgeKind]bool // services whose list is being fetched
 	err     string
 	repos   map[forgeKind][]forge.Repo
+	matches []forge.Repo
 	picked  map[string]bool // by repository path
 	loadGen int             // drops replies to an earlier open
 
 	search *giode.InputElement
-	list   *giode.ScrollElement
+	list   *giode.LazyListElement
 	spin   giode.Element
 	cancel *controls.Pill
 	add    *controls.Pill
@@ -82,7 +83,7 @@ func (d *repoDialog) open() {
 func (d *repoDialog) close() {
 	d.Hide()
 	d.loadGen++
-	d.repos, d.picked = nil, nil
+	d.repos, d.picked, d.matches = nil, nil, nil
 }
 
 // demoLister stands in for GitHub and GitLab in demo builds.
@@ -105,7 +106,7 @@ func (d *repoDialog) lister(k forgeKind) forge.Lister {
 func (d *repoDialog) show(k forgeKind) {
 	d.kind, d.err = k, ""
 	d.picked = map[string]bool{}
-	d.list.ScrollTo(0)
+	d.matches = nil
 
 	if _, ok := d.repos[k]; ok || d.loading[k] {
 		return
@@ -154,10 +155,13 @@ func (d *repoDialog) linked(path string) *vault.App {
 func (d *repoDialog) visible() []forge.Repo {
 	q := strings.ToLower(strings.TrimSpace(d.search.Text()))
 
+	if q == "" {
+		return d.repos[d.kind]
+	}
 	var out []forge.Repo
 
 	for _, r := range d.repos[d.kind] {
-		if q == "" || strings.Contains(strings.ToLower(r.Path+" "+r.Description), q) {
+		if strings.Contains(strings.ToLower(r.Path+" "+r.Description), q) {
 			out = append(out, r)
 		}
 	}

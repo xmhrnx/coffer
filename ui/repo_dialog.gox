@@ -12,7 +12,7 @@ func (d *repoDialog) content() giode.Element {
 		       count={d.count()}
 		       tabs={d.tabs}
 		       search={d.search}
-		       list={d.list}
+		       list={<d.rows />}
 		       cancel={d.cancel}
 		       add={d.add}
 		       err={d.err}

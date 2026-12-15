@@ -39,6 +39,9 @@ func (r *Root) Unlock() {
 	}()
 }
 
+// demoUnlocked is set only by the macOS sample memory check.
+var demoUnlocked func(*Root)
+
 // finishUnlock runs on the UI thread. Lock may have been requested while
 // the system prompt or a blocking Keychain read was still in progress.
 func (r *Root) finishUnlock(ctx context.Context, data *vault.Data, err error) {
@@ -62,6 +65,9 @@ func (r *Root) finishUnlock(ctx context.Context, data *vault.Data, err error) {
 	}
 	if r.selected() == nil {
 		r.selectFirst()
+	}
+	if demoUnlocked != nil {
+		demoUnlocked(r)
 	}
 }
 
@@ -109,6 +115,7 @@ func (r *Root) lockNow() {
 	r.repoDlg.close()
 	r.sidebar.spaces.menu.Close()
 
+	r.sidebar.apps = nil
 	r.rows.detach()
 	r.rows, r.all, r.data = nil, nil, nil
 	r.endSession()
@@ -120,7 +127,7 @@ func (r *Root) lockNow() {
 	r.detail.reset()
 
 	// The idle lock screen may not allocate enough to trigger another GC.
-	go releaseMemory()
+	r.trimWhenIdle()
 }
 
 // CloseRequested clears a secret copied less than a minute ago from the
@@ -146,6 +153,7 @@ func (r *Root) FocusChanged(focused bool) {
 	}
 
 	if !focused {
+		r.trimWhenIdle()
 		gen := r.lockGen
 		r.lockTimer = time.AfterFunc(autoLockAfter, func() {
 			r.app.Post(func() {

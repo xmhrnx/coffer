@@ -1,22 +1,23 @@
 package ui
 
-import (
-	"github.com/xmhrnx/giode/v2"
-)
+import "github.com/xmhrnx/giode/v2"
 
 func (s *sidebar) rows() giode.Element {
-	r := s.root
-	apps := r.data.SortedApps(s.search.Text())
-
-	rows := make([]giode.Element, 0, len(apps)+1)
-	for _, a := range apps {
-		row := r.rows.apps.Get(a.ID, func() *appRow { return newAppRow(r) })
-		rows = append(rows, row.with(a, a.ID == r.selectedID))
-	}
-
+	q := s.search.Text()
+	s.apps = s.root.data.SortedApps(q)
 	empty := "No apps yet"
-	if s.search.Text() != "" {
+	if q != "" {
 		empty = "No apps match"
 	}
-	return s.appList(rows, empty)
+	return s.appList(empty)
+}
+
+func (s *sidebar) appCount() int    { return len(s.apps) }
+func (s *sidebar) appKey(i int) any { return s.apps[i].ID }
+
+func (s *sidebar) appRow(i int) giode.Element {
+	a := s.apps[i]
+	r := s.root
+	row := r.rows.apps.Get(a.ID, func() *appRow { return newAppRow(r) })
+	return row.with(a, a.ID == r.selectedID)
 }
