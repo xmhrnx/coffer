@@ -10,7 +10,7 @@ import (
 )
 
 // with points the row at e, for this frame.
-func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
+func (s *secretRow) with(a *vault.App, e vault.Effective, blocked bool) giode.Element {
 	s.app, s.secret = a, e
 	r := s.root
 	value, encodedSize, err := r.data.ResolvePreview(a, e.CISecret)
@@ -53,7 +53,7 @@ func (s *secretRow) with(a *vault.App, e vault.Effective) giode.Element {
 		}
 		row.Profile = s.profile.Set(label, "profile")
 	}
-	if tip := s.pushTip(a, e, err); tip != "" {
+	if tip := s.pushTip(a, e, err, blocked); tip != "" {
 		row.Push = s.push
 	}
 

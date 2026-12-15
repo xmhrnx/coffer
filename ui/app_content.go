@@ -23,6 +23,7 @@ const (
 )
 
 func (v *appView) detailCount() int {
+	v.secrets.blocked = false
 	clear(v.blocks)
 	v.blocks = v.blocks[:0]
 	a := v.root.selected()
@@ -32,6 +33,7 @@ func (v *appView) detailCount() int {
 	effective := v.root.data.EffectiveSecrets(a)
 	v.blocks = append(v.blocks, detailBlock{key: headerKey, count: len(effective)})
 	for _, e := range effective {
+		v.secrets.blocked = v.secrets.blocked || e.NeedsProfile(a)
 		v.blocks = append(v.blocks, detailBlock{key: "secret/" + e.ID, secret: e})
 	}
 	v.blocks = append(v.blocks, detailBlock{key: destinationsKey})
@@ -64,7 +66,7 @@ func (v *appView) detailRow(i int) giode.Element {
 		content = card.with(a, b.item)
 	case b.secret.CISecret != nil:
 		row := v.root.rows.secrets.Get(a.ID+"/"+b.secret.ID, func() *secretRow { return newSecretRow(v.root) })
-		content = row.with(a, b.secret)
+		content = row.with(a, b.secret, v.secrets.blocked)
 	}
 	return v.block(a, b, content, i == 1, i == len(v.blocks)-1)
 }

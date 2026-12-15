@@ -9,8 +9,7 @@ import (
 // destinations shows where the app's secrets go, with the push buttons.
 func (s *secretsSection) destinations(a *vault.App) giode.Element {
 	global := a.IsGlobals()
-	blocked := !global && len(s.root.data.PendingProfileSecrets(a)) > 0
-	if !global && !blocked {
+	if !global && !s.blocked {
 		if a.GitHubRepo != "" {
 			s.pushGitHub.Set(s.root.pushLabel(a, forgeGitHub), "cloud-upload")
 			s.pushGitHub.SetDisabled(s.root.isPushing(a, forgeGitHub))
@@ -20,5 +19,5 @@ func (s *secretsSection) destinations(a *vault.App) giode.Element {
 			s.pushGitLab.SetDisabled(s.root.isPushing(a, forgeGitLab))
 		}
 	}
-	return s.targets(a, global, blocked)
+	return s.targets(a, global, s.blocked)
 }

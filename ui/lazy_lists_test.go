@@ -22,8 +22,20 @@ func TestLargeVaultRendersOnlyNearbyRows(t *testing.T) {
 		a.Items = append(a.Items, &vault.Item{ID: name, Name: name, Kind: vault.KindFile})
 		a.Secrets = append(a.Secrets, &vault.CISecret{ID: name, Name: name, Source: vault.SourceText, Value: "example"})
 	}
+	// A profile below the viewport must still block the visible push buttons.
+	s := a.Secrets[len(a.Secrets)-1]
+	s.Source = vault.SourceProfile
 	var router input.Router
-	renderWindow(r, &router)
+	labels := renderWindow(r, &router)
+	if _, ok := labels["Push only this to owner/app"]; ok {
+		t.Fatal("offscreen unconfirmed profile did not block push")
+	}
+	a.Items[0].Kind, a.Items[0].Data = vault.KindProfile, []byte("test")
+	a.SetSecretProfile(s.ID, a.Items[0].ID)
+	labels = renderWindow(r, &router)
+	if _, ok := labels["Push only this to owner/app"]; !ok {
+		t.Fatal("push still blocked after confirming offscreen profile")
+	}
 	if n := r.rows.apps.Len(); n == 0 || n > 50 {
 		t.Fatalf("created %d sidebar rows for one window", n)
 	}

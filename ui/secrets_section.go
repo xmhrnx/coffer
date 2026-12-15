@@ -13,6 +13,7 @@ import (
 // buttons to add them and push them all to GitHub or GitLab.
 type secretsSection struct {
 	root       *Root
+	blocked    bool // an applicable profile is unconfirmed, including offscreen rows
 	add        *controls.Pill
 	standard   *controls.Pill
 	pushGitHub *controls.Pill

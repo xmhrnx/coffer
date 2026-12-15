@@ -93,7 +93,7 @@ func (s *secretRow) onRemove() {
 
 // pushTip names where the row's push button sends the secret, or is ""
 // when there's nowhere to push it.
-func (s *secretRow) pushTip(a *vault.App, e vault.Effective, err error) string {
+func (s *secretRow) pushTip(a *vault.App, e vault.Effective, err error, blocked bool) string {
 	r := s.root
 
 	if !e.Applies() {
@@ -117,7 +117,7 @@ func (s *secretRow) pushTip(a *vault.App, e vault.Effective, err error) string {
 		}
 
 		tip = "Push to every linked app that gets it"
-	case err != nil || len(r.data.PendingProfileSecrets(a)) != 0:
+	case err != nil || blocked:
 		return ""
 	default:
 		var repos []string

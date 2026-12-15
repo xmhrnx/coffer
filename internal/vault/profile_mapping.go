@@ -45,6 +45,15 @@ func (a *App) SetSecretProfile(secretID, profileID string) {
 	a.SecretProfiles[secretID] = profileID
 }
 
+// NeedsProfile reports whether this mapping blocks pushes for the app.
+func (e Effective) NeedsProfile(a *App) bool {
+	if !e.Applies() || e.Source != SourceProfile || a.IsGlobals() {
+		return false
+	}
+	_, err := a.SecretProfile(e.ID)
+	return err != nil
+}
+
 // PendingProfileSecrets lists the applicable profile mappings that block a push.
 func (sp *Space) PendingProfileSecrets(a *App) []Effective {
 	if a.IsGlobals() {
@@ -52,10 +61,8 @@ func (sp *Space) PendingProfileSecrets(a *App) []Effective {
 	}
 	var pending []Effective
 	for _, e := range sp.EffectiveSecrets(a) {
-		if e.Applies() && e.Source == SourceProfile {
-			if _, err := a.SecretProfile(e.ID); err != nil {
-				pending = append(pending, e)
-			}
+		if e.NeedsProfile(a) {
+			pending = append(pending, e)
 		}
 	}
 	return pending
