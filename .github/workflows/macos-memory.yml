@@ -7,7 +7,11 @@ on:
     paths:
       - .github/workflows/macos-memory.yml
       - scripts/check-macos-memory.sh
-      - ui/memory*.go
+      - main.go
+      - go.mod
+      - giode.toml
+      - ui/**
+      - internal/vault/**
 
 permissions:
   contents: read

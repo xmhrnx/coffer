@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -78,7 +79,7 @@ func (s *Store) Load() (_ *Data, err error) {
 		return d, nil
 	}
 
-	plain, err := open(key, sealed)
+	plain, err := openInPlace(key, sealed)
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +188,7 @@ func (s *Store) BackupPath() string { return s.path + ".bak" }
 
 // backup copies the current vault file, if any, to BackupPath.
 func (s *Store) backup() error {
-	prev, err := os.ReadFile(s.path)
+	prev, err := os.Open(s.path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}
@@ -196,6 +197,8 @@ func (s *Store) backup() error {
 		return fmt.Errorf("back up vault: %w", err)
 	}
 
+	defer prev.Close()
+
 	tmp, err := os.CreateTemp(filepath.Dir(s.path), ".vault-bak-*")
 	if err != nil {
 		return fmt.Errorf("back up vault: %w", err)
@@ -203,7 +206,7 @@ func (s *Store) backup() error {
 
 	defer func() { _ = os.Remove(tmp.Name()) }() // gone already once renamed
 
-	_, err = tmp.Write(prev)
+	_, err = io.Copy(tmp, prev)
 	if err == nil {
 		err = tmp.Sync()
 	}

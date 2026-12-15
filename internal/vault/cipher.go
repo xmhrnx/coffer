@@ -23,7 +23,9 @@ func seal(key, plain []byte) ([]byte, error) {
 	return gcm.Seal(out, nonce, plain, []byte(magic)), nil
 }
 
-func open(key, sealed []byte) ([]byte, error) {
+// openInPlace consumes the file buffer. Its caller clears the plaintext
+// after decoding so large vaults need only one file-sized scratch buffer.
+func openInPlace(key, sealed []byte) ([]byte, error) {
 	gcm, err := newGCM(key)
 	if err != nil {
 		return nil, err
@@ -35,7 +37,8 @@ func open(key, sealed []byte) ([]byte, error) {
 
 	body := sealed[len(magic):]
 
-	plain, err := gcm.Open(nil, body[:gcm.NonceSize()], body[gcm.NonceSize():], []byte(magic))
+	nonce, ciphertext := body[:gcm.NonceSize()], body[gcm.NonceSize():]
+	plain, err := gcm.Open(ciphertext[:0], nonce, ciphertext, []byte(magic))
 	if err != nil {
 		return nil, errors.New("the vault can't be decrypted with the key in the Keychain")
 	}

@@ -27,7 +27,16 @@ func Stats(a *vault.App) giode.Element {
 		color = "theme.danger"
 	}
 
-	count := func(kinds ...vault.Kind) string { return strconv.Itoa(len(a.ItemsOf(kinds...))) }
-
-	return statistics(count(vault.KindProfile), count(vault.KindP12, vault.KindCertificate), count(vault.KindAPIKey, vault.KindSecret, vault.KindFile), expiry, color, sub)
+	var profiles, certificates, other int
+	for _, item := range a.Items {
+		switch item.Kind {
+		case vault.KindProfile:
+			profiles++
+		case vault.KindP12, vault.KindCertificate:
+			certificates++
+		case vault.KindAPIKey, vault.KindSecret, vault.KindFile:
+			other++
+		}
+	}
+	return statistics(strconv.Itoa(profiles), strconv.Itoa(certificates), strconv.Itoa(other), expiry, color, sub)
 }

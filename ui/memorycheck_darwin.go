@@ -39,32 +39,42 @@ func (r *Root) checkMemory() {
 		}
 	}
 	var peak uint64
-	sample := func(phase string, duration time.Duration) {
+	sample := func(phase string, duration time.Duration, repeat int, before func(int)) {
 		var current, high uint64
-		for until := time.Now().Add(duration); time.Now().Before(until); {
-			time.Sleep(50 * time.Millisecond)
-			current = uint64(C.cofferFootprint())
-			if current == 0 {
-				log.Fatal("task_info failed")
+		for i := range repeat {
+			if before != nil {
+				change(func() { before(i) })
 			}
-			high = max(high, current)
+			for until := time.Now().Add(duration); time.Now().Before(until); {
+				time.Sleep(50 * time.Millisecond)
+				current = uint64(C.cofferFootprint())
+				if current == 0 {
+					log.Fatal("task_info failed")
+				}
+				high = max(high, current)
+			}
 		}
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
 		fmt.Printf("%s: peak %.1f MB, settled %.1f MB (Go %.1f MB)\n", phase, float64(high)/1e6, float64(current)/1e6, float64(m.Sys-m.HeapReleased)/1e6)
 		peak = max(peak, high)
 	}
-	sample("unlock", 4*time.Second)
-	for i := range 8 {
-		change(func() { r.selectApp(r.data.Apps[i%len(r.data.Apps)].ID) })
-		sample("switch app", 300*time.Millisecond)
+	sample("unlock", 4*time.Second, 1, nil)
+	if screen, err := r.app.Screen(); err == nil {
+		fmt.Printf("display scale: %.1fx\n", screen.Scale)
 	}
+	sample("switch app", 300*time.Millisecond, 8, func(i int) {
+		r.selectApp(r.data.Apps[i%len(r.data.Apps)].ID)
+	})
 	change(func() { r.settingsDlg.open("") })
-	sample("settings", 3*time.Second)
+	sample("settings", 3*time.Second, 1, nil)
 	change(r.settingsDlg.close)
-	sample("idle", 13*time.Second)
+	sample("idle", 13*time.Second, 1, nil)
 	change(r.lockNow)
-	sample("locked", 13*time.Second)
+	sample("locked", 13*time.Second, 1, nil)
+	change(r.app.Minimize)
+	sample("after minimize request", 6*time.Second, 1, nil)
+	fmt.Printf("window state: %s\n", r.app.WindowState())
 	if peak > 150_000_000 {
 		log.Fatal("physical footprint exceeded 150 MB")
 	}

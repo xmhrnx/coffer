@@ -103,3 +103,28 @@ func TestStoreDoesNotCreateKeyWhenVaultPathIsUnreadable(t *testing.T) {
 		t.Fatal("created a key without establishing that the vault is absent")
 	}
 }
+
+func TestOpenInPlace(t *testing.T) {
+	t.Parallel()
+	key := make([]byte, 32)
+	want := bytes.Repeat([]byte("sample"), 1<<16)
+	buf, err := seal(key, want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	damaged := bytes.Clone(buf)
+	damaged[len(damaged)-1] ^= 1
+	if _, err := openInPlace(key, damaged); err == nil {
+		t.Fatal("accepted a damaged vault")
+	}
+	plain, err := openInPlace(key, buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(plain, want) {
+		t.Fatal("decrypted data changed")
+	}
+	if i := bytes.Index(buf, want); i < 0 || &buf[i] != &plain[0] {
+		t.Fatal("plaintext did not reuse the file buffer")
+	}
+}

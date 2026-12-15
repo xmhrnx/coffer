@@ -40,6 +40,17 @@ go tool giode test -race ./...
 Use the Giode commands for app builds and tests so the `.gox` views are
 compiled. The `demo` build tag uses sample data without opening a real vault.
 
+### macOS memory check
+
+Run `scripts/check-macos-memory.sh` on a Mac to build a temporary copy with
+sample data. Close Coffer first so the test can open its own window. The
+check samples the process's physical footprint every 50 ms after unlock,
+while switching apps, in Settings, while idle, after locking and when minimized. It fails
+if a sample exceeds 150 MB. The same check runs on GitHub Actions.
+
+This budget covers the sample workload. Large file attachments, bigger
+windows and memory-intensive key derivation for vault transfers can use more.
+
 ### UI structure
 
 Start at [ui/app.gox](ui/app.gox) for the window and [ui/app.go](ui/app.go)

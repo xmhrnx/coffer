@@ -12,5 +12,8 @@ awk '/^\[app\]$/ { print; print "tags = \"demo,memorycheck\""; next }
 cd "$work"
 export GOFLAGS=-buildvcs=false
 go tool giode build -arch "$(go env GOARCH)" -o MemoryCheck.app macos
-./MemoryCheck.app/Contents/MacOS/MemoryCheck | tee result.log
+./MemoryCheck.app/Contents/MacOS/MemoryCheck | tee result.log | awk '
+  { print }
+  ENVIRON["GITHUB_ACTIONS"] == "true" && /: peak |^display scale:|^window state:/ { print "::notice::" $0 }
+'
 grep -q 'macOS memory check passed' result.log
