@@ -19,6 +19,7 @@ func (d *settingsDialog) content() giode.Element {
 		       orchard={<d.orchard.view />}
 		       generator={<d.generator.view />}
 		       defaults={d.defaults}
+		       updates={<d.updateOptions />}
 		       cancel={d.cancel}
 		       save={d.save}
 	       />

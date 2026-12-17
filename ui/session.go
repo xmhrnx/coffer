@@ -66,6 +66,7 @@ func (r *Root) finishUnlock(ctx context.Context, data *vault.Data, err error) {
 	if r.selected() == nil {
 		r.selectFirst()
 	}
+	r.scheduleUpdates()
 	if demoUnlocked != nil {
 		demoUnlocked(r)
 	}
@@ -107,6 +108,7 @@ func (r *Root) lockNow() {
 	r.secretDlg.close()
 	r.profileDlg.close()
 	r.settingsDlg.close()
+	r.updates.stop()
 	r.orchard.stop()
 	r.installDlg.stop()
 	r.spaceDlg.close()
@@ -133,6 +135,7 @@ func (r *Root) lockNow() {
 // CloseRequested clears a secret copied less than a minute ago from the
 // clipboard before Coffer quits, since its timer won't outlive the app.
 func (r *Root) CloseRequested() bool {
+	r.updates.stop()
 	r.orchard.stop()
 	if !r.clip.holdsSecret() {
 		return true

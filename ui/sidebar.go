@@ -21,6 +21,7 @@ type sidebar struct {
 	fromReposWide *controls.Pill
 	globals       *giode.PressableElement
 	conns         *controls.IconButton
+	update        *controls.Pill
 	spaces        *spaceSwitcher
 	gIssues       *giode.TooltipElement
 }

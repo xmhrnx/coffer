@@ -25,15 +25,17 @@ type settingsDialog struct {
 	githubState string
 	gitlabState string
 
-	checkGitHub          *controls.Pill
-	checkGitLab          *controls.Pill
-	cancel               *controls.Pill
-	save                 *controls.Pill
-	orchard              *orchardSettings
-	generator            passwordGenerator
-	defaults             *controls.Pill
-	scroll               *giode.ScrollElement
-	githubRun, gitlabRun runGuard
+	autoUpdates               *giode.CheckboxElement
+	checkUpdates, viewRelease *controls.Pill
+	checkGitHub               *controls.Pill
+	checkGitLab               *controls.Pill
+	cancel                    *controls.Pill
+	save                      *controls.Pill
+	orchard                   *orchardSettings
+	generator                 passwordGenerator
+	defaults                  *controls.Pill
+	scroll                    *giode.ScrollElement
+	githubRun, gitlabRun      runGuard
 }
 
 func newSettingsDialog(r *Root) *settingsDialog {
@@ -58,6 +60,7 @@ func (d *settingsDialog) open(reason string) {
 	d.reason = reason
 	d.scroll.ScrollTo(0)
 	d.generator.reset(d.root.all.PasswordOptions())
+	d.autoUpdates.SetChecked(!d.root.all.UpdateChecksDisabled)
 	d.githubToken.SetText(acc.GitHubToken)
 	d.gitlabToken.SetText(acc.GitLabToken)
 	d.gitlabURL.SetText(acc.GitLabURL)
@@ -122,6 +125,8 @@ func (d *settingsDialog) commit() {
 		}
 	}
 
+	oldDisabled := r.all.UpdateChecksDisabled
+	r.all.UpdateChecksDisabled = !d.autoUpdates.Checked()
 	oldAccounts, oldDefaults := r.data.Accounts, r.all.PasswordDefaults
 	r.data.Accounts = vault.Accounts{
 		GitHubToken: strings.TrimSpace(d.githubToken.Text()),
@@ -131,7 +136,15 @@ func (d *settingsDialog) commit() {
 	r.all.PasswordDefaults = &options
 	if !r.save() {
 		r.data.Accounts, r.all.PasswordDefaults = oldAccounts, oldDefaults
+		r.all.UpdateChecksDisabled = oldDisabled
 		return
+	}
+	if oldDisabled != r.all.UpdateChecksDisabled {
+		if r.all.UpdateChecksDisabled {
+			r.updates.stop()
+		} else {
+			r.scheduleUpdates()
+		}
 	}
 	r.toasts.Show(giode.ToastSuccess, "Settings saved")
 	d.close()

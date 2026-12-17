@@ -87,9 +87,19 @@ confirm the profile in that app's secret row before pushing, even if only
 one profile is available. This also applies to existing mappings that
 previously picked a profile automatically.
 
-Open **Settings** to manage GitHub, GitLab, Orchard and password defaults
-on one page. **Save** applies the current profile's tokens and server URL
-along with the vault-wide password defaults.
+Open **Settings** to manage GitHub, GitLab, Orchard, password defaults and
+update checks on one page. **Save** applies the tokens and server URL to
+the current profile and the other settings to the whole vault.
+
+Use **Settings → Check for updates** at any time. By default, Coffer checks
+GitHub on the first unlock after launch and daily while unlocked. To turn
+this off, clear **Check automatically** and click **Save**. Checks use the
+public release feed without sending tokens or vault data.
+
+When a newer stable release has a package for your platform, Coffer shows
+a notification and an **Update available** button in the sidebar. Click it
+or **View release** in Settings to open the GitHub release and download the
+installer. Installation is manual.
 
 Orchard connects automatically when both updated apps are installed and
 Coffer is unlocked under the same OS user. Use **Settings → Orchard** to

@@ -46,6 +46,7 @@ type Root struct {
 	repoDlg       *repoDialog
 	secretDlg     *secretDialog
 	profileDlg    *profileDialog
+	updates       updateChecks
 	settingsDlg   *settingsDialog
 	orchard       orchardLink
 	installDlg    *installDialog
@@ -61,6 +62,7 @@ func New(app *giode.App, store platform.Vault) (*Root, error) {
 	}
 
 	r := &Root{app: app, store: store, pushing: map[pushTarget]bool{}, pushProgress: map[pushTarget]string{}, pushingSecret: map[string]bool{}}
+	r.updates.installed = giode.AppVersion
 	r.startSession()
 	r.bindControls()
 	r.clip = newClipboardGuard(app, r.toasts)

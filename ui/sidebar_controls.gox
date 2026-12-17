@@ -17,6 +17,7 @@ func (s *sidebar) bindControls() {
 	s.fromRepos = <controls.NewIconButton iconName="git-branch" tip="Add apps from GitHub or GitLab" handle={s.onFromRepos} />
 	s.fromReposWide = <controls.NewPill label="From GitHub or GitLab" iconName="git-branch" tone={controls.Quiet} handle={s.onFromRepos} />
 	s.globals = <Pressable content={s.globalsRow} label="Globals" onPrimaryClick={s.onGlobals} />
+	s.update = <controls.NewPill label="Update available" iconName="download" tone={controls.Primary} handle={s.root.openRelease} />
 	s.conns = <controls.NewIconButton iconName="settings" tip="Settings" handle={s.onConns} />
 	s.gIssues = <Tooltip trigger={<controls.IssueDot />} content="" style={{FontSize: 12}} />
 	s.list = <LazyList count={s.appCount} key={s.appKey} item={s.appRow} style={{Gap: 2, ScrollBar: giode.ScrollBar{Width: 4, AutoHide: true, ThumbColor: "theme.border"}}} />

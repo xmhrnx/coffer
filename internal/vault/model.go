@@ -15,11 +15,12 @@ const GlobalsID = "globals"
 // Data is everything the vault holds: one or more profiles, each kept
 // apart from the others.
 type Data struct {
-	Version          int              `json:"version"`
-	Spaces           []*Space         `json:"profiles"`
-	Current          string           `json:"current,omitempty"` // the ID of the profile shown
-	OrchardDisabled  bool             `json:"orchardDisabled,omitempty"`
-	PasswordDefaults *PasswordOptions `json:"passwordDefaults,omitempty"`
+	Version              int              `json:"version"`
+	Spaces               []*Space         `json:"profiles"`
+	Current              string           `json:"current,omitempty"` // the ID of the profile shown
+	OrchardDisabled      bool             `json:"orchardDisabled,omitempty"`
+	UpdateChecksDisabled bool             `json:"updateChecksDisabled,omitempty"`
+	PasswordDefaults     *PasswordOptions `json:"passwordDefaults,omitempty"`
 
 	// What a vault from before profiles held directly; Normalize moves
 	// it into a profile.
