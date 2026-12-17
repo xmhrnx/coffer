@@ -9,7 +9,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -33,7 +32,7 @@ func TestVerifiedSocketProtocol(t *testing.T) {
 	}, Items: []*vault.Item{{ID: "jks", Kind: vault.KindFile, Data: []byte("fake keystore")}}}
 	sp := &vault.Space{ID: "space", Apps: []*vault.App{a}}
 	b := &testBackend{data: &vault.Data{Spaces: []*vault.Space{sp}}}
-	path := filepath.Join(t.TempDir(), "api.sock")
+	path := socketFixture(t)
 	server, err := start(t.Context(), path, b, func(_ net.Conn, name string) error {
 		if name != "Orchard" {
 			return errors.New("wrong app")

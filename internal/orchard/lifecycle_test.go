@@ -19,7 +19,7 @@ import (
 )
 
 func TestUnauthenticatedClientGetsNothing(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "api.sock")
+	path := socketFixture(t)
 	for _, verify := range []func(net.Conn, string) error{localipc.Verify, func(net.Conn, string) error { return localipc.ErrPeer }} {
 		s, err := start(t.Context(), path, &testBackend{}, verify)
 		if err != nil {
@@ -44,7 +44,7 @@ func TestUnauthenticatedClientGetsNothing(t *testing.T) {
 }
 
 func TestSocketLifecycle(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "api.sock")
+	path := socketFixture(t)
 	verify := func(net.Conn, string) error { return localipc.ErrPeer }
 	if err := os.WriteFile(path, []byte("fixture"), 0600); err != nil {
 		t.Fatal(err)
@@ -92,4 +92,16 @@ func TestCanceledReplyCannotReportSuccess(t *testing.T) {
 	if w.Code != http.StatusServiceUnavailable || strings.Contains(string(body), "sensitive") {
 		t.Fatalf("canceled reply returned %d", w.Code)
 	}
+}
+
+// The default temporary directory on macOS plus the full Go test name
+// can exhaust sockaddr_un.sun_path before we even append the socket name.
+func socketFixture(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "ipc-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	return filepath.Join(dir, "s")
 }

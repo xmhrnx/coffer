@@ -37,10 +37,14 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           for name in coffer orchard; do
-            test ! -e /usr/local/bin/$name
-            sudo install -m 755 peer.exe /usr/local/bin/$name
+            test ! -e /usr/bin/$name
+            sudo install -m 755 peer.exe /usr/bin/$name
           done
-          IPC_TEST_ORCHARD=/usr/local/bin/orchard /usr/local/bin/coffer -test.run TestInstalledPeers
+          set -o pipefail
+          IPC_TEST_ORCHARD=/usr/bin/orchard /usr/bin/coffer -test.run TestInstalledPeers 2>&1 | tee result.log || {
+            head -8 result.log | sed 's/^/::error::/'
+            exit 1
+          }
       - name: Verify installed peers on macOS
         if: runner.os == 'macOS'
         run: |
@@ -71,4 +75,8 @@ jobs:
             Copy-Item peer.exe "$env:ProgramFiles\$name\$name.exe"
           }
           $env:IPC_TEST_ORCHARD = "$env:ProgramFiles\Orchard\Orchard.exe"
-          & "$env:ProgramFiles\Coffer\Coffer.exe" -test.run TestInstalledPeers
+          & "$env:ProgramFiles\Coffer\Coffer.exe" -test.run TestInstalledPeers 2>&1 | Tee-Object result.log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content result.log -TotalCount 8 | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }

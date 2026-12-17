@@ -29,6 +29,7 @@ func TestInstalledPeers(t *testing.T) {
 		defer c.Close()
 		c.SetDeadline(time.Now().Add(10 * time.Second))
 		if err := Verify(c, Coffer); err != nil {
+			explain(t, c, Coffer)
 			t.Fatal("client verification:", err)
 		}
 		if Verify(c, Orchard) == nil {
@@ -67,6 +68,7 @@ func TestInstalledPeers(t *testing.T) {
 	defer c.Close()
 	c.SetDeadline(time.Now().Add(10 * time.Second))
 	if err := Verify(c, Orchard); err != nil {
+		explain(t, c, Orchard)
 		t.Fatal("server verification:", err)
 	}
 	if Verify(c, Coffer) == nil {

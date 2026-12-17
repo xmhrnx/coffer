@@ -3,6 +3,7 @@
 package localipc
 
 import (
+	"net"
 	"os"
 	"path/filepath"
 	"testing"
@@ -30,4 +31,8 @@ func TestRejectUnsafeDirectories(t *testing.T) {
 	if privateDirectory(dir) {
 		t.Fatal("accepted shared directory")
 	}
+}
+
+func explain(t *testing.T, c *net.UnixConn, name string) {
+	t.Log("verification failed for", name, "on", c.LocalAddr())
 }
