@@ -25,17 +25,17 @@ type settingsDialog struct {
 	githubState string
 	gitlabState string
 
-	autoUpdates               *giode.CheckboxElement
-	checkUpdates, viewRelease *controls.Pill
-	checkGitHub               *controls.Pill
-	checkGitLab               *controls.Pill
-	cancel                    *controls.Pill
-	save                      *controls.Pill
-	orchard                   *orchardSettings
-	generator                 passwordGenerator
-	defaults                  *controls.Pill
-	scroll                    *giode.ScrollElement
-	githubRun, gitlabRun      runGuard
+	autoUpdates          *giode.CheckboxElement
+	checkUpdates, update *controls.Pill
+	checkGitHub          *controls.Pill
+	checkGitLab          *controls.Pill
+	cancel               *controls.Pill
+	save                 *controls.Pill
+	orchard              *orchardSettings
+	generator            passwordGenerator
+	defaults             *controls.Pill
+	scroll               *giode.ScrollElement
+	githubRun, gitlabRun runGuard
 }
 
 func newSettingsDialog(r *Root) *settingsDialog {
@@ -141,7 +141,7 @@ func (d *settingsDialog) commit() {
 	}
 	if oldDisabled != r.all.UpdateChecksDisabled {
 		if r.all.UpdateChecksDisabled {
-			r.updates.stop()
+			r.updates.stopChecks()
 		} else {
 			r.scheduleUpdates()
 		}

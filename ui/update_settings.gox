@@ -13,6 +13,6 @@ func (d *settingsDialog) updateRow(title, status string, available bool) giode.E
 		       </stack>
 		       <visible if={d.root.updates.installed != ""}>{d.autoUpdates}</visible>
 		       {d.checkUpdates}
-		       <visible if={available}>{d.viewRelease}</visible>
+		       <visible if={available}>{d.update}</visible>
 	       </row>
 }

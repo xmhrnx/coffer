@@ -2,6 +2,7 @@ package updates
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
@@ -12,19 +13,19 @@ func TestUpdateFor(t *testing.T) {
 	for _, tc := range []struct {
 		platform, name string
 	}{
-		{"darwin", "Coffer-1.10.0-universal.dmg"},
-		{"windows", "Coffer-1.10.0-amd64-setup.exe"},
-		{"linux", "coffer_1.10.0-3_amd64.deb"},
-		{"linux", "coffer-1.10.0-3.x86_64.rpm"},
+		{"dmg", "Coffer-1.10.0-universal.dmg"},
+		{"setup", "Coffer-1.10.0-amd64-setup.exe"},
+		{"deb", "coffer_1.10.0-3_amd64.deb"},
+		{"rpm", "coffer-1.10.0-3.x86_64.rpm"},
 	} {
-		r := release{Tag: "v1.10.0", Assets: []asset{{tc.name, "uploaded"}}}
+		r := release{Tag: "v1.10.0", Assets: []asset{fixture(tc.name, "data")}}
 		for _, installed := range []string{"1.9.0", "v1.10.0-rc.1"} {
-			if tag, err := r.updateFor(installed, tc.platform); err != nil || tag != r.Tag {
-				t.Errorf("%s from %s got %q, %v", tc.name, installed, tag, err)
+			if tag, err := r.updateFor(installed, target{tc.platform, "amd64"}); err != nil || tag.Tag != r.Tag {
+				t.Errorf("%s from %s got %q, %v", tc.name, installed, tag.Tag, err)
 			}
 		}
 		r.Assets[0].State = "starter"
-		if _, err := r.updateFor("1.9.0", tc.platform); err != ErrPending {
+		if _, err := r.updateFor("1.9.0", target{tc.platform, "amd64"}); err != ErrPending {
 			t.Errorf("incomplete %s got %v", tc.name, err)
 		}
 	}
@@ -40,10 +41,10 @@ func TestUpdateFor(t *testing.T) {
 		{release{Tag: "v2.0.0-beta.2"}, ErrCheck},
 		{release{Tag: "v2.0.0/other"}, ErrCheck},
 		{release{Tag: "v2.0"}, ErrCheck},
-		{release{Tag: "v2.0.0", Assets: []asset{{"Coffer-2.0.0-universal.dmg", "uploaded"}, {"coffer_1.9.0-2_amd64.deb", "uploaded"}}}, ErrPending},
+		{release{Tag: "v2.0.0", Assets: []asset{fixture("Coffer-2.0.0-universal.dmg", "data"), fixture("coffer_1.9.0-2_amd64.deb", "data")}}, ErrPending},
 	} {
-		if tag, err := tc.r.updateFor("1.9.0", "linux"); tag != "" || err != tc.want {
-			t.Errorf("%+v got %q, %v", tc.r, tag, err)
+		if tag, err := tc.r.updateFor("1.9.0", target{"deb", "amd64"}); tag.Tag != "" || err != tc.want {
+			t.Errorf("%+v got %q, %v", tc.r, tag.Tag, err)
 		}
 	}
 }
@@ -53,10 +54,16 @@ type transportFunc func(*http.Request) (*http.Response, error)
 func (f transportFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestCheckPublicFeed(t *testing.T) {
-	const response = `{"tag_name":"2.0.0","html_url":"https://example.org","assets":[
-		{"state":"uploaded","name":"coffer_2.0.0-1_amd64.deb"},
-		{"state":"uploaded","name":"Coffer-2.0.0-universal.dmg"},
-		{"state":"uploaded","name":"Coffer-2.0.0-amd64-setup.exe"}]}`
+	names := []string{"Coffer-2.0.0-universal.dmg", "Coffer-2.0.0-amd64-setup.exe", "coffer_2.0.0-1_amd64.deb", "coffer-2.0.0-1.x86_64.rpm", "coffer_2.0.0-1_arm64.deb", "coffer-2.0.0-1.aarch64.rpm", "Coffer-2.0.0-arm64-setup.exe"}
+	r := release{Tag: "2.0.0"}
+	for _, name := range names {
+		r.Assets = append(r.Assets, fixture(name, "data"))
+	}
+	raw, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response := string(raw)
 	for _, tc := range []struct {
 		code       int
 		body, want string
@@ -77,12 +84,8 @@ func TestCheckPublicFeed(t *testing.T) {
 			return &http.Response{StatusCode: tc.code, Header: http.Header{"Location": {"https://example.org"}}, Body: io.NopCloser(strings.NewReader(tc.body))}, nil
 		})
 		tag, err := check(context.Background(), "1.0.0", tr)
-		if requests != 1 || tag != tc.want || err != tc.err {
-			t.Errorf("HTTP %d got %d requests, %q, %v", tc.code, requests, tag, err)
+		if requests != 1 || tag.Tag != tc.want || err != tc.err {
+			t.Errorf("HTTP %d got %d requests, %q, %v", tc.code, requests, tag.Tag, err)
 		}
-	}
-	const base = "https://github.com/xmhrnx/coffer/releases"
-	if Page("2.0.0") != base+"/tag/2.0.0" || Page("../other") != base {
-		t.Error("release link must stay on the Coffer releases page")
 	}
 }

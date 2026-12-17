@@ -96,10 +96,23 @@ GitHub on the first unlock after launch and daily while unlocked. To turn
 this off, clear **Check automatically** and click **Save**. Checks use the
 public release feed without sending tokens or vault data.
 
-When a newer stable release has a package for your platform, Coffer shows
-a notification and an **Update available** button in the sidebar. Click it
-or **View release** in Settings to open the GitHub release and download the
-installer. Installation is manual.
+When an update is ready, click **Update now** in Settings or the notification,
+or **Update available** in the sidebar. Coffer downloads the package for your
+system and verifies its size and SHA-256 digest against GitHub’s release
+metadata. Locking Coffer cancels the download and discards any staged package.
+
+Save any Settings changes and finish active vault operations. Choose
+**Install & restart** on macOS or Linux, or **Run installer** on Windows.
+Coffer locks the vault and disconnects Orchard before installation. It
+verifies the package again before using it.
+
+- On macOS, run Coffer from a writable Applications folder. Coffer verifies
+  the app identity, version, code signature and signing team before swapping
+  the bundles.
+- On Windows, approve the administrator prompt and follow Windows Setup.
+- On Linux, approve the system package manager prompt through polkit.
+  A standalone `coffer` executable in your home directory on Debian-based
+  systems updates in place.
 
 Orchard connects automatically when both updated apps are installed and
 Coffer is unlocked under the same OS user. Use **Settings → Orchard** to

@@ -41,6 +41,7 @@ func main() {
 		OnFileDrop:     func(paths []string) { root.FilesDropped(paths) },
 		OnFocusChange:  func(focused bool) { root.FocusChanged(focused) },
 		OnSuspend:      func() { root.Suspended() },
+		OnShutdown:     func() { root.Shutdown() },
 		OnCloseRequest: func() bool { return root.CloseRequested() },
 	})
 

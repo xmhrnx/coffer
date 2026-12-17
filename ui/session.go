@@ -18,7 +18,7 @@ const autoLockAfter = 5 * time.Minute
 
 // Unlock asks the system to confirm the owner, then opens the vault.
 func (r *Root) Unlock() {
-	if r.cancelUnlock != nil || r.data != nil {
+	if r.updates.installing || r.cancelUnlock != nil || r.data != nil {
 		return
 	}
 
@@ -135,6 +135,9 @@ func (r *Root) lockNow() {
 // CloseRequested clears a secret copied less than a minute ago from the
 // clipboard before Coffer quits, since its timer won't outlive the app.
 func (r *Root) CloseRequested() bool {
+	if r.updates.installing {
+		return false
+	}
 	r.updates.stop()
 	r.orchard.stop()
 	if !r.clip.holdsSecret() {
