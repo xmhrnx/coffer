@@ -2,6 +2,7 @@ package localipc
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -32,8 +33,13 @@ func checkWindowsPeer(fd uintptr, name string) error {
 	// afunix.h: SIO_AF_UNIX_GETPEERPID = _WSAIOR(IOC_VENDOR, 256).
 	var pid [4]byte
 	var n uint32
-	if err := windows.WSAIoctl(windows.Handle(fd), 0x58000100, nil, 0, &pid[0], 4, &n, nil, 0); err != nil || n != 4 {
-		return fmt.Errorf("peer PID: %v, bytes %d", err, n)
+	// Windows can return success and fill the ULONG with zero reported
+	// output bytes. The zero-initialized output must contain a real PID.
+	if err := windows.WSAIoctl(windows.Handle(fd), 0x58000100, nil, 0, &pid[0], 4, &n, nil, 0); err != nil {
+		return fmt.Errorf("peer PID: %w", err)
+	}
+	if (n != 0 && n != 4) || binary.LittleEndian.Uint32(pid[:]) == 0 {
+		return fmt.Errorf("invalid peer PID, bytes %d", n)
 	}
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, binary.LittleEndian.Uint32(pid[:]))
 	if err != nil {
@@ -50,8 +56,11 @@ func checkWindowsPeer(fd uintptr, name string) error {
 		return fmt.Errorf("peer user: %v", err)
 	}
 	self, err := windows.GetCurrentProcessToken().GetTokenUser()
-	if err != nil || !self.User.Sid.Equals(peer.User.Sid) {
-		return fmt.Errorf("user mismatch: %v", err)
+	if err != nil {
+		return fmt.Errorf("current user: %w", err)
+	}
+	if !self.User.Sid.Equals(peer.User.Sid) {
+		return errors.New("user mismatch")
 	}
 	base, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFiles, 0)
 	if err != nil {
@@ -68,11 +77,11 @@ func checkWindowsPeer(fd uintptr, name string) error {
 		expected = image
 	}
 	if !strings.EqualFold(image, expected) {
-		return fmt.Errorf("unexpected executable: %v", err)
+		return errors.New("unexpected executable")
 	}
 	real, err := filepath.EvalSymlinks(expected)
 	if err != nil || !strings.EqualFold(real, expected) {
-		return fmt.Errorf("redirected installation: %v", err)
+		return errors.New("redirected installation")
 	}
 	return nil
 }
