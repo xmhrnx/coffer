@@ -75,7 +75,7 @@ jobs:
             Copy-Item peer.exe "$env:ProgramFiles\$name\$name.exe"
           }
           $env:IPC_TEST_ORCHARD = "$env:ProgramFiles\Orchard\Orchard.exe"
-          & "$env:ProgramFiles\Coffer\Coffer.exe" -test.run TestInstalledPeers 2>&1 | Tee-Object result.log
+          & "$env:ProgramFiles\Coffer\Coffer.exe" '-test.run=TestInstalledPeers' 2>&1 | Tee-Object result.log
           if ($LASTEXITCODE -ne 0) {
             Get-Content result.log -TotalCount 8 | ForEach-Object { Write-Output "::error::$_" }
             exit 1
