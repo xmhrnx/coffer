@@ -18,7 +18,7 @@ type Data struct {
 	Version          int              `json:"version"`
 	Spaces           []*Space         `json:"profiles"`
 	Current          string           `json:"current,omitempty"` // the ID of the profile shown
-	Orchard          *OrchardSettings `json:"orchard,omitempty"`
+	OrchardDisabled  bool             `json:"orchardDisabled,omitempty"`
 	PasswordDefaults *PasswordOptions `json:"passwordDefaults,omitempty"`
 
 	// What a vault from before profiles held directly; Normalize moves

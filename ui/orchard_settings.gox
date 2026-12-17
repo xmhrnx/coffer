@@ -2,23 +2,9 @@ package ui
 
 import (
 	"coffer/ui/settings"
-
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d *orchardSettings) connection(link *orchardLink) giode.Element {
-	return <settings.Orchard
-		       paired={link.paired()}
-		       pending={link.activeInvite() != ""}
-		       writes={link.paired() && d.root.all.Orchard.Writes}
-		       confirming={d.confirming}
-		       offline={link.err}
-		       err={d.err}
-		       connect={d.connect}
-		       cancel={d.cancel}
-		       copy={d.copy}
-		       keep={d.keep}
-		       revoke={d.revoke}
-		       disconnect={d.disconnect}
-	       />
+func (d *orchardSettings) connection(disabled bool, offline error) giode.Element {
+	return <settings.Orchard disabled={disabled} offline={offline} enable={d.enable} disable={d.disable} retry={d.retry} />
 }

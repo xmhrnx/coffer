@@ -20,7 +20,7 @@ func (d *demoVault) Load() (*vault.Data, error) {
 		personal.Normalize()
 		addSampleGlobals(personal, now)
 		client := sampleClient(now)
-		d.data = &vault.Data{Spaces: []*vault.Space{personal, client}, Current: personal.ID}
+		d.data = &vault.Data{OrchardDisabled: true, Spaces: []*vault.Space{personal, client}, Current: personal.ID}
 		d.data.Normalize()
 	}
 

@@ -48,7 +48,10 @@ jobs:
       - name: Build universal macOS disk image
         if: matrix.platform == 'macOS'
         run: |
-          go tool giode build dmg
+          # Sign the bundle ad hoc so macOS can verify its identity locally.
+          awk '1; $0 == "[macos]" { print "identity = \"-\"" }' giode.toml > signed.toml
+          mv signed.toml giode.toml
+          go tool giode build -release dmg
           cp dist/macos/*.dmg packages/
 
       - name: Cross-compile Windows x64 and create the NSIS installer

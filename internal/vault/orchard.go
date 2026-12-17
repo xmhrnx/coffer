@@ -3,8 +3,6 @@ package vault
 import (
 	"bytes"
 	"cmp"
-	"crypto/sha256"
-	"crypto/subtle"
 	"errors"
 	"slices"
 	"time"
@@ -16,29 +14,14 @@ const MaxOrchardValues = 32
 const MaxOrchardPayload = 32 << 20
 
 var (
-	ErrOrchardDenied         = errors.New("Orchard is not paired")
+	ErrOrchardDenied         = errors.New("Orchard access is disabled")
 	ErrOrchardNotFound       = errors.New("no matching Coffer app")
 	ErrOrchardAmbiguous      = errors.New("more than one Coffer app matches")
 	ErrOrchardUnavailable    = errors.New("one or more requested credentials are unavailable")
-	ErrOrchardWriteDenied    = errors.New("pair Orchard again to allow importing secrets")
+	ErrOrchardWriteDenied    = errors.New("imports are disabled")
 	ErrOrchardImportConflict = errors.New("an existing secret or file would be replaced")
 	ErrOrchardImportExpired  = errors.New("keystore preparation expired or no longer matches the app")
 )
-
-// OrchardSettings belongs to the vault, not to a portable space export.
-type OrchardSettings struct {
-	CertPEM []byte    `json:"certificate"`
-	KeyPEM  []byte    `json:"privateKey"`
-	Digest  *[32]byte `json:"pairingDigest,omitempty"`
-	Writes  bool      `json:"allowWrites,omitempty"`
-}
-
-func (s *OrchardSettings) Paired() bool { return s != nil && s.Digest != nil }
-
-func (s *OrchardSettings) Authorized(token string) bool {
-	digest := sha256.Sum256([]byte(token))
-	return s.Paired() && subtle.ConstantTimeCompare(digest[:], s.Digest[:]) == 1
-}
 
 type OrchardProject struct {
 	Repository string `json:"repository,omitempty"`
@@ -78,8 +61,8 @@ type OrchardBundle struct {
 	Assets map[string]OrchardAsset `json:"assets"`
 }
 
-func (d *Data) LookupOrchard(token string, project OrchardProject) (OrchardLookup, error) {
-	sp, a, err := d.orchardApp(token, project)
+func (d *Data) LookupOrchard(project OrchardProject) (OrchardLookup, error) {
+	sp, a, err := d.OrchardApp(project)
 	if err != nil {
 		return OrchardLookup{}, err
 	}
@@ -112,8 +95,8 @@ func (d *Data) LookupOrchard(token string, project OrchardProject) (OrchardLooku
 
 // OrchardValues reads only the mappings and assets requested for the matched
 // app. If any requested value is unavailable it returns no credentials.
-func (d *Data) OrchardValues(token string, project OrchardProject, names, assets []string) (OrchardBundle, error) {
-	sp, a, err := d.orchardApp(token, project)
+func (d *Data) OrchardValues(project OrchardProject, names, assets []string) (OrchardBundle, error) {
+	sp, a, err := d.OrchardApp(project)
 	if err != nil {
 		return OrchardBundle{}, err
 	}
@@ -155,28 +138,6 @@ func (d *Data) OrchardValues(token string, project OrchardProject, names, assets
 		out.Assets[id] = OrchardAsset{Kind: it.Kind, Filename: it.FileName, Data: bytes.Clone(it.Data), Password: it.Password, KeyID: it.KeyID, IssuerID: it.IssuerID}
 	}
 	return out, nil
-}
-
-// CheckOrchardWrite validates the current token and checks that the connection
-// was paired after Coffer started granting write access.
-func (s *OrchardSettings) CheckOrchardWrite(token string) error {
-	if !s.Authorized(token) {
-		return ErrOrchardDenied
-	}
-	if !s.Writes {
-		return ErrOrchardWriteDenied
-	}
-	return nil
-}
-
-func (d *Data) OrchardWriteApp(token string, project OrchardProject) (*Space, *App, error) {
-	if d == nil {
-		return nil, nil, ErrOrchardDenied
-	}
-	if err := d.Orchard.CheckOrchardWrite(token); err != nil {
-		return nil, nil, err
-	}
-	return d.orchardApp(token, project)
 }
 
 func (sp *Space) OrchardNamesAvailable(app *App, names ...string) bool {

@@ -62,7 +62,7 @@ func TestWindowDialogs(t *testing.T) {
 		open, close func()
 		buttons     []string
 	}{
-		{"settings", func() { r.settingsDlg.open("") }, r.settingsDlg.close, []string{"Connect Orchard", "Reset to default", "Save"}},
+		{"settings", func() { r.settingsDlg.open("") }, r.settingsDlg.close, []string{"Disable Orchard", "Reset to default", "Save"}},
 		{"app", r.appDlg.openNew, r.appDlg.close, []string{"Create app"}},
 		{"item", func() { r.itemDlg.open(a) }, r.itemDlg.close, []string{"Choose a file", "Add to vault"}},
 		{"secret", func() { r.secretDlg.openNew(a); r.secretDlg.picker.pick(1) }, r.secretDlg.close, []string{"Generate", "Add secret"}},

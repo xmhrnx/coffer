@@ -58,8 +58,6 @@ func (d *settingsDialog) open(reason string) {
 	d.reason = reason
 	d.scroll.ScrollTo(0)
 	d.generator.reset(d.root.all.PasswordOptions())
-	d.orchard.err = ""
-	d.orchard.confirming = false
 	d.githubToken.SetText(acc.GitHubToken)
 	d.gitlabToken.SetText(acc.GitLabToken)
 	d.gitlabURL.SetText(acc.GitLabURL)

@@ -1,0 +1,74 @@
+name: Local app authentication
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/local-ipc.yml
+      - internal/localipc/**
+      - internal/orchard/**
+permissions:
+  contents: read
+jobs:
+  peer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15-intel, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+      - name: Test socket protocol and build peer fixture
+        shell: bash
+        run: |
+          set -eo pipefail
+          go test ./internal/localipc ./internal/orchard 2>&1 | tee test.log || {
+            grep -E 'error:|FAIL|_test.go:' test.log | head -8 | sed 's/^/::error::/'
+            exit 1
+          }
+          go test -c -o peer.exe ./internal/localipc
+      - name: Verify installed peers on Linux
+        if: runner.os == 'Linux'
+        run: |
+          for name in coffer orchard; do
+            test ! -e /usr/local/bin/$name
+            sudo install -m 755 peer.exe /usr/local/bin/$name
+          done
+          IPC_TEST_ORCHARD=/usr/local/bin/orchard /usr/local/bin/coffer -test.run TestInstalledPeers
+      - name: Verify installed peers on macOS
+        if: runner.os == 'macOS'
+        run: |
+          for name in Coffer Orchard; do
+            app="/Applications/$name.app"
+            mkdir "$app"
+            mkdir -p "$app/Contents/MacOS"
+            cp peer.exe "$app/Contents/MacOS/$name"
+            id=app.coffer
+            if [ "$name" = Orchard ]; then id=com.orchard.app; fi
+            plutil -create xml1 "$app/Contents/Info.plist"
+            plutil -insert CFBundleExecutable -string "$name" "$app/Contents/Info.plist"
+            plutil -insert CFBundleIdentifier -string "$id" "$app/Contents/Info.plist"
+            plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
+            codesign --force --options runtime --sign - "$app"
+          done
+          set -o pipefail
+          IPC_TEST_ORCHARD=/Applications/Orchard.app/Contents/MacOS/Orchard \
+            /Applications/Coffer.app/Contents/MacOS/Coffer -test.run TestInstalledPeers 2>&1 | tee result.log || {
+              head -8 result.log | sed 's/^/::error::/'
+              exit 1
+            }
+      - name: Verify installed peers on Windows
+        if: runner.os == 'Windows'
+        run: |
+          foreach ($name in 'Coffer', 'Orchard') {
+            New-Item -ItemType Directory -Path "$env:ProgramFiles\$name"
+            Copy-Item peer.exe "$env:ProgramFiles\$name\$name.exe"
+          }
+          $env:IPC_TEST_ORCHARD = "$env:ProgramFiles\Orchard\Orchard.exe"
+          & "$env:ProgramFiles\Coffer\Coffer.exe" -test.run TestInstalledPeers

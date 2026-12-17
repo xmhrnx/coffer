@@ -7,11 +7,8 @@ import (
 )
 
 type orchardSettings struct {
-	root                     *Root
-	connect, copy, cancel    *controls.Pill
-	disconnect, keep, revoke *controls.Pill
-	confirming               bool
-	err                      string
+	root                   *Root
+	enable, disable, retry *controls.Pill
 }
 
 func newOrchardSettings(r *Root) *orchardSettings {
@@ -20,46 +17,25 @@ func newOrchardSettings(r *Root) *orchardSettings {
 	return d
 }
 
-func (d *orchardSettings) onDisconnect() { d.confirming = true }
-
-func (d *orchardSettings) onKeep() { d.confirming = false }
-
-func (d *orchardSettings) onRevoke() {
-	if d.root.orchard.revoke() {
-		d.confirming = false
-		d.err = ""
-	}
-}
-
-func (d *orchardSettings) create() {
-	d.err = ""
-	invite, err := d.root.orchard.begin()
-	if err != nil {
-		d.err = err.Error()
+func (d *orchardSettings) toggle() {
+	r := d.root
+	if r.all == nil {
 		return
 	}
-	d.root.clip.copy(invite.Encode(), "Orchard pairing code")
-}
-
-func (d *orchardSettings) copyInvitation() {
-	code := d.root.orchard.activeInvite()
-	if code == "" {
-		d.err = "This pairing code expired. Create a new one."
+	r.all.OrchardDisabled = !r.all.OrchardDisabled
+	if !r.save() {
+		r.all.OrchardDisabled = !r.all.OrchardDisabled
 		return
 	}
-	d.root.clip.copy(code, "Orchard pairing code")
+	if r.all.OrchardDisabled {
+		r.orchard.stop()
+	} else {
+		d.start()
+	}
 }
 
-func (d *orchardSettings) cancelPairing() {
-	o := &d.root.orchard
-	o.cancelInvite()
-	if !o.paired() {
-		o.stop()
-	}
-	d.err = ""
-}
+func (d *orchardSettings) start() { _ = d.root.orchard.start() }
 
 func (d *orchardSettings) view() giode.Element {
-	link := &d.root.orchard
-	return d.connection(link)
+	return d.connection(d.root.all != nil && d.root.all.OrchardDisabled, d.root.orchard.err)
 }

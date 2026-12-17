@@ -5,15 +5,14 @@ import (
 	"io"
 	"net/http"
 	"regexp"
-	"strings"
 
 	"coffer/internal/vault"
 )
 
 const (
-	AddSecretPath        = "/v2/secrets"
-	PrepareKeystorePath  = "/v2/keystores/prepare"
-	StoreKeystorePath    = "/v2/keystores/store"
+	AddSecretPath        = "/v3/secrets"
+	PrepareKeystorePath  = "/v3/keystores/prepare"
+	StoreKeystorePath    = "/v3/keystores/store"
 	MaxKeystoreBytes     = 8 << 20
 	KeystoreDataName     = "ANDROID_KEYSTORE_BASE64"
 	KeystorePasswordName = "ANDROID_KEYSTORE_PASSWORD"
@@ -51,13 +50,10 @@ type KeystoreStored struct {
 	Names   []string `json:"names"`
 }
 
-// Writer is separate so clients paired before writes were introduced can
-// retain read access without being silently upgraded.
 type Writer interface {
-	AuthorizeWrite(context.Context, string) error
-	AddSecret(context.Context, string, AddSecretRequest) (SecretAdded, error)
-	PrepareKeystore(context.Context, string, PrepareKeystoreRequest) (KeystorePreparation, error)
-	StoreKeystore(context.Context, string, StoreKeystoreRequest) (KeystoreStored, error)
+	AddSecret(context.Context, AddSecretRequest) (SecretAdded, error)
+	PrepareKeystore(context.Context, PrepareKeystoreRequest) (KeystorePreparation, error)
+	StoreKeystore(context.Context, StoreKeystoreRequest) (KeystoreStored, error)
 }
 
 var fileName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$`)
@@ -70,23 +66,16 @@ func writeLimit(path string) int64 {
 }
 
 func handleWrite(ctx context.Context, w http.ResponseWriter, r *http.Request, body io.Reader, backend Backend) (any, error) {
-	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !ok || !validToken(token) {
-		return nil, vault.ErrOrchardDenied
-	}
 	writer, ok := backend.(Writer)
 	if !ok {
 		return nil, vault.ErrOrchardWriteDenied
-	}
-	if err := writer.AuthorizeWrite(ctx, token); err != nil {
-		return nil, err
 	}
 	switch r.URL.Path {
 	case AddSecretPath:
 		var req AddSecretRequest
 		if decode(body, &req) && validProject(req.OrchardProject) && len(req.Name) <= 255 &&
 			vault.ValidateSecretName(req.Name) == nil && (req.Value != "") != req.Generate {
-			return writer.AddSecret(ctx, token, req)
+			return writer.AddSecret(ctx, req)
 		}
 	case PrepareKeystorePath:
 		var req PrepareKeystoreRequest
@@ -94,12 +83,12 @@ func handleWrite(ctx context.Context, w http.ResponseWriter, r *http.Request, bo
 			if req.Filename == "" {
 				req.Filename = "keystore.release"
 			}
-			return writer.PrepareKeystore(ctx, token, req)
+			return writer.PrepareKeystore(ctx, req)
 		}
 	case StoreKeystorePath:
 		var req StoreKeystoreRequest
-		if decode(body, &req) && validToken(req.ImportID) && len(req.Data) > 0 && len(req.Data) <= MaxKeystoreBytes {
-			return writer.StoreKeystore(ctx, token, req)
+		if decode(body, &req) && validImportID(req.ImportID) && len(req.Data) > 0 && len(req.Data) <= MaxKeystoreBytes {
+			return writer.StoreKeystore(ctx, req)
 		}
 	}
 	http.Error(w, "invalid import request", http.StatusBadRequest)

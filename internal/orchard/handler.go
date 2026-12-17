@@ -7,18 +7,17 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"strings"
 	"time"
 
 	"coffer/internal/vault"
 )
 
-func handler(addr string, backend Backend) http.Handler {
+func handler(backend Backend) http.Handler {
 	slots := make(chan struct{}, 4)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if r.TLS == nil || r.Host != addr || len(r.Header.Values("Origin")) != 0 || r.URL.RawQuery != "" {
+		if r.Host != Host || r.RequestURI != r.URL.Path || r.Header.Values("Origin") != nil || r.Header.Values("Authorization") != nil {
 			http.Error(w, "invalid request", http.StatusForbidden)
 			return
 		}
@@ -27,7 +26,7 @@ func handler(addr string, backend Backend) http.Handler {
 			http.Error(w, "POST required", http.StatusMethodNotAllowed)
 			return
 		}
-		if r.Header.Get("Content-Type") != "application/json" {
+		if len(r.Header.Values("Content-Type")) != 1 || r.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "JSON required", http.StatusUnsupportedMediaType)
 			return
 		}
@@ -55,26 +54,23 @@ func handler(addr string, backend Backend) http.Handler {
 		var result any
 		var err error
 		switch r.URL.Path {
-		case PairPath:
-			var req PairRequest
-			if !decode(body, &req) || !validToken(req.Code) {
+		case StatusPath:
+			var req struct{}
+			if !decode(body, &req) {
 				http.Error(w, "invalid request", http.StatusBadRequest)
 				return
 			}
-			result, err = backend.Pair(ctx, req.Code)
+			result = struct {
+				Version int `json:"version"`
+			}{3}
 		case LookupPath, ValuesPath:
-			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			if !ok || !validToken(token) {
-				http.Error(w, "not authorized", http.StatusUnauthorized)
-				return
-			}
 			if r.URL.Path == LookupPath {
 				var req vault.OrchardProject
 				if !decode(body, &req) || !validProject(req) {
 					http.Error(w, "invalid project", http.StatusBadRequest)
 					return
 				}
-				result, err = backend.Lookup(ctx, token, req)
+				result, err = backend.Lookup(ctx, req)
 				break
 			}
 
@@ -89,7 +85,7 @@ func handler(addr string, backend Backend) http.Handler {
 				http.Error(w, "invalid names or asset IDs", http.StatusBadRequest)
 				return
 			}
-			result, err = backend.Values(ctx, token, req)
+			result, err = backend.Values(ctx, req)
 		case AddSecretPath, PrepareKeystorePath, StoreKeystorePath:
 			result, err = handleWrite(ctx, w, r, body, backend)
 			if result == nil && err == nil {
@@ -101,10 +97,10 @@ func handler(addr string, backend Backend) http.Handler {
 		}
 		if err != nil {
 			switch {
-			case errors.Is(err, ErrInvite), errors.Is(err, vault.ErrOrchardDenied):
+			case errors.Is(err, vault.ErrOrchardDenied):
 				http.Error(w, "not authorized", http.StatusUnauthorized)
 			case errors.Is(err, vault.ErrOrchardWriteDenied):
-				http.Error(w, "pair Orchard again to allow importing secrets", http.StatusForbidden)
+				http.Error(w, "imports are disabled", http.StatusForbidden)
 			case errors.Is(err, vault.ErrOrchardImportConflict):
 				http.Error(w, "an existing secret or file would be replaced", http.StatusConflict)
 			case errors.Is(err, vault.ErrOrchardImportExpired):
@@ -121,6 +117,7 @@ func handler(addr string, backend Backend) http.Handler {
 			return
 		}
 		var b bytes.Buffer
+		defer func() { clear(b.Bytes()) }()
 		enc := json.NewEncoder(&b)
 		enc.SetEscapeHTML(false)
 		if err := enc.Encode(result); err != nil || b.Len() > vault.MaxOrchardPayload+4096 {

@@ -1,39 +1,48 @@
-# Coffer–Orchard local signing bridge (v2)
+# Coffer and Orchard local signing (v3)
 
-Pair **Coffer and Orchard once**. No per-app Orchard connection, per-repository
-token, or secret-sharing checklist is needed. Orchard uses that same pairing
-for every build, and Coffer finds the app from existing vault data.
+Install both updated apps under the same OS account. Open Orchard and unlock
+Coffer in either order. Orchard checks availability at startup, periodically
+and when you open its Coffer panel. Each build automatically finds its app.
+There are no invitations, persisted bridge keys, passwords or per-app grants.
 
-## Pair once
+Coffer enables local access by default. **Settings → Orchard → Disable Orchard**
+stops access for every profile and persists across restarts. Locking, sleep,
+quitting and disabling close the socket, cancel outstanding requests and
+discard pending imports. Unlock starts a new listener when access is enabled.
+Credentials already delivered to a running build remain with that build.
 
-1. In Coffer, open **Settings** and click **Connect Orchard**. Coffer copies
-   a one-time code. Paste it into Orchard once. The code expires in three
-   minutes and Coffer clears its clipboard copy after one minute.
-2. Store the returned token in Orchard's OS credential store as **one Coffer
-   connection**, not under individual repository keys. Save the accompanying
-   TLS certificate with the connection.
-3. On Build, find the canonical identity of the selected checkout's Git remote
-   and look up the app. If needed, also read the app's bundle ID from its build
-   configuration. Orchard requests only the credentials needed for the
-   selected build, without asking the user to grant individual secrets.
+## Installation and trust
 
-Coffer must be running and unlocked. Locking, suspending, or quitting closes
-the listener. Unlocking restarts it automatically for saved pairings.
-**Disconnect** revokes the token. Re-pairing replaces it. A v1 per-app token
-cannot use the v2 service and is **not** silently promoted. Pair once after
-upgrading. A Coffer profile export does not include the bridge or its token.
+Install trusted packages and protect the installed apps from modification.
+Both ends verify the kernel identity of the peer on each new stream before
+exchanging application data. A matching process name, project or user ID
+alone is insufficient.
 
-## Transport and matching
+| OS | How the apps verify each other |
+| --- | --- |
+| macOS | The socket account, kernel audit token, Security framework validity and bundle identifiers `app.coffer` and `com.orchard.app`. When both apps have a Team ID they must share an Apple-verified team. With an ad hoc build, use the exact installed `/Applications/Coffer.app` and `/Applications/Orchard.app`. The running executable path and code hash must match the installed bundle. |
+| Linux | The socket UID and PID, then the executable inode from `/proc` against `/usr/bin/{coffer,orchard}` or `/usr/local/bin/{coffer,orchard}`. Files and all directories must be root-owned without group or other write permission. |
+| Windows | Local AF_UNIX peer PID, process token SID and image path under the system Program Files directory. Use both current setup installers with their default destinations. |
 
-- Only `https://127.0.0.1:17643` is supported. Require TLS 1.3. Do not use a
-  proxy, follow redirects, or use an endpoint other than this exact origin.
-- An invitation is `coffer-orchard-v2.` followed by unpadded base64url of a
-  JSON object with `endpoint`, `certificate` (base64url DER), and `code`.
-  Code and bearer token are 32 random bytes encoded as unpadded base64url.
-- Use dedicated TLS roots containing only the invitation certificate. Keep
-  normal hostname and certificate validation enabled. In Go, decode the
-  DER, parse it with `x509.ParseCertificate`, and add it to an empty
-  `x509.NewCertPool()`. Verify TLS before transmitting a code or token.
+The installation is a trust boundary. Ad hoc signing checks integrity and
+does not attest the publisher. Anyone who can replace a trusted installation,
+inject code into a trusted process, or control either app can compromise the
+connection. Development binaries, renamed copies and unverified installation
+paths can fail verification. There is no weaker network or code fallback.
+
+## Local transport and matching
+
+- HTTP/1.1 framing runs entirely inside an OS-local AF_UNIX stream. Use
+  `/tmp/coffer-orchard-<effective UID>/v3.sock` in an owner-only directory
+  on macOS and Linux, or `CofferIPC\v3.sock` under the Windows LocalAppData
+  known folder. `coffer.local` is a fixed Host header. No DNS, TCP, proxy,
+  redirects, cookies or Authorization headers are used. Each request has
+  its own connection. Both apps must verify the peer before use.
+- Old pairing material is ignored. Coffer drops legacy keys and digests on
+  the next vault save. The old Orchard credential store entry, if present,
+  is never read or used by v3. Upgrade both apps together.
+- `POST /v3/status` with `{}` returns `{"version":3}` only. This check
+  does not search the vault or wake the UI thread.
 - Normalize the actual Git fetch remote to `host/owner/name`, keeping
   subgroup paths and non-default ports. Remove the scheme, username,
   default port, trailing slash and final `.git` suffix. Lowercase the host
@@ -52,21 +61,9 @@ upgrading. A Coffer profile export does not include the bridge or its token.
 
 ## HTTP exchange
 
-### Pair the two apps
-
-`POST /v2/pair`
-
-```json
-{"code":"<code from the invitation>"}
-```
-
-`200 OK` returns `{"token":"<one vault-wide token>"}`. Do not retain the
-invitation. If the reply is lost after redemption, create a new code rather
-than reusing it.
-
 ### Discover the matched app and available signing inputs
 
-`POST /v2/lookup` with `Authorization: Bearer <token>`
+`POST /v3/lookup`
 
 ```json
 {"repository":"github.com/example/app"}
@@ -101,7 +98,7 @@ still requires its configured profile selection in Coffer.
 
 ### Fetch for the current build
 
-`POST /v2/values` with the same bearer and the same project selector:
+`POST /v3/values` takes the same project selector.
 
 ```json
 {
@@ -130,41 +127,33 @@ tokens.
 
 | Result | Orchard action |
 | --- | --- |
-| Connection refused or TLS failure | Open and unlock Coffer. If the pinned certificate changed, pair explicitly again. |
+| Socket or identity failure | Verify both installations, enable Orchard in Coffer Settings and unlock the vault. |
 | `400`, `403`, `405`, `415` | Correct the request or local HTTP client settings. |
-| `401` | Pair again using a fresh invitation. |
+| `401` | Check Orchard access in Coffer Settings. |
 | `404` | No matching app. Check the repository link or bundle ID stored in Coffer. |
 | `409` | Check for duplicate app matches, missing signing assets, unconfirmed profiles, or an oversized response. |
 | `503` | Check that Coffer is open and unlocked, then retry. |
 
 ## Build-runner responsibilities
 
-Only pair with an Orchard installation you trust. This connection can
-retrieve signing assets for matching apps across the unlocked vault. It is
-not a defense against malicious software running as the same OS user or a
-compromised Orchard process.
-
 Fetch just in time, validate that the response contains exactly what was
 requested, and pass secrets only to the signing step for a trusted checkout.
 A matching remote or bundle ID is not proof that untrusted build scripts
-are safe. Do not log the token, invitations, or received values, and do not
+are safe. Do not log received values, and do not
 cache material or write it into the project. Use isolated temporary keychains
 and owner-only temporary files as appropriate. Clean up on success, failure,
 and cancellation.
 
 ## Add a CI secret or import a release keystore
 
-The same vault-wide pairing can add new secrets to the automatically matched
-app. Pairings created before these write endpoints were added remain read-only.
-Re-pair once in Coffer to grant write access. Imports never overwrite a
-secret, shared mapping, or existing file. Coffer saves writes in its encrypted
-vault. They do not automatically push to any forge.
-
-Use the same TLS connection and bearer token as for reads.
+The verified Orchard app can add new secrets to the automatically matched
+app. Imports never overwrite a secret, shared mapping, or existing file.
+Coffer saves writes in the encrypted vault. They do not automatically push
+to any forge.
 
 ### Add a text secret
 
-`POST /v2/secrets`
+`POST /v3/secrets`
 
 ```json
 {"repository":"github.com/example/app","name":"BUILD_PASSWORD","generate":true}
@@ -180,7 +169,7 @@ passwords.
 
 ### Create and import a release keystore
 
-1. `POST /v2/keystores/prepare` with the project selector and optional
+1. `POST /v3/keystores/prepare` with the project selector and optional
    `filename`. The default is `keystore.release`.
 
    ```json
@@ -191,7 +180,7 @@ passwords.
 2. **Create** the keystore with that password. Set the key password to the
    same value if the signing tool expects it. Verify it can be opened with
    that password. Keep the password and file outside the repository.
-3. `POST /v2/keystores/store` with the import ID and up to 8 MiB of file bytes
+3. `POST /v3/keystores/store` with the import ID and up to 8 MiB of file bytes
    in standard padded base64.
 
    ```json
@@ -202,10 +191,10 @@ passwords.
    vault asset, with CI mappings `ANDROID_KEYSTORE_BASE64` and
    `ANDROID_KEYSTORE_PASSWORD`. The response returns `asset_id` and
    `names`. The prepared ID expires after ten minutes and is invalidated by
-   lock, disconnect, or re-pairing.
+   lock, quit or disabling access.
 
 An existing keystore is not re-encrypted by importing it. Do not generate a
 new password for a file that was already created with a different one. If
 an upload response is lost, look up the app and check for the stored asset
-before creating a new keystore. Old read-only tokens get `403` for writes.
+before creating a new keystore.
 Name/file conflicts and expired import IDs return `409`.

@@ -4,34 +4,20 @@ package orchard
 import (
 	"crypto/rand"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"regexp"
-	"time"
 
 	"coffer/internal/vault"
 )
 
 const (
-	Address    = "127.0.0.1:17643"
-	PairPath   = "/v2/pair"
-	LookupPath = "/v2/lookup"
-	ValuesPath = "/v2/values"
-	InviteTTL  = 3 * time.Minute
+	Host       = "coffer.local"
+	StatusPath = "/v3/status"
+	LookupPath = "/v3/lookup"
+	ValuesPath = "/v3/values"
 )
 
-var (
-	ErrInvite = errors.New("invalid, expired or used pairing code")
-	ErrBusy   = errors.New("vault unavailable")
-)
-
-type PairRequest struct {
-	Code string `json:"code"`
-}
-
-type PairResponse struct {
-	Token string `json:"token"`
-}
+var ErrBusy = errors.New("vault unavailable")
 
 type ValuesRequest struct {
 	vault.OrchardProject
@@ -39,24 +25,13 @@ type ValuesRequest struct {
 	Assets []string `json:"assets,omitempty"`
 }
 
-type Invitation struct {
-	Endpoint    string `json:"endpoint"`
-	Certificate string `json:"certificate"`
-	Code        string `json:"code"`
-}
-
-func (i Invitation) Encode() string {
-	b, _ := json.Marshal(i)
-	return "coffer-orchard-v2." + base64.RawURLEncoding.EncodeToString(b)
-}
-
-func NewToken() string {
+func NewImportID() string {
 	var b [32]byte
 	rand.Read(b[:])
 	return base64.RawURLEncoding.EncodeToString(b[:])
 }
 
-func validToken(s string) bool {
+func validImportID(s string) bool {
 	if len(s) != 43 {
 		return false
 	}

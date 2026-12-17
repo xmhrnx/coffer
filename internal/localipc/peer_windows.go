@@ -1,0 +1,72 @@
+package localipc
+
+import (
+	"encoding/binary"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"golang.org/x/sys/windows"
+)
+
+func privateDir() (string, error) {
+	base, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(base, "CofferIPC")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return "", err
+	}
+	info, err := os.Lstat(dir)
+	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return "", ErrPeer
+	}
+	return dir, nil
+}
+
+func verifyPeer(fd uintptr, name string) bool {
+	// afunix.h: SIO_AF_UNIX_GETPEERPID = _WSAIOR(IOC_VENDOR, 256).
+	var pid [4]byte
+	var n uint32
+	if windows.WSAIoctl(windows.Handle(fd), 0x58000100, nil, 0, &pid[0], 4, &n, nil, 0) != nil || n != 4 {
+		return false
+	}
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, binary.LittleEndian.Uint32(pid[:]))
+	if err != nil {
+		return false
+	}
+	defer windows.CloseHandle(h)
+	var token windows.Token
+	if windows.OpenProcessToken(h, windows.TOKEN_QUERY, &token) != nil {
+		return false
+	}
+	defer token.Close()
+	peer, err := token.GetTokenUser()
+	if err != nil {
+		return false
+	}
+	self, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil || !self.User.Sid.Equals(peer.User.Sid) {
+		return false
+	}
+	base, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFiles, 0)
+	if err != nil {
+		return false
+	}
+	var path [32768]uint16
+	n = uint32(len(path))
+	if windows.QueryFullProcessImageName(h, 0, &path[0], &n) != nil {
+		return false
+	}
+	expected := filepath.Join(base, name, name+".exe")
+	image := windows.UTF16ToString(path[:n])
+	if name == Orchard && strings.EqualFold(image, filepath.Join(base, name, name+"-arm64.exe")) {
+		expected = image
+	}
+	if !strings.EqualFold(image, expected) {
+		return false
+	}
+	real, err := filepath.EvalSymlinks(expected)
+	return err == nil && strings.EqualFold(real, expected)
+}

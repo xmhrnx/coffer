@@ -91,11 +91,8 @@ Open **Settings** to manage GitHub, GitLab, Orchard and password defaults
 on one page. **Save** applies the current profile's tokens and server URL
 along with the vault-wide password defaults.
 
-Click **Connect Orchard** to copy a one-time pairing code. Pairing and
-disconnecting take effect immediately, independently of **Save**.
-Orchard can then find an app and fetch its signing credentials at build time.
-See the [Orchard integration protocol](docs/orchard-protocol.md).
-
-Under **Password generator**, set the default length and character
-types for new passwords. The starting default is 56 characters with uppercase
-letters, lowercase letters and digits, without symbols.
+Orchard connects automatically when both updated apps are installed and
+Coffer is unlocked under the same OS user. Use **Settings → Orchard** to
+disable or re-enable access for the whole vault. Orchard can find matching
+apps, retrieve signing inputs, and add secrets or keystores. Lock Coffer to
+stop access. See the [installation and trust requirements](docs/orchard-protocol.md).

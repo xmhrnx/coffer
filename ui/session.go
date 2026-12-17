@@ -58,7 +58,7 @@ func (r *Root) finishUnlock(ctx context.Context, data *vault.Data, err error) {
 	r.lock.method = ""
 	r.rows = newVaultRows()
 	r.all, r.data = data, data.CurrentSpace()
-	if data.Orchard.Paired() {
+	if !data.OrchardDisabled {
 		if err := r.orchard.start(); err != nil {
 			r.toasts.Show(giode.ToastWarning, "Orchard is offline: "+err.Error())
 		}

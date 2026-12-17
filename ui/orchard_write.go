@@ -23,21 +23,14 @@ type keystoreImport struct {
 	expires            time.Time
 }
 
-func (o *orchardLink) AuthorizeWrite(ctx context.Context, token string) error {
-	_, err := onOrchardUI(ctx, o, func() (struct{}, error) {
-		return struct{}{}, o.root.all.Orchard.CheckOrchardWrite(token)
-	})
-	return err
-}
-
-func (o *orchardLink) AddSecret(ctx context.Context, token string, req orchard.AddSecretRequest) (orchard.SecretAdded, error) {
+func (o *orchardLink) AddSecret(ctx context.Context, req orchard.AddSecretRequest) (orchard.SecretAdded, error) {
 	return onOrchardUI(ctx, o, func() (orchard.SecretAdded, error) {
-		return o.addSecret(token, req)
+		return o.addSecret(req)
 	})
 }
 
-func (o *orchardLink) addSecret(token string, req orchard.AddSecretRequest) (orchard.SecretAdded, error) {
-	sp, app, err := o.root.all.OrchardWriteApp(token, req.OrchardProject)
+func (o *orchardLink) addSecret(req orchard.AddSecretRequest) (orchard.SecretAdded, error) {
+	sp, app, err := o.root.all.OrchardApp(req.OrchardProject)
 	if err != nil {
 		return orchard.SecretAdded{}, err
 	}
@@ -67,9 +60,9 @@ func (o *orchardLink) addSecret(token string, req orchard.AddSecretRequest) (orc
 	return result, nil
 }
 
-func (o *orchardLink) PrepareKeystore(ctx context.Context, token string, req orchard.PrepareKeystoreRequest) (orchard.KeystorePreparation, error) {
+func (o *orchardLink) PrepareKeystore(ctx context.Context, req orchard.PrepareKeystoreRequest) (orchard.KeystorePreparation, error) {
 	return onOrchardUI(ctx, o, func() (orchard.KeystorePreparation, error) {
-		return o.prepareKeystore(token, req)
+		return o.prepareKeystore(req)
 	})
 }
 
@@ -81,8 +74,8 @@ func (o *orchardLink) dropExpiredImports(now time.Time) {
 	}
 }
 
-func (o *orchardLink) prepareKeystore(token string, req orchard.PrepareKeystoreRequest) (orchard.KeystorePreparation, error) {
-	sp, app, err := o.root.all.OrchardWriteApp(token, req.OrchardProject)
+func (o *orchardLink) prepareKeystore(req orchard.PrepareKeystoreRequest) (orchard.KeystorePreparation, error) {
+	sp, app, err := o.root.all.OrchardApp(req.OrchardProject)
 	if err != nil {
 		return orchard.KeystorePreparation{}, err
 	}
@@ -98,7 +91,7 @@ func (o *orchardLink) prepareKeystore(token string, req orchard.PrepareKeystoreR
 	if err != nil {
 		return orchard.KeystorePreparation{}, err
 	}
-	id := orchard.NewToken()
+	id := orchard.NewImportID()
 	if o.imports == nil {
 		o.imports = make(map[string]keystoreImport)
 	}
@@ -108,23 +101,20 @@ func (o *orchardLink) prepareKeystore(token string, req orchard.PrepareKeystoreR
 	return orchard.KeystorePreparation{ImportID: id, Password: password}, nil
 }
 
-func (o *orchardLink) StoreKeystore(ctx context.Context, token string, req orchard.StoreKeystoreRequest) (orchard.KeystoreStored, error) {
+func (o *orchardLink) StoreKeystore(ctx context.Context, req orchard.StoreKeystoreRequest) (orchard.KeystoreStored, error) {
 	return onOrchardUI(ctx, o, func() (orchard.KeystoreStored, error) {
-		return o.storeKeystore(token, req)
+		return o.storeKeystore(req)
 	})
 }
 
-func (o *orchardLink) storeKeystore(token string, req orchard.StoreKeystoreRequest) (orchard.KeystoreStored, error) {
-	if err := o.root.all.Orchard.CheckOrchardWrite(token); err != nil {
-		return orchard.KeystoreStored{}, err
-	}
+func (o *orchardLink) storeKeystore(req orchard.StoreKeystoreRequest) (orchard.KeystoreStored, error) {
 	defer o.scheduleExpiry()
 	prepared, ok := o.imports[req.ImportID]
 	if !ok || !time.Now().Before(prepared.expires) {
 		delete(o.imports, req.ImportID)
 		return orchard.KeystoreStored{}, vault.ErrOrchardImportExpired
 	}
-	sp, app, err := o.root.all.OrchardWriteApp(token, prepared.project)
+	sp, app, err := o.root.all.OrchardApp(prepared.project)
 	if err != nil || sp != prepared.space || app != prepared.app {
 		delete(o.imports, req.ImportID)
 		return orchard.KeystoreStored{}, vault.ErrOrchardImportExpired

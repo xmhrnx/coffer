@@ -48,10 +48,10 @@ func OrchardRepository(s string) (string, error) {
 	return host + "/" + path, nil
 }
 
-// orchardApp matches existing repository links across the vault. A bundle ID
+// OrchardApp matches existing repository links across the vault. A bundle ID
 // may distinguish duplicate repository matches, or identify an unlinked app.
-func (d *Data) orchardApp(token string, project OrchardProject) (*Space, *App, error) {
-	if d == nil || !d.Orchard.Authorized(token) {
+func (d *Data) OrchardApp(project OrchardProject) (*Space, *App, error) {
+	if d == nil || d.OrchardDisabled {
 		return nil, nil, ErrOrchardDenied
 	}
 

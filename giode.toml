@@ -20,6 +20,10 @@ plist = { LSApplicationCategoryType = "public.app-category.developer-tools" }
 # notary_id = "you@example.com"     # notarizes, with the password in $GIODE_NOTARY_PASS
 # notary_team_id = "TEAMID"
 
+[windows.installer]
+# Local IPC verifies executables in the protected Program Files directory.
+per_machine = true
+
 [linux]
 categories = ["Development"]     # freedesktop menu categories
 license = "Apache-2.0"
