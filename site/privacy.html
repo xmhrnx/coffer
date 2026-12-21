@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Coffer</title>
+  <meta name="description" content="Coffer keeps your projects and signing credentials in an encrypted vault on your computer. Your operating system protects the key used to open it.">
+  <meta property="og:title" content="Coffer · Privacy policy">
+  <meta property="og:description" content="Coffer keeps your projects and signing credentials in an encrypted vault on your computer. Your operating system protects the key used to open it.">
+  <meta property="og:image" content="https://coffer.giode.dev/coffer.png">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Coffer</a>
+    <a class="features-link" href="./#features">Features</a>
+    <a href="./#download">Download</a>
+    <a href="./privacy.html" aria-current="page">Privacy</a>
+    <a class="git" href="https://github.com/xmhrnx/coffer">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a>
+  </nav>
+</header>
+<main class="wrap policy">
+  <a href="./">Back to Coffer</a>
+  <h1>Privacy policy</h1>
+  <p class="lead">Coffer keeps your projects and signing credentials in an encrypted vault on your computer. Your operating system protects the key used to open it.</p>
+  <h2>Unlocking your vault</h2>
+  <p>Coffer asks the operating system to verify you. On macOS it uses Touch ID or your login password, on Windows it uses Windows Hello, and on Linux it uses fprintd. The operating system handles the fingerprint check.</p>
+  <h2>Repository access</h2>
+  <p>When you connect GitHub or GitLab, Coffer uses the credentials and server address in your selected profile to access repositories. Pushing CI secrets sends the selected values to that service. Confirm the destination, app and profile before you push. Locking Coffer does not remove values already sent.</p>
+  <h2>Orchard on this computer</h2>
+  <p>Access is enabled by default. When you unlock Coffer, a verified local installation of Orchard under the same OS account can match apps, request signing inputs and add secrets or keystores. Locking the vault closes the connection. A running build may retain credentials it already received. Turn this off in Settings / Orchard.</p>
+  <h2>Update checks</h2>
+  <p>By default, Coffer checks GitHub’s public release feed when you first unlock after launch and daily while unlocked. These requests do not include account tokens or vault contents. Clear “Check automatically” in Settings and save to disable them.</p>
+  <h2>Files you export</h2>
+  <p>Keep exported files and backups somewhere private. Locking the vault does not remove copies you saved elsewhere, credentials installed in Keychain or files you shared with another person.</p>
+  <h2>This website</h2>
+  <p>Coffer’s website serves its own fonts and images. It uses no analytics scripts or tracking cookies. Cloudflare hosts the site and receives request information such as your IP address and browser headers. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. Following an external link, such as a GitHub download, sends a request to that service.</p>
+  <h2>Questions</h2>
+  <p>For general questions, <a href="https://github.com/xmhrnx/coffer/issues">open a GitHub issue</a>. Issues are public. Leave out private files, links, tokens and passwords.</p>
+</main>
+<footer><div class="wrap">
+  <span>Coffer · Built with <a href="https://giode.dev/">Giode</a></span>
+  <a href="./privacy.html">Privacy</a>
+  <a href="LICENSE.txt">Apache 2.0</a>
+  <a href="site-notices.txt">Notices</a>
+  <a href="https://github.com/xmhrnx/coffer/issues">Issues <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a>
+</div></footer>
+</body>
+</html>
