@@ -69,9 +69,8 @@ article svg { display: block; color: var(--accent); background: var(--tint); wid
 #download { text-align: center; }
 #download > p { margin: 18px auto 0; max-width: 680px; }
 .packages { margin-bottom: 40px; }
-.packages div { padding: 4px 24px; }
-.packages div + div { border-left: 1px solid var(--line); }
-pre { padding: 24px; background: var(--panel); text-align: left; font: 14px/2 Mono, monospace; margin: 32px auto; border: 1px solid var(--line); border-radius: 14px; max-width: 710px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.packages > div { padding: 4px 24px; }
+.packages > div + div { border-left: 1px solid var(--line); }
 footer { border-top: 1px solid var(--line); }
 footer .wrap { padding: 30px 0; flex-wrap: wrap; gap: 14px 24px; font-size: 14px; color: var(--muted); }
 footer span { margin-right: auto; }
@@ -83,7 +82,7 @@ footer span { margin-right: auto; }
   .grid { grid-template-columns: repeat(2, 1fr); }
   .btn { font-size: 14px; padding: 13px 16px; }
   .hero { padding: 58px 0; }
-  .packages div { padding: 0 12px; }
+  .packages > div { padding: 0 12px; }
 }
 @media (max-width: 780px) {
   .wrap { width: 90%; }
@@ -97,7 +96,7 @@ footer span { margin-right: auto; }
   .block, .policy, .band { padding: 58px 0; }
   .screen { border-radius: 9px; }
   .packages { grid-template-columns: 1fr; gap: 22px; }
-  .packages div + div { border-left: none; }
+  .packages > div + div { border-left: none; }
   footer span { width: 100%; }
 }
 @media (max-width: 600px) {
@@ -140,3 +139,11 @@ em { background: linear-gradient(110deg,#9055fa,#4857f6 72%,#287bff); background
 .art img { position: absolute; left: 55%; bottom: 26px; filter: drop-shadow(0 18px 18px #3c269452); transform: rotate(8deg); }
 @media (max-width: 1000px) { .art { transform: scale(.8); } }
 @media (max-width: 780px) { .art { display: none; } }
+
+.packages > div { display: flex; flex-direction: column; align-items: center; scroll-margin-top: 32px; }
+.packages .detected h3 { color: var(--accent); }
+.files { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 20px; font-size: 14px; color: var(--muted); }
+.files:empty { display: none; }
+.files a { justify-content: center; font-size: 14px; padding: 12px 16px; }
+#download-hint { display: block; }
+#primary-download { white-space: nowrap; }
