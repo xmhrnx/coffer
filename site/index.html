@@ -1,32 +1,401 @@
-<!-- Adapted for Cloudflare hosting with local fonts. See site-notices.txt. -->
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coffer — Developer Security</title><meta name="description" content="Keep signing certificates, provisioning profiles, passwords and CI secrets together in an encrypted vault for each project."><link rel="icon" href="icon.png">
-<style>@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/inter-latin-800-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-ext-400-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-ext-500-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-ext-600-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-ext-700-normal.woff2) format('woff2')}
-@font-face{font-family:"Inter";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/inter-latin-ext-800-normal.woff2) format('woff2')}
+<!doctype html>
+<!-- Adapted from the GoEncode website for Coffer. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffer · Everything you need to sign a build.</title>
+<meta name="description" content="Keep signing certificates, profiles and CI secrets together. One encrypted vault, organized by project.">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --violet: #7C5CFF;
+    --blue: #4F7BFF;
+    --cyan: #22D3EE;
+    --bg: #0A0B10;
+    --surface: #12141B;
+    --raised: #171A23;
+    --text: #ECEEF5;
+    --muted: #8A91A5;
+    --border: #242833;
+    --primary: #8B6CFF;
+    --accent: #22D3EE;
+    --ok: #34D399;
+    --warn: #FBBF24;
+    --bad: #F87171;
+    --grad: linear-gradient(90deg, var(--violet), var(--blue) 50%, var(--cyan));
+    --sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #F4F5FA;
+      --surface: #FFFFFF;
+      --raised: #FBFBFE;
+      --text: #11131C;
+      --muted: #5F6679;
+      --border: #E2E5EE;
+      --primary: #6D4AFF;
+      --accent: #0891B2;
+      --ok: #059669;
+      --warn: #D97706;
+      --bad: #DC2626;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: inherit; }
+  code, .mono { font-family: var(--mono); font-size: .88em; }
+  .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+  /* ---------- top bar ---------- */
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+  nav .wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; letter-spacing: -.01em; }
+  nav .brand img { width: 30px; height: 30px; }
+  nav .links { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+  nav .links a { text-decoration: none; color: var(--muted); }
+  nav .links a:hover { color: var(--text); }
+  @media (max-width: 640px) { nav .links a:not(.gh) { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding: 88px 0 72px; isolation: isolate; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background:
+      radial-gradient(40% 50% at 18% 20%, color-mix(in srgb, var(--violet) 34%, transparent), transparent 70%),
+      radial-gradient(35% 45% at 88% 70%, color-mix(in srgb, var(--cyan) 20%, transparent), transparent 70%);
+    filter: blur(10px);
+  }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  .hero .icon { width: 108px; height: 108px; filter: drop-shadow(0 18px 40px rgba(124,92,255,.35)); }
+  h1 {
+    font-size: clamp(44px, 7vw, 76px); line-height: 1; letter-spacing: -.035em;
+    margin: 22px 0 16px; font-weight: 700;
+  }
+  h1 .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { font-size: clamp(19px, 2.2vw, 23px); color: var(--muted); max-width: 32ch; margin: 0 0 30px; }
+  .tagline b { color: var(--text); font-weight: 500; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 13px 22px; border-radius: 12px; font-weight: 600; text-decoration: none; font-size: 16px;
+    border: 1px solid var(--border); background: var(--surface);
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); border-color: var(--primary); }
+  .btn.primary { background: var(--grad); color: #fff; border: 0; box-shadow: 0 10px 30px -8px rgba(79,123,255,.6); }
+  .btn svg { width: 18px; height: 18px; }
+  .platforms-line { margin-top: 18px; color: var(--muted); font-size: 14px; }
+
+  /* Product preview */
+  .batch {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    padding: 18px; box-shadow: 0 30px 80px -30px rgba(0,0,0,.55);
+    font-family: var(--mono); font-size: 13px;
+  }
+  .batch-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); padding: 2px 4px 14px; }
+  .batch-head .dots { display: flex; gap: 6px; }
+  .batch-head .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); display: block; }
+  .job { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px; border-radius: 12px; background: var(--raised); border: 1px solid var(--border); }
+  .job + .job { margin-top: 10px; }
+  .job .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+  .job .state { font-size: 11px; padding: 2px 8px; border-radius: 999px; align-self: center; }
+  .state.done { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+  .state.run { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .state.wait { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
+  .job .streams { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); }
+  .tag.copy { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+  .tag.enc { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
+  .tag.conv { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+  .bar { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--grad); border-radius: inherit; }
+  .bar.live span { animation: fill 6s ease-in-out infinite alternate; }
+  @keyframes fill { from { width: 22%; } to { width: 78%; } }
+  @media (prefers-reduced-motion: reduce) { .bar.live span { animation: none; width: 54%; } .btn:hover { transform: none; } }
+  .batch-foot { color: var(--muted); padding: 14px 4px 2px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  /* ---------- sections ---------- */
+  section { padding: 84px 0; }
+  .eyebrow { font-family: var(--mono); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+  h2 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.1; letter-spacing: -.025em; margin: 0 0 16px; }
+  .lead { color: var(--muted); max-width: 62ch; margin: 0 0 44px; font-size: 18px; }
+
+  /* pipeline strip */
+  .pipeline { border-block: 1px solid var(--border); background: var(--surface); padding: 30px 0; }
+  .pipe { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: var(--mono); font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+  .pipe .step { display: flex; align-items: center; gap: 10px; }
+  .pipe .num { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--grad); color: #fff; font-weight: 600; font-size: 13px; }
+  .pipe .step b { color: var(--text); font-weight: 600; }
+  .pipe .arrow { flex: 1; min-width: 24px; height: 2px; background: linear-gradient(90deg, var(--border), var(--primary), var(--border)); }
+  @media (max-width: 760px) { .pipe { flex-direction: column; align-items: flex-start; } .pipe .arrow { display: none; } }
+
+  /* features */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .feature {
+    padding: 26px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .feature::after {
+    content: ""; position: absolute; left: 0; top: 0; height: 3px; width: 100%;
+    background: var(--grad); opacity: 0; transition: opacity .2s;
+  }
+  .feature:hover::after { opacity: 1; }
+  .feature svg { width: 28px; height: 28px; stroke: var(--primary); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .feature h3 { margin: 14px 0 8px; font-size: 19px; letter-spacing: -.01em; }
+  .feature p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .feature.wide { grid-column: span 2; }
+  .feature.full { grid-column: 1 / -1; }
+
+  /* presets */
+  .presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .preset { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+  .preset .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .preset b { font-size: 16px; }
+  .preset .chip { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; color: var(--primary); background: color-mix(in srgb, var(--primary) 13%, transparent); white-space: nowrap; }
+  .preset p { margin: 6px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+  /* hardware */
+  .hw { display: flex; flex-wrap: wrap; gap: 10px; }
+  .hw span { font-family: var(--mono); font-size: 14px; padding: 9px 14px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--accent) 50%, var(--border)); color: var(--text); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  .terminal { background: #07080C; color: #C9CEDC; border-radius: 16px; padding: 20px 22px; font-family: var(--mono); font-size: 13.5px; line-height: 1.8; border: 1px solid #1d2029; overflow-x: auto; }
+  .terminal .p { color: #22D3EE; }
+  .terminal .c { color: #5F6679; }
+  .terminal .ok { color: #34D399; }
+
+  /* download */
+  .download { text-align: center; position: relative; isolation: isolate; }
+  .download::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: radial-gradient(50% 60% at 50% 40%, color-mix(in srgb, var(--violet) 18%, transparent), transparent 70%);
+  }
+  .download .lead { margin-inline: auto; }
+  .oses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 880px; margin: 0 auto 34px; }
+  .os { padding: 22px 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); text-decoration: none; transition: border-color .15s, transform .15s; }
+  .os:hover { border-color: var(--primary); transform: translateY(-2px); }
+  .os svg { width: 30px; height: 30px; fill: var(--text); }
+  .os b { display: block; margin-top: 10px; }
+  .os small { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .note { color: var(--muted); font-size: 15px; max-width: 60ch; margin: 28px auto 0; }
+
+  /* privacy */
+  .policy { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .policy .feature h3 { margin-top: 0; }
+  #privacy { scroll-margin-top: 60px; }
+  .policy .feature p + p, .policy .feature ul, .policy .feature ul + p { margin-top: 10px; }
+  .policy .feature ul { margin-bottom: 0; padding-left: 20px; color: var(--muted); font-size: 15.5px; }
+  .policy .feature li + li { margin-top: 6px; }
+  .policy .feature b { color: var(--text); font-weight: 500; }
+  .policy-meta { color: var(--muted); font-size: 14px; margin: 26px 0 0; }
+  @media (max-width: 760px) { .policy { grid-template-columns: 1fr; } }
+  footer { border-top: 1px solid var(--border); padding: 32px 0 44px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+  footer .brand { display: flex; align-items: center; gap: 10px; }
+  footer img { width: 24px; height: 24px; }
+  footer a { color: var(--text); }
+
+  @media (max-width: 920px) {
+    .hero-grid, .split { grid-template-columns: 1fr; gap: 40px; }
+    .features { grid-template-columns: 1fr 1fr; }
+    .feature.wide { grid-column: auto; }
+    .oses { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    .wrap { width: calc(100% - 32px); }
+    .hero { padding: 52px 0 48px; }
+    .hero .icon { width: 84px; height: 84px; }
+    section { padding: 60px 0; }
+    .features { grid-template-columns: 1fr; }
+    .feature.wide { grid-column: auto; }
+    .btn { flex: 1 1 auto; justify-content: center; }
+  }
+
+  .hero-grid > * {min-width:0}
+  .batch {position:relative}
+  .batch-head .dots i:first-child {background:var(--primary)}
+  .batch-head .dots i:nth-child(2) {background:var(--blue)}
+  .batch-head .dots i:last-child {background:var(--cyan)}
+  .canvas {background:radial-gradient(var(--border) 1px, transparent 1px) 0 0/14px 14px; padding:30px 0; display:flex; justify-content:center}
+  .artboard {width:65%; background:#16132c; color:white; padding:20px; position:relative; outline:1px solid #739dff; outline-offset:4px}
+  .artboard:after {content:""; position:absolute; inset:-8px; background:linear-gradient(white,white) top left,linear-gradient(white,white) top right,linear-gradient(white,white) bottom left,linear-gradient(white,white) bottom right; background-size:6px 6px; background-repeat:no-repeat}
+  .artboard svg {display:block;width:100%}
+  .artboard b {font:700 28px var(--sans); letter-spacing:-1px}
+  .artboard small {display:block;color:#bfafff}
+  .brand {flex-wrap:wrap}
+  .os small {overflow-wrap:anywhere}
+  .btn.primary {background:linear-gradient(110deg,#6443db,#215bc9)}
+  @media(max-width:900px){.oses{grid-template-columns:1fr}}
+  @media(max-width:520px){h1{font-size:12vw}.batch{padding:12px}.cta .btn{padding:12px;font-size:14px}.job{gap:6px}.links{gap:10px}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/space-grotesk-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/space-grotesk-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/space-grotesk-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/space-grotesk-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/jetbrains-mono-latin-800-normal.woff2) format('woff2')}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-400-normal.woff2) format('woff2')}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-500-normal.woff2) format('woff2')}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-600-normal.woff2) format('woff2')}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-700-normal.woff2) format('woff2')}
-@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-800-normal.woff2) format('woff2')}
-@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-400-italic.woff2) format('woff2')}
-@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2')}
-@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-ext-400-italic.woff2) format('woff2')}
-@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-ext-400-normal.woff2) format('woff2')}
+</style></head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="icon.png" alt=""> Coffer</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="#privacy">Privacy</a>
+      <a class="gh" href="https://github.com/xmhrnx/coffer">GitHub</a>
+    </div>
+  </div>
+</nav>
 
-*{box-sizing:border-box}body{--a:#ecb979;--ink:#fff6e8;--line:color-mix(in srgb,var(--ink) 16%,transparent);background:#151314;color:var(--ink);margin:auto;width:min(88%,1180px);font:17px/1.6 Inter,Arial,sans-serif}nav,header,section,footer{display:flex;align-items:center;justify-content:space-between}nav,footer{padding:24px 0;font-size:15px}nav{border-bottom:1px solid var(--line)}nav strong{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-1px}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}header{padding:8% 0;gap:5%}main{flex:1}small{font:600 12px "JetBrains Mono",monospace;letter-spacing:1px;color:var(--a)}h1{font-size:clamp(48px,6.55vw,92px);line-height:.99;letter-spacing:-.076em;margin:26px 0}em{font-weight:400;font-family:"Instrument Serif",Georgia,serif;color:var(--a);letter-spacing:-.018em;word-spacing:.07em}p{opacity:.76;max-width:435px}main p{font-size:19px}.cta{display:inline-block;margin-top:16px;padding:14px 23px;border-radius:40px;color:#151314;background:var(--a);font-weight:bold;font-size:16px}section{border-block:1px solid var(--line);padding:42px 0;gap:5%;align-items:start}article{flex:1}article p{font-size:16px;margin-bottom:0}footer{opacity:.78}aside{position:relative;width:48%;aspect-ratio:1.11;border-radius:28px;display:grid;place-items:center;container-type:inline-size;background:radial-gradient(ellipse,color-mix(in srgb,var(--a) 25%,transparent),transparent 72%)}
-.DesignTool aside{background:radial-gradient(#a195c7 1px,transparent 1px) 0 0/18px 18px,#e7e1fa;overflow:hidden}.poster{position:absolute;left:26%;top:10%;width:48%;height:72%;background:#fb653f;outline:2px solid var(--a);outline-offset:5px;padding:3%;font:bold 2cqw Inter,Arial}.poster strong{position:absolute;bottom:10%;font-size:12cqw;letter-spacing:-.09em}.poster small{position:absolute;bottom:4%;left:7%;color:inherit;font-size:1.9cqw}.petals{width:32cqw;height:32cqw;position:absolute;left:8cqw;top:9cqw;background:repeating-conic-gradient(#fff1bb 0 14deg,transparent 14deg 24deg);border-radius:50%}.petals:after{content:'';position:absolute;inset:32%;background:#221832;border-radius:100%}.cursor,.tag,.tools{position:absolute}.cursor{color:var(--a);transform:rotate(-135deg);font-size:9cqw;left:68%;top:41%;-webkit-text-stroke:1px white}.tag,.tools{color:white;background:var(--a);left:75%;top:54%;font-size:2.6cqw;padding:1cqw 2cqw;border-radius:6px}.tools{background:#24212b;left:auto;top:83%;font-size:4cqw;padding:1cqw 4cqw;border-radius:12px}
-.panel{width:88%;border:1px solid var(--line);border-radius:22px;background:#102328;padding:6%;box-shadow:0 24px 48px #0005;font-size:3cqw}.panel small,center small{font-size:2.2cqw}h2{font-size:9cqw;letter-spacing:-.06em;margin:0}svg{width:100%}.bar{height:1.2cqw;border-radius:9px;background:linear-gradient(90deg,var(--a) 76%,#ffffff22 76%);margin-bottom:2cqw}.panel b{float:right;color:var(--a)}.dial{width:56cqw;height:56cqw;padding:2cqw;border-radius:50%;background:conic-gradient(#ffebc8,#90663f,#ffdcaa,#614531,#ffebc8);box-shadow:0 16px 38px #0009,inset 0 0 0 2px #ffe3be}.dial:before{content:'';display:block;height:100%;border-radius:50%;background:radial-gradient(circle,#2a2420 53%,transparent 54%),repeating-conic-gradient(#e9bb82 0 1deg,#221e1a 1deg 6deg)}.lock{position:absolute;top:30%;left:42%;width:16%;height:14%;background:linear-gradient(135deg,#fff0cd,#c18449);border-radius:2cqw}.lock:before{content:'';position:absolute;bottom:90%;left:16%;width:48%;height:75%;border:1.6cqw solid #eec393;border-bottom:none;border-radius:7cqw 7cqw 0 0}center{font:bold 4cqw/1.4 "Instrument Serif",Georgia}
-@media(max-width:800px){header,section{display:block}aside{width:100%;margin-top:40px}section{padding:8px 0}article{margin:28px 0}h1{font-size:clamp(43px,12vw,76px)}nav strong{font-size:17px}main p{font-size:17px}}
-</style><body class="coffer"><nav><strong><img src="icon.png" width="36" alt="">Coffer</strong><a href="https://github.com/xmhrnx/coffer">GitHub</a></nav><header><main><small>●　DEVELOPER SECURITY</small><h1>Your keys.<br><em>One vault.</em></h1><p>Keep signing certificates, provisioning profiles and CI secrets in an encrypted vault organized by project.</p><a class="cta" href="https://github.com/xmhrnx/coffer/releases">View releases　↗</a></main><aside aria-label="Vault illustration"><div class="illustration"><div class="dial"><div class="lock"></div></div><center>Atlas Studio<br><small>PROJECT VAULT　 /　 LOCKED</small></center></div></aside></header><section><article><strong>Group by project</strong><p>Keep App Store Connect keys beside the profiles and certificates they belong to.</p></article><article><strong>Unlock locally</strong><p>Use Touch ID or Mac password, Windows Hello, or an enrolled Linux fingerprint.</p></article><article><strong>Lock in a moment</strong><p>Press ⌘L on macOS or Ctrl+L on Windows and Linux to lock the vault.</p></article></section><footer>Coffer<a href="https://github.com/xmhrnx/coffer#readme">Documentation ↗</a></footer></body></html>
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <img class="icon" src="icon.png" alt="Coffer icon">
+      <h1><span class="g">Coffer</span></h1>
+      <p class="tagline">Keep signing certificates, profiles and CI secrets together. <b>One encrypted vault, organized by project.</b></p>
+      <div class="cta">
+        <a class="btn primary" href="#download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
+          Download
+        </a>
+        <a class="btn" href="https://github.com/xmhrnx/coffer">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          Source code
+        </a>
+      </div>
+      <p class="platforms-line">Windows · macOS · Linux — free and open source</p>
+    </div>
+
+    <div class="batch" aria-hidden="true">
+      <div class="batch-head"><span>Atlas · signing assets</span><span class="dots"><i></i><i></i><i></i></span></div>
+      <div class="job">
+        <span class="name">Apple Distribution</span><span class="state done">certificate</span>
+        <div class="streams"><span class="tag enc">iOS</span><span class="tag copy">Distribution</span></div>
+      </div>
+      <div class="job">
+        <span class="name">Atlas Store</span><span class="state run">profile</span>
+        <div class="streams"><span class="tag enc">App Store</span><span class="tag copy">com.atlas.app</span></div>
+      </div>
+      <div class="job">
+        <span class="name">CI secrets</span><span class="state wait">inherited</span>
+        <div class="streams"><span class="tag enc">API_KEY</span><span class="tag copy">••••••••</span></div>
+      </div>
+      <div class="batch-foot"><span>Atlas Studio</span><span>3 items</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="pipeline">
+  <div class="wrap pipe">
+    <div class="step"><span class="num">1</span><span><b>Unlock</b> the vault</span></div>
+    <span class="arrow"></span>
+    <div class="step"><span class="num">2</span><span><b>Choose</b> an app</span></div>
+    <span class="arrow"></span>
+    <div class="step"><span class="num">3</span><span><b>Check</b> its profile</span></div>
+    <span class="arrow"></span>
+    <div class="step"><span class="num">4</span><span><b>Push</b> secrets</span></div>
+  </div>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <p class="eyebrow">What it does</p>
+    <h2>Everything you need to sign a build.</h2>
+
+    <div class="features">
+      <article class="feature">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6M7 17h8"/></svg>
+        <h3>Signing identities</h3>
+        <p>Store certificates and provisioning profiles with the app that uses them. On macOS, install certificates into your login Keychain.</p>
+      </article>
+      <article class="feature">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><path d="m15 4 3 3-3 3"/></svg>
+        <h3>Shared secrets</h3>
+        <p>Set a global value once. Override it for a single app, then remove the override to inherit the original again.</p>
+      </article>
+      <article class="feature">
+        <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        <h3>Password generator</h3>
+        <p>Pick a length and character set to generate a password directly in the masked secret field.</p>
+      </article>
+      <article class="feature">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/></svg>
+        <h3>Profile mapping</h3>
+        <p>Confirm which provisioning profile a build should use before pushing secrets to CI.</p>
+      </article>
+      <article class="feature">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>
+        <h3>Orchard integration</h3>
+        <p>Let Orchard find matching apps and retrieve signing inputs while the vault is unlocked.</p>
+      </article>
+      <article class="feature">
+        <svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h16M4 18h12"/><circle cx="18" cy="6" r="2"/></svg>
+        <h3>Quick lock</h3>
+        <p>Press ⌘L on macOS or Ctrl+L on Windows and Linux to lock the vault and disconnect Orchard.</p>
+      </article>
+    </div>
+  </div>
+</section>
+<section class="download" id="download">
+  <div class="wrap">
+    <p class="eyebrow">Download</p>
+    <h2>Get Coffer</h2>
+    <p class="lead">Unlock with Windows Hello, Touch ID or your Mac password, or a Linux fingerprint reader with fprintd and a Secret Service keyring. Choose the matching package in GitHub Releases.</p>
+    <div class="oses">
+      <a class="os" href="https://github.com/xmhrnx/coffer/releases/latest">
+        <svg viewBox="0 0 24 24"><path d="M3 5.5 10 4.5v7H3zM11 4.3 21 3v8.5H11zM3 12.5h7v7L3 18.5zM11 12.5h10V21l-10-1.4z"/></svg>
+        <b>Windows</b><small>Setup EXE</small>
+      </a>
+      <a class="os" href="https://github.com/xmhrnx/coffer/releases/latest">
+        <svg viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4ZM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4Z"/></svg>
+        <b>macOS</b><small>Universal DMG</small>
+      </a>
+      <a class="os" href="https://github.com/xmhrnx/coffer/releases/latest">
+        <svg viewBox="0 0 24 24"><path d="M12 2c-2.2 0-3.5 1.8-3.5 4.3 0 1.4.3 2.4-.6 3.8-1 1.5-2.9 3.9-2.9 6.4 0 .7.2 1.3.5 1.8-.9.4-1.8 1-1.4 1.9.4.9 2.6.6 3.9 1.3 1.3.6 2.5.5 3-.4h2c.5.9 1.7 1 3 .4 1.3-.7 3.5-.4 3.9-1.3.4-.9-.5-1.5-1.4-1.9.3-.5.5-1.1.5-1.8 0-2.5-1.9-4.9-2.9-6.4-.9-1.4-.6-2.4-.6-3.8C15.5 3.8 14.2 2 12 2Zm-1.6 4c.5 0 .8.6.8 1.2 0 .3-.1.6-.3.8L10 8.4c-.3-.3-.4-.7-.4-1.2 0-.6.3-1.2.8-1.2Zm3.2 0c.5 0 .8.6.8 1.2 0 .5-.1.9-.4 1.2l-.9-.4c-.2-.2-.3-.5-.3-.8 0-.6.3-1.2.8-1.2ZM12 9c.9 0 2 .5 2 .9 0 .5-1.3 1.3-2 1.3s-2-.8-2-1.3c0-.4 1.1-.9 2-.9Z"/></svg>
+        <b>Linux</b><small>DEB · RPM</small>
+      </a>
+    </div>
+    <a class="btn primary" href="https://github.com/xmhrnx/coffer/releases/latest">All downloads on GitHub</a>
+  </div>
+</section>
+
+<section id="privacy" style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow">Privacy</p>
+    <h2>What leaves your device?</h2>
+    <div class="policy">
+      <div class="feature"><h3>Vault access</h3><p>Orchard connects automatically under the same OS user when both apps are installed and Coffer is unlocked. Disable access in Settings → Orchard.</p></div>
+      <div class="feature"><h3>CI services</h3><p>Pushing secrets sends the selected values to your configured GitHub or GitLab project. Check the destination and profile first.</p></div>
+      <div class="feature"><h3>Updates</h3><p>Automatic checks contact the public GitHub release feed without sending vault contents or tokens. Disable them in Settings.</p></div>
+      <div class="feature"><h3>This website</h3><p>Fonts and images load from this site. The hosting provider receives request details such as your IP address. GitHub receives requests when you follow a repository or release link.</p></div>
+    </div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="brand"><img src="icon.png" alt=""> Coffer — licensed under the <a href="https://github.com/xmhrnx/coffer/blob/main/LICENSE">Apache License 2.0</a>.</div>
+    <div>Built in Go with <a href="https://github.com/xmhrnx/giode">Giode</a> · <a href="#privacy">Privacy</a> · <a href="https://github.com/xmhrnx/coffer">Source on GitHub</a></div>
+  </div>
+</footer>
+
+</body>
+</html>
