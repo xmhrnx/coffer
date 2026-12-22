@@ -1,14 +1,15 @@
 package ui
 
 import (
+	"coffer/internal/selfupdate"
 	"errors"
+	"github.com/xmhrnx/giode/autoupdate"
 	"strings"
 	"time"
 
 	"coffer/internal/updates"
 
 	"github.com/xmhrnx/giode/v2"
-	"github.com/xmhrnx/giode/v2/system/notification"
 )
 
 // All state changes happen on the UI thread. Keep only public release
@@ -70,6 +71,26 @@ func (r *Root) checkUpdates(manual bool) {
 	ctx, id := u.run.begin(ctxSession)
 	installed := u.installed
 	go func() {
+		if !manual || autoupdate.Managed() {
+			cfg := selfupdate.Config()
+			message := ""
+			notify := cfg.Notify
+			cfg.Notify = func(status string) { message = status; notify(status) }
+			tag, err := cfg.Run(ctx)
+			r.app.Post(func() {
+				if !u.run.current(id) || ctx.Err() != nil {
+					return
+				}
+				u.run.stop()
+				u.record(updates.Release{}, err, time.Now())
+				if tag != "" {
+					u.status = message
+					return
+				}
+				r.scheduleUpdates()
+			})
+			return
+		}
 		release, err := updates.Check(ctx, installed)
 		r.app.Post(func() {
 			if !u.run.current(id) || ctx.Err() != nil {
@@ -87,9 +108,6 @@ func (r *Root) checkUpdates(manual bool) {
 					r.showUpdate()
 				}
 			})
-			if !manual && !r.app.Focused() {
-				go func() { _ = notification.Notify(r.app, message, "Open Coffer Settings to update.") }()
-			}
 		})
 	}()
 }

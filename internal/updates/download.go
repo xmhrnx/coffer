@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/xmhrnx/giode/autoupdate"
 	"io"
 	"net/http"
 	"os"
@@ -36,6 +37,9 @@ var downloads = &http.Client{Timeout: 10 * time.Minute, CheckRedirect: func(req 
 // Download uses a fixed origin and never follows a URL supplied in the
 // release description. Credentials from connected accounts aren't needed.
 func (r Release) Download(ctx context.Context, current string, progress func(int)) (*Package, error) {
+	if autoupdate.Managed() {
+		return nil, errors.New("updates are managed by your store")
+	}
 	if !r.NewerThan(current) || !r.Available() {
 		return nil, errors.New("No compatible update is available.")
 	}
@@ -123,6 +127,9 @@ func (r Release) verify(src io.Reader, dst io.Writer, progress func(int)) error 
 type Relaunch func() error
 
 func (p *Package) Install(ctx context.Context) (Relaunch, error) {
+	if autoupdate.Managed() {
+		return nil, errors.New("updates are managed by your store")
+	}
 	f, err := os.Open(p.path)
 	if err != nil {
 		return nil, err

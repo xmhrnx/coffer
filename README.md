@@ -91,20 +91,14 @@ Open **Settings** to manage GitHub, GitLab, Orchard, password defaults and
 update checks on one page. **Save** applies the tokens and server URL to
 the current profile and the other settings to the whole vault.
 
-Use **Settings → Check for updates** at any time. By default, Coffer checks
-GitHub on the first unlock after launch and daily while unlocked. To turn
-this off, clear **Check automatically** and click **Save**. Checks use the
-public release feed without sending tokens or vault data.
+Coffer checks GitHub on the first unlock and daily while unlocked.
+Direct installs download and verify the package automatically. Quit normally
+to finish updating and use the new version on the next launch. Store copies
+only check for releases. Checks send no credentials or vault data.
 
-When an update is ready, click **Update now** in Settings or the notification,
-or **Update available** in the sidebar. Coffer downloads the package for your
-system and verifies its size and SHA-256 digest against GitHub’s release
-metadata. Locking Coffer cancels the download and discards any staged package.
-
-Save any Settings changes and finish active vault operations. Choose
-**Install & restart** on macOS or Linux, or **Run installer** on Windows.
-Coffer locks the vault and disconnects Orchard before installation. It
-verifies the package again before using it.
+Clear **Install updates automatically** and click **Save** to disable
+background updates. **Settings → Check for updates** remains available
+for manual checks.
 
 - On macOS, run Coffer from a writable Applications folder. Coffer verifies
   the app identity, version, code signature and signing team before swapping
