@@ -5,7 +5,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func (d *settingsDialog) updateRow(title, status string, available bool) giode.Element {
+func (d *settingsDialog) updateRow(title, status string) giode.Element {
 	return <row style={{Width: "fill", Wrap: "nowrap", Align: "center", Gap: 12, Padding: "10 14", Background: "theme.raised", BorderRadius: 10}}>
 		       <stack style={{FlexGrow: 1, Width: "fill", Gap: 3}}>
 			       <text style={{Color: "theme.text", FontSize: 14, FontWeight: "semibold"}}>{title}</text>
@@ -13,6 +13,5 @@ func (d *settingsDialog) updateRow(title, status string, available bool) giode.E
 		       </stack>
 		       <visible if={d.root.updates.installed != ""}>{d.autoUpdates}</visible>
 		       {d.checkUpdates}
-		       <visible if={available}>{d.update}</visible>
 	       </row>
 }

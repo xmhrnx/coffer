@@ -96,7 +96,7 @@ Direct installs download and verify the package automatically. Quit normally
 to finish updating and use the new version on the next launch. Store copies
 only check for releases. Checks send no credentials or vault data.
 
-Clear **Install updates automatically** and click **Save** to disable
+Clear **Automatic updates** and click **Save** to disable
 background updates. **Settings → Check for updates** remains available
 for manual checks.
 

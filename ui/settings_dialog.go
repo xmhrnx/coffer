@@ -26,7 +26,7 @@ type settingsDialog struct {
 	gitlabState string
 
 	autoUpdates          *giode.CheckboxElement
-	checkUpdates, update *controls.Pill
+	checkUpdates         *controls.Pill
 	checkGitHub          *controls.Pill
 	checkGitLab          *controls.Pill
 	cancel               *controls.Pill

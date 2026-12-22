@@ -7,6 +7,5 @@ import (
 type SidebarProps struct {
 	Count                              int
 	Spaces, Search, Globals, FromRepos giode.Element
-	Available                          bool
-	Add, List, Settings, Lock, Update  giode.Element
+	Add, List, Settings, Lock          giode.Element
 }

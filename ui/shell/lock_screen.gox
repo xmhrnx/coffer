@@ -7,7 +7,7 @@ import (
 	"github.com/xmhrnx/giode/v2"
 )
 
-func Lock(installing bool, method, lockErr string, unlock giode.Element) giode.Element {
+func Lock(method, lockErr string, unlock giode.Element) giode.Element {
 	return <stack style={{
 		       Width: "fill", Height: "fill", Align: "center", Justify: "center",
 		       BackgroundGradient: giode.Linear(180, "theme.background", giode.Mix("theme.primary", "theme.background", 0.07)),
@@ -18,12 +18,9 @@ func Lock(installing bool, method, lockErr string, unlock giode.Element) giode.E
 		       <box style={{Height: 10}} />
 		       <text style={{Color: "theme.muted", FontSize: 13.5, TextAlign: "center", MaxWidth: 380, LineHeight: 20}}>Your provisioning profiles, certificates and passwords are encrypted. Your operating system protects the vault key.</text>
 		       <box style={{Height: 32}} />
-		       <visible if={installing}>
-			       <text style={{Color: "theme.text", FontSize: 15}}>Installing Coffer…</text>
-		       </visible>
-		       <visible if={!installing}>{unlock}</visible>
+		       {unlock}
 		       <box style={{Height: 14}} />
-		       <visible if={!installing && lockErr == ""}>
+		       <visible if={lockErr == ""}>
 			       <text style={{Color: "theme.faint", FontSize: 12}}>{platform.UnlockHint(method)}</text>
 		       </visible>
 		       <visible if={lockErr != ""}>

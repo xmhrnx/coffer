@@ -12,7 +12,7 @@ on:
       - giode.toml
       - ui/**
       - internal/vault/**
-      - internal/updates/**
+      - internal/selfupdate/**
 
 permissions:
   contents: read
@@ -28,6 +28,6 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
-      - name: Test updates against temporary macOS bundles
-        run: go test ./internal/updates
+      - name: Test release checks and store restrictions
+        run: go test github.com/xmhrnx/giode/autoupdate
       - run: scripts/check-macos-memory.sh

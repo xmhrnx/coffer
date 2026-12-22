@@ -17,7 +17,5 @@ func (s *sidebar) navigation(lock giode.Element) giode.Element {
 		       add={s.add}
 		       list={<s.rows />}
 		       settings={s.conns}
-		       update={s.update}
-		       available={s.root.updates.available.Tag != ""}
 	       />
 }

@@ -43,9 +43,6 @@ func Sidebar(s SidebarProps) giode.Element {
 		       <box style={{Width: "fill", FlexGrow: 1}}>
 			       {s.List}
 		       </box>
-		       <visible if={s.Available}>
-			       <box style={{Width: "fill", Padding: "10 14 0", Align: "center"}}>{s.Update}</box>
-		       </visible>
 		       <footer settings={s.Settings} lock={s.Lock} />
 	       </stack>
 }
