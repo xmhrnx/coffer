@@ -9,6 +9,7 @@ import (
 	"coffer/internal/vault"
 	"coffer/ui/controls"
 
+	"github.com/xmhrnx/giode/autoupdate"
 	"github.com/xmhrnx/giode/v2"
 )
 
@@ -26,7 +27,8 @@ type settingsDialog struct {
 	gitlabState string
 
 	autoUpdates          *giode.CheckboxElement
-	checkUpdates         *controls.Pill
+	nextUpdate           *controls.Pill
+	updateStep           autoupdate.Action // the step nextUpdate offers
 	checkGitHub          *controls.Pill
 	checkGitLab          *controls.Pill
 	cancel               *controls.Pill

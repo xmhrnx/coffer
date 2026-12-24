@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"coffer/internal/selfupdate"
 	"coffer/internal/vault"
 	"coffer/ui/platform"
 
@@ -109,6 +110,7 @@ func (r *Root) lockNow() {
 	r.profileDlg.close()
 	r.settingsDlg.close()
 	r.updates.stopChecks()
+	selfupdate.Updates.Cancel()
 	r.orchard.stop()
 	r.installDlg.stop()
 	r.spaceDlg.close()

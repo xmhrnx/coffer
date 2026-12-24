@@ -92,12 +92,12 @@ update checks on one page. **Save** applies the tokens and server URL to
 the current profile and the other settings to the whole vault.
 
 Coffer checks GitHub on the first unlock and daily while unlocked.
-Direct installs download and verify the package automatically. Quit normally
-to finish updating and use the new version on the next launch. Store copies
+Direct installs ask before downloading a release and again before installing
+it. Quit normally to finish updating and use the new version on the next launch. Store copies
 only check for releases. Checks send no credentials or vault data.
 
 Clear **Automatic updates** and click **Save** to disable
-background updates. **Settings → Check for updates** remains available
+background checks. **Settings → Check for updates** remains available
 for manual checks.
 
 - On macOS, run Coffer from a writable Applications folder. Coffer verifies

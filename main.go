@@ -4,6 +4,7 @@
 package main
 
 import (
+	"coffer/internal/selfupdate"
 	"coffer/ui"
 	"coffer/ui/platform"
 	_ "embed"
@@ -50,7 +51,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	if err := app.Run(root.View); err != nil {
+	if err := app.Run(selfupdate.Updates.Wrap(app, root.View)); err != nil {
 		log.Fatal(err)
 	}
 }

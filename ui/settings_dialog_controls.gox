@@ -14,7 +14,7 @@ func (d *settingsDialog) bindControls() {
 	d.checkGitHub = <controls.NewPill label="Test" iconName="check" tone={controls.Quiet} handle={d.onCheckGitHub} />
 	d.checkGitLab = <controls.NewPill label="Test" iconName="check" tone={controls.Quiet} handle={d.onCheckGitLab} />
 	d.autoUpdates = <Input.Checkbox label="Automatic updates" style={{Color: "theme.text", FontSize: 13}} />
-	d.checkUpdates = <controls.NewPill label="Check for updates" iconName="" tone={controls.Quiet} handle={d.onCheckUpdates} />
+	d.nextUpdate = <controls.NewPill label="Check for updates" iconName="" tone={controls.Quiet} handle={d.onUpdateStep} />
 	d.defaults = <controls.NewPill label="Reset to default" iconName="" tone={controls.Quiet} handle={d.resetDefaults} />
 	d.cancel = <controls.NewPill label="Cancel" iconName="" tone={controls.Quiet} large={} handle={d.close} />
 	d.save = <controls.NewPill label="Save" iconName="check" tone={controls.Primary} large={} handle={d.commit} />

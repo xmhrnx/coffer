@@ -77,5 +77,9 @@ func (u *updateChecks) record(message string, err error, now time.Time) {
 	}
 }
 
-// Shutdown cancels the session check even if the OS closes the window.
-func (r *Root) Shutdown() { r.updates.stopChecks() }
+// Shutdown cancels the session check and any download even if the OS closes
+// the window.
+func (r *Root) Shutdown() {
+	r.updates.stopChecks()
+	selfupdate.Updates.Stop()
+}

@@ -12,6 +12,6 @@ func (d *settingsDialog) updateRow(title, status string) giode.Element {
 			       <text style={theme.MutedText}>{status}</text>
 		       </stack>
 		       <visible if={d.root.updates.installed != ""}>{d.autoUpdates}</visible>
-		       {d.checkUpdates}
+		       {d.nextUpdate}
 	       </row>
 }
