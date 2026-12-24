@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#4a3bcb">
   <title>Signing assets and CI secrets · Coffer</title>
   <meta name="description" content="Keep certificates, provisioning profiles and CI secrets together in an encrypted vault. Pick an app to see what it needs and when its signing files expire.">
   <meta property="og:title" content="Coffer · Signing assets and CI secrets">
@@ -10,104 +12,145 @@
   <meta property="og:image" content="https://coffer.giode.dev/coffer.png">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
+  <link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
   <script src="download.js" defer></script>
+  <script src="demo.js" defer></script>
 </head>
 <body>
-<header>
+<header class="vault">
   <nav class="wrap" aria-label="Main">
-    <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Coffer</a>
-    <a class="features-link" href="./#features">Features</a>
+    <a class="brand" href="./"><svg width="26" height="28" viewBox="0 0 26 28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 5.8v8C3 19 8 22.500 13 26c5-3.500 10-7 10-12.200v-8zM9.200 13.500l2.800 2.800 5-5"/></svg>Coffer</a>
+    <a href="./#features">Features</a>
     <a href="./#download">Download</a>
     <a href="./privacy.html">Privacy</a>
-    <a class="git" href="https://github.com/xmhrnx/coffer">GitHub <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a>
+    <a class="git" href="https://github.com/xmhrnx/coffer">GitHub</a>
   </nav>
 </header>
 <main>
-<section class="wrap hero">
-  <div class="intro">
-    <div class="eyebrow">Free &amp; open source</div>
-    <h1>Signing keys,<br><em>by project.</em></h1>
-    <p>Keep certificates, provisioning profiles and CI secrets together in an encrypted vault. Pick an app to see what it needs and when its signing files expire.</p>
-    <div class="actions">
-      <a id="primary-download" class="btn primary" href="#download"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5 M3 15v5h18v-5"/></svg><span>Download</span></a>
-      <a class="btn" href="https://github.com/xmhrnx/coffer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21v-4c-3.6.3-5.8-1.5-6-5-.1-1.5.2-3 1.4-4.2Q3.8 6 4.6 4q2 0 4.2 1.4a13 13 0 0 1 6.4 0Q17.4 4 19.4 4q.8 2 .2 3.8C20.8 9 21.1 10.5 21 12c-.2 3.5-2.4 5.3-6 5v4M9 19q-3 1.5-4-.5L3 17"/></svg>Source on GitHub</a>
+<section class="vault hero">
+  <div class="wrap hero-body">
+    <div class="intro">
+      <h1>Signing keys, by project.</h1>
+      <p>Keep certificates, provisioning profiles and CI secrets together in an encrypted vault. Pick an app to see what it needs and when its signing files expire.</p>
+      <div class="actions">
+        <a id="primary-download" class="btn primary" href="#download"><span>Download</span></a>
+        <a class="btn" href="https://github.com/xmhrnx/coffer">Source on GitHub</a>
+      </div>
+      <small id="download-hint" aria-live="polite">Windows · macOS · Linux</small>
     </div>
-    <small id="download-hint" aria-live="polite">Windows · macOS · Linux</small>
+    <div class="wall">
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17H4V4h16v7M8 8h8M8 12h3"/><circle cx="17" cy="15" r="3"/><path d="M15.500 17.700V22l1.500-1 1.500 1v-4.300"/></svg>.p12</div></div>
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:1"></div></div>
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9.500 14l2 2 3.500-3.500"/></svg>Profile</div></div>
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:3"></div></div>
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:1"></div></div>
+      <div class="coffer" aria-hidden="true"><div class="floor warm" style="--i:2"><b>22</b>days left</div></div>
+      <button class="coffer lock" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11h14v10H5z"/><path class="shackle" d="M8 11V7.500a4 4 0 0 1 8 0V11"/></svg><span>Lock</span></button>
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="8" r="4.500"/><path d="M12.800 11.200 4 20m2.500-2.500L9 20"/></svg>.p8</div></div>
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:4"></div></div>
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:2"><b>••••</b>Password</div></div>
+      <div class="coffer" aria-hidden="true"><div class="floor" style="--i:3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2.200"/><circle cx="6" cy="19" r="2.200"/><circle cx="18" cy="7" r="2.200"/><path d="M6 7.200v9.600M18 9.200c0 5-12 2.500-12 7.600"/></svg>CI secrets</div></div>
+    </div>
   </div>
-  <div class="art" aria-hidden="true">
-  <div class="file back"><span>.p12</span></div>
-  <div class="file front"><div class="seal">✓</div><strong>Distribution</strong><small>Signing certificate</small><b></b><b></b><b></b></div>
-  <img src="icon.png" width="126" height="126" alt="">
-</div>
 </section>
-<figure class="wrap">
-  <a href="coffer.png"><img class="screen" src="coffer.png" alt="Coffer showing a sample project, its signing identities and inherited CI secrets."></a>
-  <figcaption>Coffer showing a sample project, its signing identities and inherited CI secrets. <a href="coffer.png">Full size <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a></figcaption>
+<figure class="wrap shot">
+  <a href="coffer.png"><img src="coffer.webp" width="1180" height="780" fetchpriority="high" alt="Coffer showing a sample project, its signing identities and inherited CI secrets."></a>
+  <figcaption>A sample project with its signing identities and inherited CI secrets. <a href="coffer.png">View full size</a></figcaption>
 </figure>
-<section class="wrap block" id="features">
+<section class="wrap features" id="features">
   <h2>What goes into a release</h2>
-  <div class="grid">
+  <div class="panels">
+    <article class="panel shared">
+      <div>
+        <h3>Shared secrets</h3>
+        <p>Set a value once for a group of apps. Override it for one project and leave the others untouched.</p>
+      </div>
+      <div>
+        <div class="global"><code>KEYCHAIN_PASSWORD</code><span>Global</span></div>
+        <ul class="apps">
+          <li><label><strong>Driftwood</strong><span class="value"><span class="inherited">Global value</span><span class="own">Own value</span></span><input class="switch" type="checkbox" role="switch" aria-label="Override KEYCHAIN_PASSWORD for Driftwood"></label></li>
+          <li><label><strong>Ledgerline</strong><span class="value"><span class="inherited">Global value</span><span class="own">Own value</span></span><input class="switch" type="checkbox" role="switch" aria-label="Override KEYCHAIN_PASSWORD for Ledgerline" checked></label></li>
+          <li><label><strong>Pocket Tides</strong><span class="value"><span class="inherited">Global value</span><span class="own">Own value</span></span><input class="switch" type="checkbox" role="switch" aria-label="Override KEYCHAIN_PASSWORD for Pocket Tides"></label></li>
+          <li><label><strong>Sundial Widgets</strong><span class="value"><span class="inherited">Global value</span><span class="own">Own value</span></span><input class="switch" type="checkbox" role="switch" aria-label="Override KEYCHAIN_PASSWORD for Sundial Widgets"></label></li>
+        </ul>
+      </div>
+    </article>
+    <article class="panel expiry">
+      <h3>Expiration dates</h3>
+      <p>See the next certificate or profile to expire as soon as you open a project. Review expired files before your next build.</p>
+      <ul class="dates">
+        <li class="soon"><div>Driftwood Ad Hoc profile <span>Expired</span></div><i style="--left:0%"></i></li>
+        <li class="soon"><div>Apple Distribution certificate <span>22 days</span></div><i style="--left:6%"></i></li>
+        <li><div>Ledgerline Developer ID <span>214 days</span></div><i style="--left:59%"></i></li>
+        <li><div>Pocket Tides App Store profile <span>301 days</span></div><i style="--left:82%"></i></li>
+      </ul>
+      <p class="sample">Sample data. A full bar is one year.</p>
+    </article>
+    <article class="panel generator">
+      <h3>Password generator</h3>
+      <p>Choose a length and character set when you add a secret. Coffer fills the masked field for you.</p>
+      <form id="generator" hidden>
+        <div class="password"></div>
+        <label class="length">Length <output>56</output><input type="range" name="size" min="8" max="128" value="56"></label>
+        <fieldset class="sets" aria-label="Character types">
+          <label><input type="checkbox" name="lowercase" checked>a–z</label>
+          <label><input type="checkbox" name="uppercase" checked>A–Z</label>
+          <label><input type="checkbox" name="digits" checked>0–9</label>
+          <label><input type="checkbox" name="symbols">Symbols</label>
+        </fieldset>
+        <div class="actions"><button class="btn primary">Generate</button><button class="btn copy" type="button">Copy</button><p class="sample" role="status"></p></div>
+      </form>
+    </article>
+  </div>
+  <div class="plain">
     <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3z M3 11h18"/></svg>
       <h3>A home for each app</h3>
       <p>Group apps by client or team. Each app has its own bundle ID, repository and signing files.</p>
     </article>
     <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 17H4V3h16v8 M8 7h8 M8 11h3 M21 15a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M15 19v4l2-1 2 1v-4"/></svg>
-      <h3>Expiration dates</h3>
-      <p>See the next certificate or profile to expire as soon as you open a project. Review expired files before your next build.</p>
-    </article>
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v12 M18 8c0 6-12 2-12 8 M9 19a3 3 0 1 0-6 0 3 3 0 0 0 6 0 M21 5a3 3 0 1 0-6 0 3 3 0 0 0 6 0"/></svg>
-      <h3>Shared secrets</h3>
-      <p>Set a value once for a group of apps. Override it for one project and leave the others untouched.</p>
-    </article>
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6 M3 15v6h18v-6"/></svg>
       <h3>GitHub and GitLab</h3>
       <p>Choose which secrets to send, confirm the provisioning profile and push them to the project’s repository.</p>
     </article>
     <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 12 3 21m2-2 2 2m1-5 2 2"/></svg>
-      <h3>Password generator</h3>
-      <p>Choose a length and character set when you add a secret. Coffer fills the masked field for you.</p>
-    </article>
-    <article>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10h14v11H5z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3"/></svg>
       <h3>Quick lock</h3>
-      <p>Press ⌘L on macOS or Ctrl+L on Windows and Linux to lock the vault and disconnect Orchard.</p>
+      <p>Press <kbd>⌘L</kbd> on macOS or <kbd>Ctrl+L</kbd> on Windows and Linux to lock the vault and disconnect Orchard.</p>
     </article>
   </div>
 </section>
-<section class="band">
+<section class="orchard">
   <div class="wrap">
     <h2>Building with Orchard?</h2>
-    <div><p>When both apps are installed under the same account, <a href="https://orchard.giode.dev/">Orchard</a> can request signing files from an unlocked Coffer vault. Turn access off for all profiles in Settings / Orchard.</p><a href="https://github.com/xmhrnx/coffer/blob/main/docs/orchard-protocol.md">How the connection works <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a></div>
+    <div>
+      <p>When both apps are installed under the same account, <a href="https://orchard.giode.dev/">Orchard</a> can request signing files from an unlocked Coffer vault. Turn access off for all profiles in Settings / Orchard.</p>
+      <a href="https://github.com/xmhrnx/coffer/blob/main/docs/orchard-protocol.md">How the connection works</a>
+    </div>
   </div>
 </section>
-<section class="wrap block" id="download" data-repository="xmhrnx/coffer">
-  <h2>Download Coffer</h2>
-  <p id="release-status" role="status">Get the latest desktop release from GitHub.</p>
-  <div class="packages">
-    <div id="macos" data-os="macos">
-      <h3>macOS</h3>
-      <p>Universal DMG for macOS 12 or later. Unlock with Touch ID or your Mac password.</p>
-      <div class="files"></div>
+<section class="vault download" id="download" data-repository="xmhrnx/coffer">
+  <div class="wrap">
+    <h2>Download Coffer</h2>
+    <p id="release-status" role="status">Get the latest desktop release from GitHub.</p>
+    <div class="packages">
+      <div id="macos" data-os="macos">
+        <h3>macOS</h3>
+        <p>Universal DMG for macOS 12 or later. Unlock with Touch ID or your Mac password.</p>
+        <div class="files"></div>
+      </div>
+      <div id="windows" data-os="windows">
+        <h3>Windows</h3>
+        <p>Setup EXE for x64 PCs. Set up Windows Hello before opening your vault.</p>
+        <div class="files"></div>
+      </div>
+      <div id="linux" data-os="linux">
+        <h3>Linux</h3>
+        <p>DEB or RPM for x86-64. Requires a Secret Service keyring and a fingerprint enrolled with fprintd.</p>
+        <div class="files"></div>
+      </div>
     </div>
-    <div id="windows" data-os="windows">
-      <h3>Windows</h3>
-      <p>Setup EXE for x64 PCs. Set up Windows Hello before opening your vault.</p>
-      <div class="files"></div>
-    </div>
-    <div id="linux" data-os="linux">
-      <h3>Linux</h3>
-      <p>DEB or RPM for x86-64. Requires a Secret Service keyring and a fingerprint enrolled with fprintd.</p>
-      <div class="files"></div>
-    </div>
+    <a href="https://github.com/xmhrnx/coffer/releases">All releases on GitHub</a>
+    <p class="fine">The release includes SHA256SUMS for checking your download. The macOS and Windows installers are unsigned.</p>
   </div>
-  <a href="https://github.com/xmhrnx/coffer/releases">All releases on GitHub</a>
-  <p class="fine">The release includes SHA256SUMS for checking your download. The macOS and Windows installers are unsigned.</p>
 </section>
 </main>
 <footer><div class="wrap">
@@ -115,7 +158,7 @@
   <a href="./privacy.html">Privacy</a>
   <a href="LICENSE.txt">Apache 2.0</a>
   <a href="site-notices.txt">Notices</a>
-  <a href="https://github.com/xmhrnx/coffer/issues">Issues <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 10 10 2M2 2h8v8"/></svg></a>
+  <a href="https://github.com/xmhrnx/coffer/issues">Issues</a>
 </div></footer>
 </body>
 </html>
